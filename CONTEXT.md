@@ -30,7 +30,7 @@ For example, the cart and checkout disagree for a $100 order with a one-cent cou
 
 ## Build entry points
 
-The initial workspace pins Rust 1.100.1 and Node 24.24.0. The domain and wire crates own typed state changes and the initial protocol. The first fixture exercises an in-memory peer on synthetic input. A real daemon, provider subprocesses and Git changes are separate milestones.
+The initial workspace pins Rust 1.100.1 and Node 24.24.0. The domain and wire crates own typed state changes and the initial protocol. Use `npm run check:foundation` after warming the locked caches. Run `npm run generate` to derive the JSON Schema and TypeScript types from Rust. The first fixture exercises an in-memory peer on synthetic input. A real daemon, provider subprocesses and Git changes are separate milestones.
 
 ## Continue safely
 

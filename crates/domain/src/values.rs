@@ -140,7 +140,7 @@ pub enum CostBasis {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Cost {
     pub basis: CostBasis,
     pub amount_micros: MicroUnits,

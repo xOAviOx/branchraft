@@ -204,7 +204,7 @@ pub enum Event {
         v: V1,
         project: ProjectId,
         seq: Sequence,
-        data: RunView,
+        data: Assignment,
     },
     #[serde(rename = "usage.recorded")]
     Usage {
@@ -224,4 +224,12 @@ pub struct Usage {
     pub input_tokens: Option<TokenCount>,
     pub output_tokens: Option<TokenCount>,
     pub cost: Option<Cost>,
+}
+
+/// A single assignment changes both projections at the same sequence number.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct Assignment {
+    pub task: TaskView,
+    pub run: RunView,
 }

@@ -158,7 +158,10 @@ impl Stub {
                         v: V1,
                         project,
                         seq,
-                        data,
+                        data: Assignment {
+                            task: task.clone(),
+                            run: data,
+                        },
                     },
                 )
             }

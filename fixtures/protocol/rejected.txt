@@ -20,4 +20,4 @@
 {"v":1,"id":"r","result":{"version":1,"capabilities":["hello"]}}{}
 {"v":1,"id":"r","result":{"run":"run1","agent":"a1","task":"t1","generation":0,"state":"frozen"}}
 {"v":1,"id":"r","result":{"task":"t1","state":"approved","revision":1,"actor":"human"}}
-{"v":1,"event":"usage.recorded","project":"p1","seq":"1","data":{"run":"run1","generation":1,"usageId":"u","cost":{"basis":"confirmed","amount_micros":"-1","currency":"usd","source":"src"}}}
+{"v":1,"event":"usage.recorded","project":"p1","seq":"1","data":{"run":"run1","generation":1,"usageId":"u","cost":{"basis":"confirmed","amountMicros":"-1","currency":"usd","source":"src"}}}
