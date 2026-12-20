@@ -1,10 +1,10 @@
 # Implementation board
 
-**Planning baseline.** Ready means prerequisites are satisfied. It does not mean work has started. Implementation begins on an owner request. The current task instructions live in [AGENTS.md](../AGENTS.md). Use [coordination](COORDINATION.md) for claiming and [the test matrix](../docs/TESTING.md) for evidence.
+**Implementation started.** Ready means prerequisites are satisfied. It does not mean work has started. The current task instructions live in [AGENTS.md](../AGENTS.md). Use [coordination](COORDINATION.md) for claiming and [the test matrix](../docs/TESTING.md) for evidence.
 
 | Task | Deliverable | Needs | State | Owner | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| [BR-01](FOUNDATION.md#br-01) | Offline workspace and contracts | — | Ready | — | — |
+| [BR-01](FOUNDATION.md#br-01) | Offline workspace and contracts | — | Active | Foundation | [Working checkpoint](../HANDOFF.md) |
 | [BR-02](FOUNDATION.md#br-02) | Local store and journal | BR-01 | Waiting | — | — |
 | [BR-03](FOUNDATION.md#br-03) | Fixture CLI, jobs and PTYs | BR-01 | Waiting | — | — |
 | [BR-04](FOUNDATION.md#br-04) | Daemon, authenticated transport and CLI | BR-02, BR-03 | Waiting | — | — |

@@ -30,4 +30,4 @@ For example, the cart and checkout disagree for a $100 order with a one-cent cou
 
 ## Continue safely
 
-This edition starts at planning. The owner has requested docs and repository publication only. Begin implementation when the owner requests it. At takeover, first inspect Git and the board. Reconcile stale claims with commits and checks, then follow [AGENTS.md](AGENTS.md). If the source repository is unavailable, ask for the rest of the Markdown pack before making incompatible design choices. Never paste provider credentials, private prompts or raw terminal logs into handoffs.
+Implementation has been requested starting at BR-01. Work in task-sized increments, keep development offline and update this file when the build entry points or contracts change. Check the handoff for the current implementation branch. At takeover, first inspect Git and the board. Reconcile stale claims with commits and checks, then follow [AGENTS.md](AGENTS.md). If the source repository is unavailable, ask for the rest of the Markdown pack before making incompatible design choices. Never paste provider credentials, private prompts or raw terminal logs into handoffs.
