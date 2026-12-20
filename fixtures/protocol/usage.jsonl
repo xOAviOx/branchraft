@@ -1,0 +1,3 @@
+{"event":"usage.recorded","v":1,"project":"p1","seq":"9007199254740993","data":{"run":"run1","generation":1,"usageId":"u1","inputTokens":"126","outputTokens":"32","cost":null}}
+{"event":"usage.recorded","v":1,"project":"p1","seq":"9007199254740994","data":{"run":"run1","generation":1,"usageId":"u2","inputTokens":"0","outputTokens":"92","cost":{"basis":"estimate","amountMicros":"234","currency":"USD","source":"card1"}}}
+{"event":"usage.recorded","v":1,"project":"p1","seq":"9007199254740995","data":{"run":"run1","generation":1,"usageId":"u3","inputTokens":null,"outputTokens":null,"cost":{"basis":"confirmed","amountMicros":"0","currency":"USD","source":"receipt1"}}}

@@ -1,0 +1,743 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Frame",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/Request"
+    },
+    {
+      "$ref": "#/$defs/Success"
+    },
+    {
+      "$ref": "#/$defs/ErrorReply"
+    },
+    {
+      "$ref": "#/$defs/Event"
+    }
+  ],
+  "$defs": {
+    "AgentId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+    },
+    "Assignment": {
+      "description": "A single assignment changes both projections at the same sequence number.",
+      "type": "object",
+      "properties": {
+        "run": {
+          "$ref": "#/$defs/RunView"
+        },
+        "task": {
+          "$ref": "#/$defs/TaskView"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "task",
+        "run"
+      ]
+    },
+    "CandidateId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+    },
+    "CandidateState": {
+      "type": "string",
+      "enum": [
+        "building",
+        "checking",
+        "eligible",
+        "approved",
+        "promoted",
+        "rejected",
+        "stale",
+        "inconclusive"
+      ]
+    },
+    "CandidateView": {
+      "type": "object",
+      "properties": {
+        "candidate": {
+          "$ref": "#/$defs/CandidateId"
+        },
+        "state": {
+          "$ref": "#/$defs/CandidateState"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "candidate",
+        "state"
+      ]
+    },
+    "Cost": {
+      "type": "object",
+      "properties": {
+        "amountMicros": {
+          "$ref": "#/$defs/MicroUnits"
+        },
+        "basis": {
+          "$ref": "#/$defs/CostBasis"
+        },
+        "currency": {
+          "$ref": "#/$defs/Currency"
+        },
+        "source": {
+          "$ref": "#/$defs/UsageId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "basis",
+        "amountMicros",
+        "currency",
+        "source"
+      ]
+    },
+    "CostBasis": {
+      "type": "string",
+      "enum": [
+        "estimate",
+        "confirmed"
+      ]
+    },
+    "Currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "Empty": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "ErrorInfo": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/Failure"
+        },
+        "currentRevision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Revision"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ]
+    },
+    "ErrorReply": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "$ref": "#/$defs/ErrorInfo"
+        },
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "v": {
+          "$ref": "#/$defs/V1"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "id",
+        "error"
+      ]
+    },
+    "Event": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/TaskView"
+            },
+            "event": {
+              "type": "string",
+              "const": "task.changed"
+            },
+            "project": {
+              "$ref": "#/$defs/ProjectId"
+            },
+            "seq": {
+              "$ref": "#/$defs/Sequence"
+            },
+            "v": {
+              "$ref": "#/$defs/V1"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "event",
+            "v",
+            "project",
+            "seq",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/Assignment"
+            },
+            "event": {
+              "type": "string",
+              "const": "run.changed"
+            },
+            "project": {
+              "$ref": "#/$defs/ProjectId"
+            },
+            "seq": {
+              "$ref": "#/$defs/Sequence"
+            },
+            "v": {
+              "$ref": "#/$defs/V1"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "event",
+            "v",
+            "project",
+            "seq",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/Usage"
+            },
+            "event": {
+              "type": "string",
+              "const": "usage.recorded"
+            },
+            "project": {
+              "$ref": "#/$defs/ProjectId"
+            },
+            "seq": {
+              "$ref": "#/$defs/Sequence"
+            },
+            "v": {
+              "$ref": "#/$defs/V1"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "event",
+            "v",
+            "project",
+            "seq",
+            "data"
+          ]
+        }
+      ]
+    },
+    "Failure": {
+      "type": "string",
+      "enum": [
+        "version_mismatch",
+        "unauthorized",
+        "invalid_params",
+        "stale_revision",
+        "scope_busy",
+        "budget_unknown",
+        "limit_reached",
+        "provider_unavailable",
+        "check_inconclusive",
+        "candidate_stale",
+        "key_conflict",
+        "resync_required",
+        "interrupted",
+        "timeout",
+        "internal"
+      ]
+    },
+    "Generation": {
+      "type": "integer",
+      "maximum": 4294967295,
+      "minimum": 1
+    },
+    "Hello": {
+      "type": "object",
+      "properties": {
+        "credential": {
+          "type": "string"
+        },
+        "versions": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "versions",
+        "credential"
+      ]
+    },
+    "Launch": {
+      "type": "object",
+      "properties": {
+        "agent": {
+          "$ref": "#/$defs/AgentId"
+        },
+        "mode": {
+          "$ref": "#/$defs/Mode"
+        },
+        "revision": {
+          "$ref": "#/$defs/Revision"
+        },
+        "task": {
+          "$ref": "#/$defs/TaskId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "task",
+        "revision",
+        "agent",
+        "mode"
+      ]
+    },
+    "MicroUnits": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,18})$"
+    },
+    "Mode": {
+      "type": "string",
+      "enum": [
+        "managed",
+        "interactive"
+      ]
+    },
+    "MutationKey": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+    },
+    "Negotiated": {
+      "type": "object",
+      "properties": {
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "version": {
+          "$ref": "#/$defs/V1"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "capabilities"
+      ]
+    },
+    "PlanId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+    },
+    "ProjectId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+    },
+    "Request": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/RequestId"
+            },
+            "method": {
+              "type": "string",
+              "const": "hello"
+            },
+            "params": {
+              "$ref": "#/$defs/Hello"
+            },
+            "v": {
+              "$ref": "#/$defs/V1"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "v",
+            "id",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/RequestId"
+            },
+            "method": {
+              "type": "string",
+              "const": "project.snapshot"
+            },
+            "params": {
+              "$ref": "#/$defs/Empty"
+            },
+            "project": {
+              "$ref": "#/$defs/ProjectId"
+            },
+            "v": {
+              "$ref": "#/$defs/V1"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "v",
+            "id",
+            "project",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/RequestId"
+            },
+            "key": {
+              "$ref": "#/$defs/MutationKey"
+            },
+            "method": {
+              "type": "string",
+              "const": "task.submit"
+            },
+            "params": {
+              "$ref": "#/$defs/Submit"
+            },
+            "project": {
+              "$ref": "#/$defs/ProjectId"
+            },
+            "v": {
+              "$ref": "#/$defs/V1"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "v",
+            "id",
+            "project",
+            "key",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/RequestId"
+            },
+            "key": {
+              "$ref": "#/$defs/MutationKey"
+            },
+            "method": {
+              "type": "string",
+              "const": "run.start"
+            },
+            "params": {
+              "$ref": "#/$defs/Launch"
+            },
+            "project": {
+              "$ref": "#/$defs/ProjectId"
+            },
+            "v": {
+              "$ref": "#/$defs/V1"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "v",
+            "id",
+            "project",
+            "key",
+            "params"
+          ]
+        }
+      ]
+    },
+    "RequestId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+    },
+    "ResultBody": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Negotiated"
+        },
+        {
+          "$ref": "#/$defs/Snapshot"
+        },
+        {
+          "$ref": "#/$defs/TaskView"
+        },
+        {
+          "$ref": "#/$defs/RunView"
+        }
+      ]
+    },
+    "Revision": {
+      "type": "integer",
+      "maximum": 4294967295,
+      "minimum": 1
+    },
+    "RunId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+    },
+    "RunState": {
+      "type": "string",
+      "enum": [
+        "preparing",
+        "starting",
+        "running",
+        "waiting",
+        "stopping",
+        "frozen",
+        "failed",
+        "cancelled",
+        "interrupted"
+      ]
+    },
+    "RunView": {
+      "type": "object",
+      "properties": {
+        "agent": {
+          "$ref": "#/$defs/AgentId"
+        },
+        "generation": {
+          "$ref": "#/$defs/Generation"
+        },
+        "run": {
+          "$ref": "#/$defs/RunId"
+        },
+        "state": {
+          "$ref": "#/$defs/RunState"
+        },
+        "task": {
+          "$ref": "#/$defs/TaskId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "run",
+        "task",
+        "agent",
+        "generation",
+        "state"
+      ]
+    },
+    "Sequence": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,18})$"
+    },
+    "Snapshot": {
+      "type": "object",
+      "properties": {
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CandidateView"
+          }
+        },
+        "cursor": {
+          "$ref": "#/$defs/Sequence"
+        },
+        "project": {
+          "$ref": "#/$defs/ProjectId"
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RunView"
+          }
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TaskView"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "project",
+        "cursor",
+        "tasks",
+        "runs",
+        "candidates"
+      ]
+    },
+    "Submit": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "$ref": "#/$defs/PlanId"
+        },
+        "revision": {
+          "$ref": "#/$defs/Revision"
+        },
+        "task": {
+          "$ref": "#/$defs/TaskId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "plan",
+        "revision",
+        "task"
+      ]
+    },
+    "Success": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "result": {
+          "$ref": "#/$defs/ResultBody"
+        },
+        "v": {
+          "$ref": "#/$defs/V1"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "id",
+        "result"
+      ]
+    },
+    "TaskId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+    },
+    "TaskState": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "approved",
+        "queued",
+        "assigned",
+        "checking",
+        "review",
+        "accepted",
+        "blocked",
+        "cancelled",
+        "failed"
+      ]
+    },
+    "TaskView": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "$ref": "#/$defs/Revision"
+        },
+        "state": {
+          "$ref": "#/$defs/TaskState"
+        },
+        "task": {
+          "$ref": "#/$defs/TaskId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "task",
+        "state",
+        "revision"
+      ]
+    },
+    "TokenCount": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,18})$"
+    },
+    "Usage": {
+      "type": "object",
+      "properties": {
+        "cost": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cost"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "generation": {
+          "$ref": "#/$defs/Generation"
+        },
+        "inputTokens": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TokenCount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outputTokens": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TokenCount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "run": {
+          "$ref": "#/$defs/RunId"
+        },
+        "usageId": {
+          "$ref": "#/$defs/UsageId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "run",
+        "generation",
+        "usageId"
+      ]
+    },
+    "UsageId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+    },
+    "V1": {
+      "const": 1
+    }
+  }
+}
