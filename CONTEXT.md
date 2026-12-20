@@ -1,0 +1,33 @@
+# Branchraft · Portable context
+
+**Give this file to an AI that has no chat history.** The repository is [xOAviOx/branchraft](https://github.com/xOAviOx/branchraft). It is private. A recipient without access needs the Markdown archive. This file captures stable intent. Read [HANDOFF.md](HANDOFF.md) for the latest checkpoint and [plan/BOARD.md](plan/BOARD.md) for live task status.
+
+## Owner's brief
+
+Build a local alternative in the same interaction style as Facade Code. A narrow list of agents, quick launch and resume actions, editable names, pinning, filtering and real terminal tabs beside code are the primary interface. All extra information must be reachable without replacing that layout with a dashboard. Keep the project usable by one developer on a Mac with zero incremental software and infrastructure spend. Users may later connect AI subscriptions they already have. An agent taking over must not need a specific model, vendor account or the original conversation.
+
+## The five capabilities
+
+1. Prevent overlapping assigned work through declared write scopes, atomic path claims and separate Git worktrees. Detect undeclared and semantic overlap before integration. A worktree is not a security boundary.
+2. Recommend an available provider and model using capability requirements, opt-in policy, known price, recent verified outcomes and duration. Show the reason. Allow a manual choice within policy.
+3. Share accepted project decisions, conventions, unresolved questions and task evidence across providers. Keep untrusted suggestions separate. Retrieve only relevant, current context.
+4. Run task checks and combined-tree tests, return small reproducers, retry within explicit limits, then promote the exact verified commit locally. Initial promotion needs human approval. Later automation is restricted to low-risk changes.
+5. Measure cost and productivity by run and provider. Distinguish measured token counts, estimates, sourced charges and missing data. Include repairs in the cost of accepted work.
+
+## The differentiator to test
+
+Counterexample is the verification subsystem. Different agents can implement a single business rule in unrelated files and pass all local tests. Start with a developer-approved mapping between two observable outputs. Exercise both with identical valid inputs. A disagreement triggers a concrete product question. Agreement can also be wrong, so check an independent approved policy when it exists.
+
+For example, the cart and checkout disagree for a $100 order with a one-cent coupon. In the agreed fixture, 11 of 42 carts disagree. Both implementations can agree on all 42 yet both fail 11 policy cases. The [reproduction spec](docs/COUNTEREXAMPLE.md) contains the complete fixture. An earlier standalone demo outside this repo informed the design. The fixture is self-contained.
+
+## Architecture in one minute
+
+- One Rust daemon per local user, reached over a private Unix socket. It owns SQLite, processes, terminals, scheduling, Git operations and events. Its clients are a TypeScript VS Code extension, a small CLI and a scoped MCP bridge. No central service.
+- One **agent** is a named worker. One **task** is a requested outcome. One **run** is a single provider attempt in a worktree. A **candidate** binds frozen changes, integration head, policy and checks. A provider session ID is never the identity of a task.
+- Interactive PTY sessions and structured one-shot jobs are separate modes. Only supported structured jobs may enter automated verification. Native permission prompts stay with the user.
+- Offline fixtures take the entire launch-to-merge path. No required paid APIs, hosted CI, paid signing, cloud database, vector service, remote machine, telemetry or external model for routing. Never assume subscription use is unlimited or free.
+- Build an independent implementation. Reference revision `961eb534761c09d259f5114c4e3ecfb1e046019d` of Facade was inspected for UX and architecture. No Facade installation or private API dependency.
+
+## Continue safely
+
+This edition starts at planning. The owner has requested docs and repository publication only. Begin implementation when the owner requests it. At takeover, first inspect Git and the board. Reconcile stale claims with commits and checks, then follow [AGENTS.md](AGENTS.md). If the source repository is unavailable, ask for the rest of the Markdown pack before making incompatible design choices. Never paste provider credentials, private prompts or raw terminal logs into handoffs.

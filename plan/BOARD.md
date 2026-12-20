@@ -1,0 +1,34 @@
+# Implementation board
+
+**Planning baseline.** Ready means prerequisites are satisfied. It does not mean work has started. Implementation begins on an owner request. The current task instructions live in [AGENTS.md](../AGENTS.md). Use [coordination](COORDINATION.md) for claiming and [the test matrix](../docs/TESTING.md) for evidence.
+
+| Task | Deliverable | Needs | State | Owner | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| [BR-01](FOUNDATION.md#br-01) | Offline workspace and contracts | — | Ready | — | — |
+| [BR-02](FOUNDATION.md#br-02) | Local store and journal | BR-01 | Waiting | — | — |
+| [BR-03](FOUNDATION.md#br-03) | Fixture CLI, jobs and PTYs | BR-01 | Waiting | — | — |
+| [BR-04](FOUNDATION.md#br-04) | Daemon, authenticated transport and CLI | BR-02, BR-03 | Waiting | — | — |
+| [BR-05](FOUNDATION.md#br-05) | VS Code panel and editor terminals | BR-04 | Waiting | — | — |
+| [BR-06](COORDINATED-WORK.md#br-06) | Worktrees, path claims and snapshots | BR-02 | Waiting | — | — |
+| [BR-07](COORDINATED-WORK.md#br-07) | Plans, task queue and scoped MCP | BR-04, BR-06 | Waiting | — | — |
+| [BR-08](COORDINATED-WORK.md#br-08) | Provider adapters and usage ingestion | BR-03, BR-04 | Waiting | — | — |
+| [BR-09](COORDINATED-WORK.md#br-09) | Accepted memory and handoff export | BR-07 | Waiting | — | — |
+| [BR-10](COORDINATED-WORK.md#br-10) | Explainable routing and usage reports | BR-07, BR-08 | Waiting | — | — |
+| [BR-11](DELIVERY.md#br-11) | Verification and manual promotion | BR-06, BR-07 | Waiting | — | — |
+| [BR-12](DELIVERY.md#br-12) | Counterexample probes and decision flow | BR-09, BR-11 | Waiting | — | — |
+| [BR-13](DELIVERY.md#br-13) | Integrated extension and offline walkthrough | BR-05, BR-10, BR-12 | Waiting | — | — |
+| [BR-14](DELIVERY.md#br-14) | Controlled repairs and opt-in local automation | BR-13 | Waiting | — | — |
+| [BR-15](DELIVERY.md#br-15) | Recovery, hardening and local VSIX | BR-14 | Waiting | — | — |
+
+## How to update
+
+The integrator changes the board. Use Waiting → Ready → Active → Review → Done. Use Blocked with a short reason when action is needed. Owner is a role or short handle, never an access token. Evidence links to a commit, test summary and open limitations. A dependency must be Done or have an explicitly agreed versioned stub with its own tests before dependent work can integrate.
+
+The first parallel opportunity is BR-02 and BR-03. After the daemon contract stabilizes, the panel and provider adapters have distinct owners. Only one person or agent edits shared contracts at a time. The board shows dependency order, not permission to start hidden agents.
+
+## Milestones
+
+- Walking skeleton requires BR-01 through BR-05 plus the fixture message path in BR-07.
+- Local alpha requires the skeleton, BR-06, BR-07 and BR-11.
+- Feature-complete beta requires BR-01 through BR-13.
+- Release candidate requires all 15 tasks and the applicable [acceptance evidence](../docs/TESTING.md).
