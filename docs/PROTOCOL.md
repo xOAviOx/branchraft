@@ -2,6 +2,8 @@
 
 This contract connects editor, CLI and authenticated MCP bridge to the daemon. It is distinct from provider output and from the MCP wire protocol. Initial types live in `crates/wire`. Export JSON Schema and a strict TypeScript decoder. Write examples as golden fixtures before adding clients.
 
+See the [implemented v1 subset](FOUNDATION.md) for the fixture session, framing, examples and generated artifacts. The socket, durable journal, credential pairing and MCP sections below describe future responsibilities.
+
 ## Transport and identity
 
 - Unix domain stream socket inside a short user-private runtime directory, mode 0600, parent 0700. Check directory ownership, socket type, symlinks, path length and peer UID. Fail safely if another server owns the address. No TCP listener.

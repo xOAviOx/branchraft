@@ -23,7 +23,7 @@ flowchart TB
 
 ## Ownership map
 
-The following is the target workspace. Folder names define ownership for the [task board](../plan/BOARD.md). No scaffolding is present in the planning snapshot.
+The following is the target workspace. Folder names define ownership for the [task board](../plan/BOARD.md). The [BR-01 foundation](FOUNDATION.md) implements domain, wire, fixture and client contract pieces. Other modules remain design targets.
 
 | Future path | Public responsibility | Must not own |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Documentation map
 
-If you are new to this repository, start with the [overview](../README.md) and [portable context](../CONTEXT.md). The [handoff](../HANDOFF.md) is the current checkpoint. The [task board](../plan/BOARD.md) is the source of execution status. All documents are planning material at this revision.
+If you are new to this repository, start with the [overview](../README.md) and [portable context](../CONTEXT.md). The [handoff](../HANDOFF.md) is the current checkpoint. The [task board](../plan/BOARD.md) is the source of execution status. Start with [the implemented foundation](FOUNDATION.md) and [review evidence](../plan/REVIEW-BR-01.md). The remaining architecture describes staged targets.
 
 ## Read only what your assignment needs
 

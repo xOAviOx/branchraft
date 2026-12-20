@@ -1,14 +1,14 @@
 # Prompts for another AI assistant
 
-Give the assistant access to the private repository or the Markdown archive. If it only accepts text, start with [CONTEXT.md](../CONTEXT.md) and [HANDOFF.md](../HANDOFF.md), then the board, task packet and linked specs. These prompts work without special commands or plugins.
+Give the assistant access to the private repository or a source archive of the current branch. If it only accepts text, start with [CONTEXT.md](../CONTEXT.md) and [HANDOFF.md](../HANDOFF.md), then the board, task packet and linked specs. These prompts work without special commands or plugins.
 
 ## Review the plan without building
 
 > Read README.md, CONTEXT.md, AGENTS.md, HANDOFF.md and plan/BOARD.md. Review the architecture for failure cases, cost assumptions, UX fidelity and contract inconsistencies. Cite file paths, suggest corrections and explain their trade-offs. Do not implement or install anything.
 
-## Start the first build when authorized
+## Review the first implementation
 
-> Build BR-01 only. Read AGENTS.md, CONTEXT.md, HANDOFF.md, plan/BOARD.md and the BR-01 section in plan/FOUNDATION.md. Inspect Git and tool availability first. Use the offline fixture path and zero paid services. Implement the smallest complete contract and test scaffold, run its acceptance checks, record exact evidence and leave a checkpoint. Do not launch live model providers or deploy.
+> Review BR-01 on work/br-01-foundation against 0283e42. Read AGENTS.md, CONTEXT.md, HANDOFF.md, plan/BOARD.md and plan/REVIEW-BR-01.md. Verify the BR-01 scope in plan/FOUNDATION.md, reproduce the offline gate and review negative cases. Report concrete findings with paths. Leave main unchanged. Do not launch live providers.
 
 ## Resume after a usage limit
 
