@@ -1,0 +1,9 @@
+{"method":"hello","v":1,"id":"r1","params":{"versions":[1],"credential":"fixture-only"}}
+{"method":"project.snapshot","v":1,"id":"r2","project":"p1","params":{}}
+{"method":"task.submit","v":1,"id":"r19","project":"p1","key":"op_2","params":{"plan":"pl1","revision":3,"task":"t1"}}
+{"method":"task.submit","v":1,"id":"retry","project":"p1","key":"op_2","params":{"plan":"pl1","revision":3,"task":"t1"}}
+{"method":"run.start","v":1,"id":"r21","project":"p1","key":"op_3","params":{"task":"t1","revision":4,"agent":"a1","mode":"managed"}}
+{"method":"run.start","v":1,"id":"retry2","project":"p1","key":"op_3","params":{"task":"t1","revision":4,"agent":"a1","mode":"managed"}}
+{"method":"run.start","v":1,"id":"r23","project":"p1","key":"op_4","params":{"task":"t1","revision":4,"agent":"a1","mode":"managed"}}
+{"method":"run.start","v":1,"id":"r24","project":"p1","key":"op_3","params":{"task":"t1","revision":4,"agent":"a1","mode":"interactive"}}
+{"method":"project.snapshot","v":1,"id":"r25","project":"p1","params":{}}

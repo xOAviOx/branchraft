@@ -1,0 +1,19 @@
+{
+  "name": "branchraft",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": ["protocol"],
+  "engines": { "node": "24.24.0" },
+  "packageManager": "npm@11.21.3",
+  "devDependencies": { "typescript": "6.0.3" },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "check:generated": "node scripts/generate.mjs --check",
+    "check:docs": "node scripts/check-docs/index.mjs",
+    "typecheck": "tsc -p protocol --noEmit",
+    "test": "npm run typecheck && node --test protocol/test/*.test.mjs scripts/check-docs/*.test.mjs",
+    "fixture": "cargo run --locked --offline --quiet -p branchraft-wire --bin fixture",
+    "check:foundation": "node scripts/check-foundation.mjs"
+  }
+}

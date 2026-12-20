@@ -1,0 +1,11 @@
+{"v":1,"id":"r1","result":{"version":1,"capabilities":["project.snapshot","task.submit","run.start"]}}
+{"v":1,"id":"r2","result":{"project":"p1","cursor":"0","tasks":[],"runs":[],"candidates":[]}}
+{"v":1,"id":"r19","result":{"task":"t1","state":"queued","revision":4}}
+{"event":"task.changed","v":1,"project":"p1","seq":"1","data":{"task":"t1","state":"queued","revision":4}}
+{"v":1,"id":"retry","result":{"task":"t1","state":"queued","revision":4}}
+{"v":1,"id":"r21","result":{"run":"run1","task":"t1","agent":"a1","generation":1,"state":"preparing"}}
+{"event":"run.changed","v":1,"project":"p1","seq":"2","data":{"run":"run1","task":"t1","agent":"a1","generation":1,"state":"preparing"}}
+{"v":1,"id":"retry2","result":{"run":"run1","task":"t1","agent":"a1","generation":1,"state":"preparing"}}
+{"v":1,"id":"r23","error":{"code":"stale_revision","message":"Fixture request refused (StaleRevision)","retryable":false,"currentRevision":5}}
+{"v":1,"id":"r24","error":{"code":"key_conflict","message":"Fixture request refused (KeyConflict)","retryable":false}}
+{"v":1,"id":"r25","result":{"project":"p1","cursor":"2","tasks":[{"task":"t1","state":"assigned","revision":5}],"runs":[{"run":"run1","task":"t1","agent":"a1","generation":1,"state":"preparing"}],"candidates":[]}}

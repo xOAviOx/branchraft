@@ -28,6 +28,10 @@ For example, the cart and checkout disagree for a $100 order with a one-cent cou
 - Offline fixtures take the entire launch-to-merge path. No required paid APIs, hosted CI, paid signing, cloud database, vector service, remote machine, telemetry or external model for routing. Never assume subscription use is unlimited or free.
 - Build an independent implementation. Reference revision `961eb534761c09d259f5114c4e3ecfb1e046019d` of Facade was inspected for UX and architecture. No Facade installation or private API dependency.
 
+## Build entry points
+
+The initial workspace pins Rust 1.100.1 and Node 24.24.0. The domain and wire crates own typed state changes and the initial protocol. The first fixture exercises an in-memory peer on synthetic input. A real daemon, provider subprocesses and Git changes are separate milestones.
+
 ## Continue safely
 
 Implementation has been requested starting at BR-01. Work in task-sized increments, keep development offline and update this file when the build entry points or contracts change. Check the handoff for the current implementation branch. At takeover, first inspect Git and the board. Reconcile stale claims with commits and checks, then follow [AGENTS.md](AGENTS.md). If the source repository is unavailable, ask for the rest of the Markdown pack before making incompatible design choices. Never paste provider credentials, private prompts or raw terminal logs into handoffs.
