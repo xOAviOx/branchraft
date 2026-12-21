@@ -1,0 +1,209 @@
+use crate::Shared;
+use branchraft_domain::UsageId;
+use std::io::{self, Read};
+
+const MAX_LINE: usize = 64 * 1024;
+const MAX_EVENTS: usize = 256;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Hold {
+    Permission,
+    Quota,
+    Authentication,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Usage {
+    pub id: UsageId,
+    pub input: u64,
+    pub cached: u64,
+    pub output: u64,
+}
+
+/// Only normalized facts may enter this history. Never keep raw messages.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Event {
+    Started,
+    Activity,
+    Waiting(Hold),
+    Message,
+    Usage(Usage),
+    Result(bool),
+    Failure,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Outcome {
+    /// A structured report, never permission to approve or promote code.
+    Reported,
+    InteractiveExit,
+    Held(Hold),
+    Inconclusive,
+    Failed,
+    Interrupted,
+}
+
+#[derive(Debug)]
+pub struct InvalidRecord;
+
+pub trait Parser: Send {
+    fn parse(&mut self, line: &[u8]) -> Result<Vec<Event>, InvalidRecord>;
+}
+
+#[derive(Default)]
+pub(super) struct Summary {
+    pub events: Vec<Event>,
+    invalid: bool,
+    terminal: Option<Outcome>,
+}
+
+impl Summary {
+    fn accept(&mut self, event: Event) {
+        if self.invalid {
+            return;
+        }
+        if self.terminal.is_some()
+            || self.events.len() >= MAX_EVENTS
+            || self.events.is_empty() != (event == Event::Started)
+        {
+            self.invalid = true;
+            return;
+        }
+        match &event {
+            Event::Result(ok) => {
+                self.terminal = Some(if *ok {
+                    Outcome::Reported
+                } else {
+                    Outcome::Failed
+                })
+            }
+            Event::Waiting(reason) => self.terminal = Some(Outcome::Held(*reason)),
+            Event::Failure => self.terminal = Some(Outcome::Failed),
+            Event::Usage(u) => {
+                if let Some(prior) = self
+                    .events
+                    .iter()
+                    .find(|e| matches!(e,Event::Usage(v) if v.id==u.id))
+                {
+                    self.invalid = prior != &event;
+                    return;
+                }
+            }
+            _ => {}
+        }
+        self.events.push(event);
+    }
+
+    pub fn outcome(&self) -> Outcome {
+        if self.invalid {
+            Outcome::Inconclusive
+        } else {
+            self.terminal.unwrap_or(Outcome::Inconclusive)
+        }
+    }
+}
+
+/// Never use an unbounded read_line on untrusted stdout. After a bad record,
+/// continue draining the pipe so the child can finish and be reaped.
+pub(super) fn read(
+    mut source: impl Read,
+    mut parser: Box<dyn Parser>,
+    shared: &Shared,
+) -> io::Result<()> {
+    let mut chunk = [0; 8192];
+    let mut line = Vec::new();
+    let mut invalid = false;
+    loop {
+        let n = match source.read(&mut chunk) {
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            result => result?,
+        };
+        if n == 0 {
+            break;
+        }
+        if invalid {
+            continue;
+        }
+        for byte in &chunk[..n] {
+            if *byte == b'\n' {
+                let records = parser.parse(&line);
+                let mut state = shared.lock();
+                match records {
+                    Ok(events) if !events.is_empty() => {
+                        for event in events {
+                            state.stream.accept(event)
+                        }
+                    }
+                    _ => state.stream.invalid = true,
+                }
+                invalid = state.stream.invalid;
+                line.clear();
+                if invalid {
+                    break;
+                }
+            } else if line.len() == MAX_LINE - 1 {
+                invalid = true;
+                break;
+            } else {
+                line.push(*byte)
+            }
+        }
+    }
+    if invalid || !line.is_empty() {
+        shared.lock().stream.invalid = true;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn uncertain_or_overfull_history_never_reports_success() {
+        for events in [
+            vec![Event::Result(true)],
+            vec![Event::Started, Event::Result(true), Event::Result(true)],
+            vec![
+                Event::Started,
+                Event::Waiting(Hold::Permission),
+                Event::Result(true),
+            ],
+            vec![Event::Started, Event::Activity],
+        ] {
+            let mut summary = Summary::default();
+            for e in events {
+                summary.accept(e)
+            }
+            assert_eq!(summary.outcome(), Outcome::Inconclusive);
+        }
+        let mut summary = Summary::default();
+        summary.accept(Event::Started);
+        for _ in 0..MAX_EVENTS {
+            summary.accept(Event::Activity)
+        }
+        summary.accept(Event::Result(true));
+        assert_eq!(summary.events.len(), MAX_EVENTS);
+        assert_eq!(summary.outcome(), Outcome::Inconclusive);
+    }
+
+    #[test]
+    fn usage_ids_deduplicate_and_conflicting_totals_fail_closed() {
+        let mut s = Summary::default();
+        s.accept(Event::Started);
+        let mut usage = Usage {
+            id: "u".to_owned().try_into().unwrap(),
+            input: 2,
+            cached: 0,
+            output: 1,
+        };
+        for _ in 0..2 {
+            s.accept(Event::Usage(usage.clone()))
+        }
+        assert_eq!(s.events.len(), 2);
+        usage.output = 7;
+        s.accept(Event::Usage(usage));
+        s.accept(Event::Result(true));
+        assert_eq!(s.outcome(), Outcome::Inconclusive);
+    }
+}
