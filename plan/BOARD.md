@@ -7,8 +7,8 @@
 | [BR-01](FOUNDATION.md#br-01) | Offline workspace and contracts | — | Done | Foundation | [PR #1](https://github.com/xOAviOx/branchraft/pull/1) · [Checks](REVIEW-BR-01.md) |
 | [BR-02](FOUNDATION.md#br-02) | Local store and journal | BR-01 | Done | Persistence | [Integrated](REVIEW-BR-02.md) |
 | [BR-03](FOUNDATION.md#br-03) | Fixture CLI, jobs and PTYs | BR-01 | Done | Runtime | [Checks and limitations](REVIEW-BR-03.md) |
-| [BR-04](FOUNDATION.md#br-04) | Daemon, authenticated transport and CLI | BR-02, BR-03 | Review | Integrator | [Checks and limitations](REVIEW-BR-04.md) |
-| [BR-05](FOUNDATION.md#br-05) | VS Code panel and editor terminals | BR-04 | Waiting | — | — |
+| [BR-04](FOUNDATION.md#br-04) | Daemon, authenticated transport and CLI | BR-02, BR-03 | Done | Integrator | [Checks and limitations](REVIEW-BR-04.md) |
+| [BR-05](FOUNDATION.md#br-05) | VS Code panel and editor terminals | BR-04 | Active | Editor | [Checkpoint](../HANDOFF.md) |
 | [BR-06](COORDINATED-WORK.md#br-06) | Worktrees, path claims and snapshots | BR-02 | Ready | — | — |
 | [BR-07](COORDINATED-WORK.md#br-07) | Plans, task queue and scoped MCP | BR-04, BR-06 | Waiting | — | — |
 | [BR-08](COORDINATED-WORK.md#br-08) | Provider adapters and usage ingestion | BR-03, BR-04 | Waiting | — | — |
@@ -20,7 +20,7 @@
 | [BR-14](DELIVERY.md#br-14) | Controlled repairs and opt-in local automation | BR-13 | Waiting | — | — |
 | [BR-15](DELIVERY.md#br-15) | Recovery, hardening and local VSIX | BR-14 | Waiting | — | — |
 
-BR-02 and BR-03 are integrated on this feature branch per owner request. Their original review records remain available. Independent review and the merge to main are still pending.
+BR-02 and BR-03 are integrated on this feature branch per owner request. Their original review records remain available. BR-04 was reviewed at `6bb40a5`. BR-05 owns the four integration follow-ups in the [handoff](../HANDOFF.md). Main integration remains pending.
 
 ## How to update
 

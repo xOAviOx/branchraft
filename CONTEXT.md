@@ -38,6 +38,8 @@ For client work use the [v1 examples](fixtures/protocol/daemon.jsonl) and [proto
 
 Run `cargo test --locked --offline -p branchraft-cli --test ipc` for the socket harness. Use `bash scripts/check-offline-macos.sh` on a clean committed tree for the full isolated build. The [BR-04 review](plan/REVIEW-BR-04.md) links the store and runtime evidence.
 
+The BR-05 editor targets VS Code 1.105+ on macOS. See the [visual spec](docs/UI.md), [pinned Facade study](docs/FACADE.md) and [test obligations](docs/TESTING.md). Use only trusted local fixture workspaces. Keep secrets, process control, terminal input and raw protocol frames out of the webview.
+
 ## Continue safely
 
 Implementation has been requested starting at BR-01. Work in task-sized increments, keep development offline and update this file when the build entry points or contracts change. Check the handoff for the current implementation branch. At takeover, first inspect Git and the board. Reconcile stale claims with commits and checks, then follow [AGENTS.md](AGENTS.md). If the source repository is unavailable, ask for a source archive before making incompatible design choices. Never paste provider credentials, private prompts or raw terminal logs into handoffs.
