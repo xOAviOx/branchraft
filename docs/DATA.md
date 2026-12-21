@@ -1,5 +1,7 @@
 # Local state and recovery
 
+See the [BR-02 store guide](STORE.md) for the implemented surface, checks and deferred integrations.
+
 Use bundled SQLite via rusqlite with foreign keys enabled, WAL on a local filesystem, synchronous FULL for durable transitions and a bounded busy timeout. Only the daemon opens the application database. Use parameterized statements and one writer. Store UTC timestamps for display and monotonic elapsed time for durations. Separate operational records, private artifacts and in-memory PTY content.
 
 ## Schema contract

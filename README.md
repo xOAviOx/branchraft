@@ -2,7 +2,7 @@
 
 A local VS Code extension for running coding agents side by side, coordinating their edits and checking what their combined work actually does.
 
-**BR-03 is ready for review.** The [terminal runtime](docs/RUNTIME-GUIDE.md) runs a local fixture in real terminals or structured jobs. It supports foreground input, reconnects and process cleanup. The [BR-02 store](https://github.com/xOAviOx/branchraft/tree/work/br-02-store) is on a separate review branch. The daemon, VS Code interface and live providers follow later.
+The [SQLite store](docs/STORE.md) and [terminal runtime](docs/RUNTIME-GUIDE.md) are integrated on the BR-04 feature branch. Both use local fixtures. The daemon, VS Code interface and live providers are separate milestones.
 
 ## Run the foundation
 
@@ -11,10 +11,11 @@ Use Rust 1.100.1 and Node 24.24.0. See [setup, pinned tools and cache instructio
 ~~~sh
 npm ci --offline --ignore-scripts --no-audit --no-fund
 npm run check:foundation
+cargo test --locked --offline -p branchraft-store
 npm run --silent fixture -- --serve < fixtures/protocol/requests.jsonl
 ~~~
 
-The sample retries a task and a launch using the same operation keys. The final snapshot contains one assigned task and one run. Nothing connects to an AI account. [Review evidence](plan/REVIEW-BR-01.md) lists the covered checks and remaining work.
+The final command uses an in-memory peer. It retries a task and a launch using the same operation keys. The final snapshot contains one assigned task and one run. Nothing connects to an AI account. The [protocol review](plan/REVIEW-BR-01.md) and [storage review](plan/REVIEW-BR-02.md) list covered checks and remaining work.
 
 Run `cargo test --locked --offline -p branchraft-fixture-cli --test runtime` for the [BR-03 process tests](plan/REVIEW-BR-03.md). These launch only the local fixture in temporary directories.
 
