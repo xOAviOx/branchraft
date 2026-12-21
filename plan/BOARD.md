@@ -4,9 +4,9 @@
 
 | Task | Deliverable | Needs | State | Owner | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| [BR-01](FOUNDATION.md#br-01) | Offline workspace and contracts | — | Review | Foundation | [6da4ef2 and checks](REVIEW-BR-01.md) |
-| [BR-02](FOUNDATION.md#br-02) | Local store and journal | BR-01 | Waiting | — | — |
-| [BR-03](FOUNDATION.md#br-03) | Fixture CLI, jobs and PTYs | BR-01 | Waiting | — | — |
+| [BR-01](FOUNDATION.md#br-01) | Offline workspace and contracts | — | Done | Foundation | [PR #1](https://github.com/xOAviOx/branchraft/pull/1) · [Checks](REVIEW-BR-01.md) |
+| [BR-02](FOUNDATION.md#br-02) | Local store and journal | BR-01 | Active | Persistence | [Checkpoint](../HANDOFF.md) |
+| [BR-03](FOUNDATION.md#br-03) | Fixture CLI, jobs and PTYs | BR-01 | Ready | — | — |
 | [BR-04](FOUNDATION.md#br-04) | Daemon, authenticated transport and CLI | BR-02, BR-03 | Waiting | — | — |
 | [BR-05](FOUNDATION.md#br-05) | VS Code panel and editor terminals | BR-04 | Waiting | — | — |
 | [BR-06](COORDINATED-WORK.md#br-06) | Worktrees, path claims and snapshots | BR-02 | Waiting | — | — |

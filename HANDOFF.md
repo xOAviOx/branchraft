@@ -1,21 +1,17 @@
-# Handoff · BR-01 ready for independent review
+# Handoff · BR-02 in progress
 
 ## Next session focus
 
-Review [BR-01](plan/FOUNDATION.md#br-01) on `work/br-01-foundation` against `0283e42`. After checking the tree and toolchain, reproduce `bash scripts/check-offline-macos.sh` from a clean checkout with warm caches. [Review evidence](plan/REVIEW-BR-01.md) lists the relevant files and boundaries.
+Implement [BR-02](plan/FOUNDATION.md#br-02) on `work/br-02-store` starting with the versioned SQLite store and offline fixtures. Check `git status --short --branch` for pending edits.
 
 ## Context
 
-The owner requested implementation and authorized pushing this feature branch to the private GitHub repo for review. Do not update main automatically. Foundation owns the root workspace, domain, wire, protocol, fixtures, local checks and continuity docs. Read [AGENTS.md](AGENTS.md) and [CONTEXT.md](CONTEXT.md) before editing.
+[BR-01](plan/REVIEW-BR-01.md) landed in [PR #1](https://github.com/xOAviOx/branchraft/pull/1) at `17108cf`. The local tree matched that merge. The owner requested the next part. Persistence owns `crates/store/`, workspace dependency registration and project continuity files. BR-03 is available separately.
 
 ## Progress
 
-- Base `0283e42`, claim `b1cdca3`, Rust core `db09db7`, client and checks `6da4ef2`. Resolve the latest documentation checkpoint with `git log -1 --oneline`.
-- 9 Rust and 9 Node tests passed, including fixture replay, TypeScript parity and the docs checker. The offline clean checkout and two regenerations passed. No live provider, billable API call or hosted CI.
-- The planned daemon, storage, PTYs and UI are absent. Only the codec and single-connection portion of T02 is implemented. No application changes are pending at this checkpoint. Check local status for edits made since.
+Verified the base, task packet and local toolchains. No BR-02 test results yet. Only the claim and context docs are pending. Read the [schema and recovery contract](docs/DATA.md), [acceptance matrix](docs/TESTING.md) and [coordination rules](plan/COORDINATION.md). No live agents or paid services.
 
-## Tooling and next gate
+## Setup
 
-Use [the setup guide](docs/FOUNDATION.md). The original workspace also has disposable local toolchains outside Git. If present, run `source ../../work/br-tools/env.sh` in Bash from the repository root. Other machines should follow the pinned setup. No change to the user's default Node or Rust selection is required.
-
-The [board](plan/BOARD.md) stays in Review until independent review and integration. BR-02 and BR-03 can become Ready together after that gate. [Takeover prompts](plan/PROMPTS.md) and the [checkpoint template](plan/CHECKPOINT.md) apply to future sessions.
+Select the [pinned toolchain](docs/FOUNDATION.md). On the original Mac, Bash can load `source ../../work/br-tools/env.sh` from the repository root. Keep the production user profile untouched.

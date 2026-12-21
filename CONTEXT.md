@@ -30,7 +30,7 @@ For example, the cart and checkout disagree for a $100 order with a one-cent cou
 
 ## Build entry points
 
-The [BR-01 foundation](docs/FOUNDATION.md) is the runnable starting point. The initial workspace pins Rust 1.100.1 and Node 24.24.0. The domain and wire crates own typed state changes and the initial protocol. Use `npm run check:foundation` after warming the locked caches. Run `npm run generate` to derive the JSON Schema and TypeScript types from Rust. The fixture command `npm run --silent fixture` emits a deterministic usage event. The request replay exercises an in-memory peer on synthetic input. A real daemon, provider subprocesses and Git changes are separate milestones.
+The [BR-01 foundation](docs/FOUNDATION.md) was merged in PR #1. BR-02 is building the local SQLite store, with tests for retries and interrupted operations. The initial workspace pins Rust 1.100.1 and Node 24.24.0. The domain and wire crates own typed state changes and the initial protocol. Use `npm run check:foundation` after warming the locked caches. Run `npm run generate` to derive the JSON Schema and TypeScript types from Rust. The fixture command `npm run --silent fixture` emits a deterministic usage event. The request replay exercises an in-memory peer on synthetic input. A real daemon, provider subprocesses and Git changes are separate milestones.
 
 ## Continue safely
 
