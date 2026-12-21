@@ -2,6 +2,8 @@
 
 If you are new to this repository, start with the [overview](../README.md) and [portable context](../CONTEXT.md). The [handoff](../HANDOFF.md) is the current checkpoint. The [task board](../plan/BOARD.md) is the source of execution status. Start with [the implemented foundation](FOUNDATION.md) and [review evidence](../plan/REVIEW-BR-01.md). The remaining architecture describes staged targets.
 
+The [BR-03 runtime guide](RUNTIME-GUIDE.md) covers the local process harness, terminal limits and [acceptance evidence](../plan/REVIEW-BR-03.md).
+
 ## Read only what your assignment needs
 
 | Area | Design authority | Implementation packets |

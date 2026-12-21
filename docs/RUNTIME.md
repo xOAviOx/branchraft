@@ -1,5 +1,7 @@
 # Agent runtime and provider integration
 
+See the [BR-03 runtime guide](RUNTIME-GUIDE.md) for the implemented fixture, exact limits and integration instructions. The broader provider matrix below describes later targets.
+
 ## Two execution modes
 
 | | Interactive | Managed job |

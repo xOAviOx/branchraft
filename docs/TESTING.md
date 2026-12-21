@@ -25,6 +25,8 @@ The IDs below are stable test obligations. All checks start from synthetic fixtu
 | T17 | Full offline demo, packaging, install with clean profile, rollback, global pause and low-risk auto-promotion positive and negative cases. | Zero network calls required. Confirmed manual path works with automation disabled. High-risk changes and missing proof never auto-promote. |
 | T18 | Hand a partially completed task to a different assistant using the packet, repository state and no original chat. | It finds task ID, changes, pending evidence and next command. No duplicate work or inferred approval. |
 
+See the [BR-03 review evidence](../plan/REVIEW-BR-03.md) for T04 in a local process harness and the synthetic portion of T05.
+
 ## Local command contract
 
 Future root scripts must fail on a failed required subcheck. From the workspace root run `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked --offline -- -D warnings`, `cargo test --workspace --locked --offline`, `npm run typecheck`, `npm test`, `npm run test:host` and `npm run check:docs`. `npm run check:local` aggregates them once all are implemented. Use local binaries and isolated extension profiles. Package validation is separate.
