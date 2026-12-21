@@ -2,7 +2,7 @@
 
 A local VS Code extension for running coding agents side by side, coordinating their edits and checking what their combined work actually does.
 
-**BR-01 is ready for review.** The offline foundation runs today. It includes Rust domain rules, a versioned wire protocol, generated TypeScript types, a strict decoder and an in-memory fixture. The VS Code interface and live providers are still planned.
+**BR-02 is ready for review.** The [offline foundation](docs/FOUNDATION.md) and [SQLite store](docs/STORE.md) run locally. The store keeps task history and approved decisions, prevents duplicate starts on retry and holds interrupted work for recovery. The terminal runtime, VS Code interface and live providers are still planned.
 
 ## Run the foundation
 
@@ -11,10 +11,11 @@ Use Rust 1.100.1 and Node 24.24.0. See [setup, pinned tools and cache instructio
 ~~~sh
 npm ci --offline --ignore-scripts --no-audit --no-fund
 npm run check:foundation
+cargo test --locked --offline -p branchraft-store
 npm run --silent fixture -- --serve < fixtures/protocol/requests.jsonl
 ~~~
 
-The sample retries a task and a launch using the same operation keys. The final snapshot contains one assigned task and one run. Nothing connects to an AI account. [Review evidence](plan/REVIEW-BR-01.md) lists the covered checks and remaining work.
+The final command uses an in-memory peer. It retries a task and a launch using the same operation keys. The final snapshot contains one assigned task and one run. Nothing connects to an AI account. The [protocol review](plan/REVIEW-BR-01.md) and [storage review](plan/REVIEW-BR-02.md) list covered checks and remaining work.
 
 ## Start here
 

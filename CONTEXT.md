@@ -30,7 +30,11 @@ For example, the cart and checkout disagree for a $100 order with a one-cent cou
 
 ## Build entry points
 
-The [BR-01 foundation](docs/FOUNDATION.md) was merged in PR #1. BR-02 is building the local SQLite store in `crates/store`. The daemon must dispatch a start only on a fresh `Commit::Applied` result and quarantine interrupted runs until explicit runtime confirmation. Use `branchraft_store::fixture::open` with a fresh path under a temporary directory to exercise a real SQLite store. Its focused check is `cargo test --locked --offline -p branchraft-store`. The initial workspace pins Rust 1.100.1 and Node 24.24.0. The domain and wire crates own typed state changes and the initial protocol. Use `npm run check:foundation` after warming the locked caches. Run `npm run generate` to derive the JSON Schema and TypeScript types from Rust. The fixture command `npm run --silent fixture` emits a deterministic usage event. The request replay exercises an in-memory peer on synthetic input. A real daemon, provider subprocesses and Git changes are separate milestones.
+The [BR-01 foundation](docs/FOUNDATION.md) merged in PR #1. The workspace pins Rust 1.100.1 and Node 24.24.0. Run `npm run check:foundation` with warm caches and `npm run generate` to derive JSON Schema and TypeScript definitions from Rust. The command `npm run --silent fixture` emits a deterministic usage event. The protocol replay still runs against an in-memory peer.
+
+The [BR-02 SQLite store](docs/STORE.md) is [ready for review](plan/REVIEW-BR-02.md). Run `cargo test --locked --offline -p branchraft-store`. Reuse `branchraft_store::fixture::open` with a new path under a temporary directory. Only dispatch a fixture start for a fresh `Commit::Applied`. Hold interrupted claims until a trusted runtime confirms the exact writer stopped. Backups omit artifact bodies and a restored candidate needs its proofs rechecked.
+
+BR-03 is the next independent packet. It will exercise terminal and structured process behavior with local fake children. BR-04 will integrate the runtime and store into the daemon. The VS Code extension, real providers and Git promotion follow later.
 
 ## Continue safely
 

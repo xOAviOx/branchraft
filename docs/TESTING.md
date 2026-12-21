@@ -1,6 +1,6 @@
 # Acceptance and local verification
 
-The IDs below are stable test obligations. All checks start from synthetic fixtures and dedicated temporary directories. Record pass, fail, skipped or blocked with the command and environment. Only actual executions can pass. See [BR-01 evidence](../plan/REVIEW-BR-01.md) for the T01 result and the implemented portion of T02.
+The IDs below are stable test obligations. All checks start from synthetic fixtures and dedicated temporary directories. Record pass, fail, skipped or blocked with the command and environment. Only actual executions can pass. See [BR-01 evidence](../plan/REVIEW-BR-01.md) for the T01 result and protocol coverage of T02. [BR-02 evidence](../plan/REVIEW-BR-02.md) covers the storage portion of T02 and the T03 recovery cases.
 
 ## Test matrix
 
