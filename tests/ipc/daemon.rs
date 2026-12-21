@@ -300,6 +300,38 @@ fn lost_reply_replays_once_then_tails_live_with_revision_checks() {
 }
 
 #[test]
+fn lagging_watch_requires_a_fresh_snapshot_before_tailing() {
+    let home = Home::new();
+    let mut client = home.peer();
+    ok(home.path(), "agent create a Alpha create");
+    for previous in 1..=256 {
+        let reply = client.request(mutation(
+            "agent.rename",
+            &format!("rename{previous}"),
+            json!({
+                "agent":"a","name":format!("Agent {previous}"),"revision":previous
+            }),
+        ));
+        assert_eq!(reply["result"]["revision"], previous + 1);
+    }
+    let rejected = home.peer().call("project.watch", json!({"after":"0"}));
+    assert_eq!(rejected["error"]["code"], "resync_required");
+    let snapshot = client.call("project.snapshot", json!({}));
+    assert_eq!(snapshot["result"]["cursor"], "257");
+    assert_eq!(snapshot["result"]["agents"][0]["name"], "Agent 256");
+    let mut resumed = home.peer();
+    let ack = resumed.call(
+        "project.watch",
+        json!({"after":snapshot["result"]["cursor"]}),
+    );
+    assert_eq!(ack["result"]["watching"], "257");
+    ok(home.path(), "agent pin a 257 true pin");
+    let event = resumed.next();
+    assert_eq!(event["seq"], "258");
+    assert_eq!(event["data"]["pinned"], true);
+}
+
+#[test]
 fn managed_exit_persists_across_restart_and_retry() {
     let mut home = Home::new();
     ok(home.path(), "agent create a Test agent");

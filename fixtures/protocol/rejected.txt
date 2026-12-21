@@ -21,3 +21,7 @@
 {"v":1,"id":"r","result":{"run":"run1","agent":"a1","task":"t1","generation":0,"state":"frozen"}}
 {"v":1,"id":"r","result":{"task":"t1","state":"approved","revision":1,"actor":"human"}}
 {"v":1,"event":"usage.recorded","project":"p1","seq":"1","data":{"run":"run1","generation":1,"usageId":"u","cost":{"basis":"confirmed","amountMicros":"-1","currency":"usd","source":"src"}}}
+{"method":"project.open","v":1,"id":"q1","project":"p1","params":{"path":"../outside"}}
+{"method":"term.input","v":1,"id":"q2","project":"p1","params":{"viewer":"viewer1","seq":"1","bytes":"aGkK"}}
+{"method":"term.attach","v":1,"id":"q3","project":"p1","params":{"run":"run1","generation":0}}
+{"method":"project.watch","v":1,"id":"q4","project":"p1","params":{"after":0}}

@@ -3,6 +3,7 @@ use branchraft_wire::{fixture::Stub, *};
 
 const REQUESTS: &[u8] = include_bytes!("../../../fixtures/protocol/requests.jsonl");
 const RESPONSES: &[u8] = include_bytes!("../../../fixtures/protocol/responses.jsonl");
+const DAEMON: &[u8] = include_bytes!("../../../fixtures/protocol/daemon.jsonl");
 const USAGE: &[u8] = include_bytes!("../../../fixtures/protocol/usage.jsonl");
 
 fn request(line: &[u8]) -> Request {
@@ -14,7 +15,7 @@ fn request(line: &[u8]) -> Request {
 
 #[test]
 fn golden_frames_are_canonical() {
-    for stream in [REQUESTS, RESPONSES, USAGE] {
+    for stream in [REQUESTS, RESPONSES, USAGE, DAEMON] {
         for line in stream.split_inclusive(|c| *c == b'\n') {
             let parsed = decode(line).unwrap();
             assert_eq!(encode(&parsed).unwrap(), line);
