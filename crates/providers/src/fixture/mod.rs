@@ -56,9 +56,17 @@ impl Scenario {
 pub struct Fixture {
     binary: PathBuf,
     scenario: Scenario,
+    guarded: bool,
 }
 
 impl Fixture {
+    /// Only the daemon uses this mode. The fixture must hold its scratch
+    /// lease and cannot run the descendant stress scenario.
+    pub fn guarded(binary: &Path) -> Result<Self> {
+        let mut profile = Self::approved(binary, Scenario::Normal)?;
+        profile.guarded = true;
+        Ok(profile)
+    }
     /// The daemon supplies the trusted installation path, never a workspace,
     /// PATH lookup, user prompt or wire argument.
     pub fn approved(binary: &Path, scenario: Scenario) -> Result<Self> {
@@ -69,7 +77,11 @@ impl Fixture {
             return Err(Error::Profile);
         }
         let binary = binary.canonicalize().map_err(|_| Error::Profile)?;
-        let profile = Self { binary, scenario };
+        let profile = Self {
+            binary,
+            scenario,
+            guarded: false,
+        };
         profile.probe()?;
         Ok(profile)
     }
@@ -95,13 +107,16 @@ impl Adapter for Fixture {
         match mode {
             Mode::Interactive(_) if self.capabilities().interactive => Ok(Launch {
                 executable,
-                args: vec!["tty".into()],
+                args: vec![if self.guarded { "owned-tty" } else { "tty" }.into()],
                 parser: None,
             }),
             Mode::Interactive(_) => Err(Error::Profile),
             Mode::Managed => Ok(Launch {
                 executable,
-                args: vec!["job".into(), self.scenario.arg().into()],
+                args: vec![
+                    if self.guarded { "owned-job" } else { "job" }.into(),
+                    self.scenario.arg().into(),
+                ],
                 parser: Some(Box::new(Decoder(self.scenario))),
             }),
         }

@@ -1,0 +1,606 @@
+//! One serialized owner for p1. No SQL transaction spans a process operation.
+use branchraft_domain::{
+    Authority, Failure, MutationKey, ProjectId, RequestId, RunId, RunState, Sequence,
+};
+use branchraft_providers::fixture::Fixture;
+use branchraft_runtime::{self as rt, Outcome};
+use branchraft_store::{self as db, Change, Commit, Store};
+use branchraft_wire::{self as w, Request, ResultBody as Body, local};
+use sha2::{Digest, Sha256};
+use std::{
+    fs::{self, File},
+    io,
+    os::unix::fs::{DirBuilderExt, OpenOptionsExt},
+    path::{Path, PathBuf},
+    time::{Duration, Instant},
+};
+
+pub type Reply = Result<Body, w::ErrorInfo>;
+
+pub fn error(code: Failure) -> w::ErrorInfo {
+    w::ErrorInfo {
+        message: match code {
+            Failure::VersionMismatch => {
+                "Update the local client and daemon together to support protocol v1."
+            }
+            Failure::Unauthorized => "Access denied.",
+            Failure::Interrupted => "A prior writer still requires reconciliation.",
+            Failure::ResyncRequired => "Refresh the project snapshot.",
+            _ => "The fixture request could not be completed.",
+        }
+        .to_owned(),
+        retryable: matches!(
+            code,
+            Failure::ScopeBusy | Failure::Timeout | Failure::ResyncRequired
+        ),
+        code,
+        current_revision: None,
+    }
+}
+
+pub fn storage(err: db::Error) -> w::ErrorInfo {
+    use db::Error::*;
+    error(match err {
+        Stale(r) => {
+            return w::ErrorInfo {
+                current_revision: Some(r),
+                ..error(Failure::StaleRevision)
+            };
+        }
+        KeyConflict => Failure::KeyConflict,
+        Invalid | Missing => Failure::InvalidParams,
+        Denied => Failure::Unauthorized,
+        ScopeBusy | Busy => Failure::ScopeBusy,
+        Recovery => Failure::Interrupted,
+        Limit => Failure::LimitReached,
+        Resync => Failure::ResyncRequired,
+        _ => Failure::Internal,
+    })
+}
+
+pub fn project() -> ProjectId {
+    "p1".to_owned().try_into().expect("fixture project")
+}
+pub fn number(n: u64) -> Sequence {
+    n.to_string().try_into().expect("bounded sequence")
+}
+pub fn token() -> io::Result<RequestId> {
+    local::random_id()?.try_into().map_err(|_| local::invalid())
+}
+
+fn agent(a: db::Agent) -> w::AgentView {
+    w::AgentView {
+        agent: a.id,
+        name: a.name,
+        pinned: a.pinned,
+        revision: a.revision,
+    }
+}
+
+fn snapshot(s: db::Snapshot) -> w::ProjectState {
+    w::ProjectState {
+        project: project(),
+        cursor: s.cursor,
+        needs_recovery: s.needs_recovery,
+        agents: s.agents.into_iter().map(agent).collect(),
+        tasks: s
+            .tasks
+            .into_iter()
+            .map(|t| w::TaskView {
+                task: t.id,
+                revision: t.revision,
+                state: t.state,
+            })
+            .collect(),
+        runs: s
+            .jobs
+            .into_iter()
+            .map(|j| w::LiveRun {
+                agent: j.agent,
+                run: j.run,
+                task: j.task,
+                generation: j.generation,
+                revision: j.revision,
+                state: j.state,
+                released: j.released,
+                mode: if j.interactive {
+                    w::Mode::Interactive
+                } else {
+                    w::Mode::Managed
+                },
+            })
+            .collect(),
+    }
+}
+
+pub fn event(receipt: db::Receipt, jobs: &[db::Job]) -> Option<w::Event> {
+    let project = project();
+    let db::Receipt {
+        seq,
+        revision,
+        event,
+    } = receipt;
+    let v = w::V1;
+    Some(match event {
+        db::Event::Agent {
+            agent,
+            name,
+            pinned,
+        } => w::Event::Agent {
+            v,
+            project,
+            seq,
+            data: w::AgentView {
+                agent,
+                name,
+                pinned,
+                revision,
+            },
+        },
+        db::Event::Task { task, state } => w::Event::Task {
+            v,
+            project,
+            seq,
+            data: w::TaskView {
+                task,
+                state,
+                revision,
+            },
+        },
+        db::Event::Run {
+            run,
+            generation,
+            state,
+            task,
+            task_revision,
+            task_state,
+            ..
+        } => {
+            let agent = jobs.iter().find(|j| j.run == run)?.agent.clone();
+            w::Event::Run {
+                v,
+                project,
+                seq,
+                data: w::Assignment {
+                    task: w::TaskView {
+                        task: task.clone(),
+                        state: task_state,
+                        revision: task_revision,
+                    },
+                    run: w::RunView {
+                        run,
+                        generation,
+                        state,
+                        task,
+                        agent,
+                    },
+                },
+            }
+        }
+        _ => return None,
+    })
+}
+
+pub struct Engine {
+    pub store: Store,
+    pub instance: RequestId,
+    runtime: rt::Runtime,
+    active: Vec<rt::Key>,
+    uncertain: Vec<rt::Key>,
+    scratch: PathBuf,
+    fixture: PathBuf,
+    digest: String,
+    next_recovery: Instant,
+    unhealthy: bool,
+}
+
+impl Engine {
+    pub fn open(home: &Path, pair: &local::Pairing) -> io::Result<Self> {
+        let scratch = home.join("scratch");
+        local::directory(&scratch, true)?;
+        let store = Store::open(home.join("state")).map_err(|_| local::invalid())?;
+        store
+            .register(db::Project {
+                id: project(),
+                common_dir: "fixture/p1".into(),
+                device: "local".into(),
+                baseline_oid: "0".repeat(40),
+                integration_ref: "refs/branchraft/fixture".into(),
+            })
+            .map_err(|_| local::invalid())?;
+        let uncertain = store
+            .snapshot(&project())
+            .map_err(|_| local::invalid())?
+            .jobs
+            .into_iter()
+            .filter(|j| j.state == RunState::Interrupted && !j.released)
+            .map(|j| rt::Key {
+                project: project(),
+                run: j.run,
+                generation: j.generation,
+            })
+            .collect();
+        let mut owner = Self {
+            store,
+            instance: token()?,
+            runtime: rt::Runtime::default(),
+            active: Vec::new(),
+            uncertain,
+            scratch,
+            fixture: std::env::current_exe()?.with_file_name("branchraft-fixture-cli"),
+            digest: pair.fixture.clone(),
+            next_recovery: Instant::now(),
+            unhealthy: false,
+        };
+        owner.tick();
+        Ok(owner)
+    }
+
+    pub fn busy(&self) -> bool {
+        !self.active.is_empty() || !self.uncertain.is_empty()
+    }
+
+    fn apply(
+        &self,
+        authority: Authority,
+        key: &MutationKey,
+        change: Change,
+    ) -> Result<(db::Receipt, bool), w::ErrorInfo> {
+        let actor = db::Actor {
+            principal: if authority == Authority::Runtime {
+                "runtime"
+            } else {
+                "host"
+            }
+            .into(),
+            authority,
+        };
+        match self
+            .store
+            .apply(&project(), &actor, key, change)
+            .map_err(storage)?
+        {
+            Commit::Applied(r) => Ok((r, true)),
+            Commit::Replayed(r) => Ok((r, false)),
+        }
+    }
+
+    fn internal(&self, k: &rt::Key, phase: &str, change: Change) -> Result<(), w::ErrorInfo> {
+        let key = format!("{phase}_{}", k.run.as_str())
+            .try_into()
+            .map_err(|_| error(Failure::Internal))?;
+        self.apply(Authority::Runtime, &key, change).map(|_| ())
+    }
+
+    /// An old fixture holds the lock for its entire working lifetime. A
+    /// delayed start must acquire it and check the revocation marker first.
+    fn reconcile(&self, k: &rt::Key) -> io::Result<()> {
+        let id = k.run.as_str();
+        if id.len() != 49 || !id.starts_with('r') || !id[1..].bytes().all(|b| b.is_ascii_hexdigit())
+        {
+            return Err(local::invalid());
+        }
+        let dir = self.scratch.join(id);
+        local::directory(&dir, true)?;
+        let path = dir.join("writer.lock");
+        let file = match File::options()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&path)
+        {
+            Ok(f) => f,
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
+                if !local::private(&path)?.is_file() {
+                    return Err(local::invalid());
+                }
+                File::options()
+                    .write(true)
+                    .custom_flags(nix::fcntl::OFlag::O_NOFOLLOW.bits())
+                    .open(path)?
+            }
+            Err(e) => return Err(e),
+        };
+        file.try_lock().map_err(|_| local::invalid())?;
+        let marker = dir.join("revoked");
+        match File::options()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&marker)
+        {
+            Ok(f) => f.sync_all()?,
+            Err(e)
+                if e.kind() == io::ErrorKind::AlreadyExists
+                    && local::private(&marker)?.is_file() => {}
+            Err(e) => return Err(e),
+        }
+        File::open(dir)?.sync_all()?;
+        self.internal(
+            k,
+            "recover",
+            Change::ConfirmStopped {
+                run: k.run.clone(),
+                generation: k.generation,
+                proof: Sha256::digest(format!("revoked/{id}/{}", k.generation.get())).into(),
+            },
+        )
+        .map_err(|_| local::invalid())
+    }
+
+    pub fn tick(&mut self) {
+        if !self.uncertain.is_empty() && Instant::now() >= self.next_recovery {
+            self.next_recovery = Instant::now() + Duration::from_millis(250);
+            for key in std::mem::take(&mut self.uncertain) {
+                if self.reconcile(&key).is_err() {
+                    self.uncertain.push(key)
+                }
+            }
+        }
+        for k in std::mem::take(&mut self.active) {
+            let Some(exit) = self.runtime.get(&k).and_then(|s| s.wait(Duration::ZERO)) else {
+                self.active.push(k);
+                continue;
+            };
+            let success = matches!(exit.outcome, Outcome::Reported | Outcome::InteractiveExit);
+            let proof = Sha256::digest(format!(
+                "closed/{}/{}/{:?}/{:?}/{}",
+                k.run.as_str(),
+                k.generation.get(),
+                exit.code,
+                exit.outcome,
+                exit.elapsed.as_nanos()
+            ))
+            .into();
+            if !exit.group_closed
+                || self
+                    .internal(
+                        &k,
+                        "finish",
+                        Change::FinishFixture {
+                            run: k.run.clone(),
+                            generation: k.generation,
+                            success,
+                            proof,
+                        },
+                    )
+                    .is_err()
+                || self.runtime.retire(&k).is_err()
+            {
+                self.unhealthy = true;
+                self.active.push(k);
+            }
+        }
+    }
+
+    fn adapter(&self) -> io::Result<Fixture> {
+        if local::fingerprint(&self.fixture)? != self.digest {
+            return Err(local::invalid());
+        }
+        Fixture::guarded(&self.fixture).map_err(|_| local::invalid())
+    }
+
+    fn dispatch(
+        &mut self,
+        k: rt::Key,
+        mode: w::Mode,
+        adapter: Fixture,
+    ) -> Result<(), w::ErrorInfo> {
+        let dir = self.scratch.join(k.run.as_str());
+        let mode = match mode {
+            w::Mode::Managed => rt::Mode::Managed,
+            w::Mode::Interactive => rt::Mode::Interactive(rt::Size { cols: 80, rows: 24 }),
+        };
+        let setup = || -> io::Result<()> {
+            local::directory(&self.scratch, false)?;
+            fs::DirBuilder::new().mode(0o700).create(&dir)?;
+            File::options()
+                .write(true)
+                .create_new(true)
+                .mode(0o600)
+                .open(dir.join("writer.lock"))?;
+            Ok(())
+        };
+        if setup().is_err() || self.runtime.spawn(k.clone(), &dir, &adapter, mode).is_err() {
+            return self.internal(
+                &k,
+                "failed",
+                Change::FinishFixture {
+                    run: k.run.clone(),
+                    generation: k.generation,
+                    success: false,
+                    proof: Sha256::digest(format!("not-started/{}", k.run.as_str())).into(),
+                },
+            );
+        }
+        self.active.push(k.clone());
+        if let Err(e) = self.internal(
+            &k,
+            "started",
+            Change::Started {
+                run: k.run.clone(),
+                generation: k.generation,
+            },
+        ) {
+            if let Some(session) = self.runtime.get(&k) {
+                session.interrupt()
+            }
+            self.unhealthy = true;
+            return Err(e);
+        }
+        Ok(())
+    }
+
+    pub fn attach(&self, target: w::Target) -> Result<rt::Viewer, w::ErrorInfo> {
+        let key = rt::Key {
+            project: project(),
+            run: target.run,
+            generation: target.generation,
+        };
+        self.runtime
+            .get(&key)
+            .and_then(|s| s.attach().ok())
+            .ok_or_else(|| error(Failure::InvalidParams))
+    }
+
+    pub fn handle(&mut self, request: Request) -> Reply {
+        use w::Request::*;
+        let invalid = || error(Failure::InvalidParams);
+        let snapshot_now = || self.store.snapshot(&project()).map_err(storage);
+        let (role, key, change) = match request {
+            Open { .. } | Snapshot { .. } => return Ok(Body::Project(snapshot(snapshot_now()?))),
+            List { .. } => {
+                return Ok(Body::Agents(w::AgentList {
+                    agents: snapshot_now()?.agents.into_iter().map(agent).collect(),
+                }));
+            }
+            Doctor { .. } => {
+                let space =
+                    rustix::fs::statvfs(&self.scratch).map_err(|_| error(Failure::Internal))?;
+                return Ok(Body::Doctor(w::Diagnostics {
+                    instance: self.instance.clone(),
+                    version: env!("CARGO_PKG_VERSION").into(),
+                    arch: std::env::consts::ARCH.into(),
+                    schema: db::SCHEMA_VERSION,
+                    free_bytes: number(space.f_bavail.saturating_mul(space.f_frsize)),
+                    fixture_available: self.adapter().is_ok(),
+                    project_trusted: true,
+                    needs_recovery: self.unhealthy || snapshot_now()?.needs_recovery,
+                    active: self.active.len() as u16,
+                    live_providers: false,
+                }));
+            }
+            Shutdown { .. } if !self.busy() => {
+                return Ok(Body::Shutdown(w::Shutdown { shutdown: true }));
+            }
+            Shutdown { .. } => return Err(error(Failure::ScopeBusy)),
+            Create { key, params, .. } => (
+                Authority::Human,
+                key,
+                Change::CreateAgent {
+                    agent: params.agent,
+                    name: params.name,
+                },
+            ),
+            Rename { key, params, .. } => (
+                Authority::Human,
+                key,
+                Change::RenameAgent {
+                    agent: params.agent,
+                    name: params.name,
+                    expected: params.revision,
+                },
+            ),
+            Pin { key, params, .. } => (
+                Authority::Human,
+                key,
+                Change::PinAgent {
+                    agent: params.agent,
+                    pinned: params.pinned,
+                    expected: params.revision,
+                },
+            ),
+            Submit { key, params, .. }
+                if params.plan.as_str() == "fixture"
+                    && params.revision == branchraft_domain::Revision::FIRST =>
+            {
+                (
+                    Authority::Human,
+                    key,
+                    Change::QueueFixture { task: params.task },
+                )
+            }
+            Launch { key, params, .. } => {
+                if self.unhealthy {
+                    return Err(error(Failure::Interrupted));
+                }
+                let run: RunId = format!(
+                    "r{}",
+                    &local::hex(&Sha256::digest(key.as_str().as_bytes()))[..48]
+                )
+                .try_into()
+                .map_err(|_| invalid())?;
+                let (receipt, fresh) = self.apply(
+                    Authority::Scheduler,
+                    &key,
+                    Change::LaunchFixture {
+                        task: params.task.clone(),
+                        expected: params.revision,
+                        agent: params.agent.clone(),
+                        run: run.clone(),
+                        interactive: params.mode == w::Mode::Interactive,
+                    },
+                )?;
+                let db::Event::Run {
+                    generation, state, ..
+                } = receipt.event
+                else {
+                    return Err(error(Failure::Internal));
+                };
+                if fresh {
+                    let k = rt::Key {
+                        project: project(),
+                        run: run.clone(),
+                        generation,
+                    };
+                    match self.adapter() {
+                        Ok(adapter) => self.dispatch(k, params.mode, adapter)?,
+                        Err(_) => self.internal(
+                            &k,
+                            "failed",
+                            Change::FinishFixture {
+                                run: run.clone(),
+                                generation,
+                                success: false,
+                                proof: Sha256::digest(format!(
+                                    "profile-unavailable/{}",
+                                    run.as_str()
+                                ))
+                                .into(),
+                            },
+                        )?,
+                    }
+                }
+                return Ok(Body::Run(w::RunView {
+                    run,
+                    generation,
+                    state,
+                    task: params.task,
+                    agent: params.agent,
+                }));
+            }
+            Stop { key, params, .. } => {
+                let k = rt::Key {
+                    project: project(),
+                    run: params.run.clone(),
+                    generation: params.generation,
+                };
+                let (r, fresh) = self.apply(
+                    Authority::Human,
+                    &key,
+                    Change::StopFixture {
+                        run: params.run,
+                        generation: params.generation,
+                    },
+                )?;
+                if fresh {
+                    self.runtime
+                        .get(&k)
+                        .ok_or_else(|| error(Failure::Interrupted))?
+                        .interrupt()
+                }
+                let Some(w::Event::Run { data, .. }) = event(r, &snapshot_now()?.jobs) else {
+                    return Err(invalid());
+                };
+                return Ok(Body::Run(data.run));
+            }
+            _ => return Err(invalid()),
+        };
+        let (r, _) = self.apply(role, &key, change)?;
+        match event(r, &[]) {
+            Some(w::Event::Task { data, .. }) => Ok(Body::Task(data)),
+            Some(w::Event::Agent { data, .. }) => Ok(Body::Agent(data)),
+            _ => Err(invalid()),
+        }
+    }
+}

@@ -157,6 +157,9 @@ pub struct Viewer {
 }
 
 impl Viewer {
+    pub fn closed(&self) -> bool {
+        self.session.lock().exit.is_some()
+    }
     pub(super) fn attach(session: Arc<Shared>) -> Result<Self> {
         let mut s = session.lock();
         if s.stopping || s.exit.is_some() {

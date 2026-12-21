@@ -55,6 +55,7 @@ dependencies = [
  "branchraft-domain",
  "branchraft-wire",
  "nix",
+ "rustix",
  "serde_json",
  "tempfile",
 ]

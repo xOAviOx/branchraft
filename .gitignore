@@ -26,3 +26,6 @@ coverage/
 # Branchraft private store side files
 cache-*.bin
 writer.lock
+# Private local fixture pairing and daemon coordination
+host.pair
+daemon.lock

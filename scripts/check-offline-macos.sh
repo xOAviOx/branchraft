@@ -11,16 +11,18 @@ if [[ -n "$(git status --porcelain)" ]]; then
   exit 1
 fi
 
-tmp="$(mktemp -d -t branchraft-check)"
+tmp="$(mktemp -d /private/tmp/branchraft-check.XXXXXXXX)"
 trap 'rm -rf -- "$tmp"' EXIT
 base="$(git rev-parse HEAD)"
 CARGO_HOME="$(cd "${CARGO_HOME:-$HOME/.cargo}" && pwd)"
 RUSTUP_HOME="$(cd "${RUSTUP_HOME:-$HOME/.rustup}" && pwd)"
 npm_config_cache="$(npm config get cache)"
-mkdir "$tmp/home"
+mkdir "$tmp/home" "$tmp/ipc"
 # No shell profile, injected flags, model credentials, system Git config or network.
-sandbox-exec -p '(version 1) (allow default) (deny network*)' \
-  /usr/bin/env -i HOME="$tmp/home" TMPDIR="$tmp" \
+# The only exception is AF_UNIX in this disposable IPC test directory.
+sandbox-exec -p "(version 1) (allow default) (deny network*)
+  (allow network* (local unix-socket (subpath \"$tmp/ipc\")) (remote unix-socket (subpath \"$tmp/ipc\")))" \
+  /usr/bin/env -i HOME="$tmp/home" TMPDIR="$tmp" BRANCHRAFT_TEST_ROOT="$tmp/ipc" \
   PATH="$(dirname "$(command -v node)")":"$(dirname "$(command -v cargo)")":/usr/bin:/bin:/usr/sbin:/sbin \
   CARGO_HOME="$CARGO_HOME" RUSTUP_HOME="$RUSTUP_HOME" \
   RUSTUP_AUTO_INSTALL=0 CARGO_NET_OFFLINE=true GIT_CONFIG_NOSYSTEM=1 \

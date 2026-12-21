@@ -21,7 +21,7 @@ fn dimensions() -> io::Result<()> {
     Ok(())
 }
 
-fn interactive() -> io::Result<()> {
+fn interactive(guarded: bool) -> io::Result<()> {
     let stdin = io::stdin();
     let mut attrs = termios::tcgetattr(&stdin)?;
     attrs.local_flags.remove(LocalFlags::ECHO);
@@ -51,7 +51,7 @@ fn interactive() -> io::Result<()> {
                 }
                 println!("burst-end");
             }
-            "tree" => return tree(),
+            "tree" if !guarded => return tree(),
             "quit" => return Ok(()),
             text => println!("echo {text}"),
         }
@@ -174,8 +174,18 @@ fn main() -> io::Result<()> {
     }) {
         process::exit(78);
     }
-    match mode.as_str() {
-        "tty" if io::stdin().is_terminal() && io::stdout().is_terminal() => interactive(),
+    let guarded = mode.starts_with("owned-");
+    let _lease = if guarded {
+        let file = std::fs::File::options().write(true).open("writer.lock")?;
+        if file.try_lock().is_err() || std::path::Path::new("revoked").try_exists()? {
+            process::exit(75)
+        }
+        Some(file)
+    } else {
+        None
+    };
+    match mode.strip_prefix("owned-").unwrap_or(&mode) {
+        "tty" if io::stdin().is_terminal() && io::stdout().is_terminal() => interactive(guarded),
         "job" if !io::stdout().is_terminal() => managed(&env::args().nth(2).unwrap_or_default()),
         _ => process::exit(64),
     }
