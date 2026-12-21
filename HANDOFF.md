@@ -2,7 +2,7 @@
 
 ## Next session focus
 
-Implement [BR-02](plan/FOUNDATION.md#br-02) on `work/br-02-store` by connecting the two migrations to the serialized writer and testing crash recovery. Check `git status --short --branch` for pending edits.
+Implement [BR-02](plan/FOUNDATION.md#br-02) on `work/br-02-store` by adding retention and a reusable fixture to the tested writer. Check `git status --short --branch` for pending edits.
 
 ## Context
 
@@ -10,7 +10,7 @@ Implement [BR-02](plan/FOUNDATION.md#br-02) on `work/br-02-store` by connecting 
 
 ## Progress
 
-Claimed at `0d469f1`. Added the workspace manifest, lockfile and two migration scripts under `crates/store` (pending). The empty crate compiled offline. Storage scenarios have yet to run. Read the [schema and recovery contract](docs/DATA.md), [acceptance matrix](docs/TESTING.md) and [coordination rules](plan/COORDINATION.md). No live agents or paid services.
+Schema and lockfile landed at `95f71a5`. The writer, journal, snapshots, replay, migration and restore tests in `crates/store/src/` passed `cargo test --locked --offline -p branchraft-store` (8 tests). A child process exits after committing an intent. Restore retains the approved decision and blocks new work pending stop confirmation. Remaining checks include expiry, the full gate and a clean offline clone. The owner authorized a push of this feature branch for review once it passes. Read the [schema and recovery contract](docs/DATA.md), [acceptance matrix](docs/TESTING.md) and [coordination rules](plan/COORDINATION.md). No live agents or paid services.
 
 ## Setup
 
