@@ -27,6 +27,8 @@ The IDs below are stable test obligations. All checks start from synthetic fixtu
 
 See the [BR-03 review evidence](../plan/REVIEW-BR-03.md) for T04 in a local process harness and the synthetic portion of T05.
 
+For the [BR-04 cross-process checks](../plan/REVIEW-BR-04.md) run `cargo test --locked --offline -p branchraft-cli --test ipc`. This suite builds the fixture and daemon locally, uses private disposable sockets and exercises T02, T03, T04 and the socket part of T16. The [CLI walkthrough](DAEMON.md) exercises both run modes. Use `bash scripts/check-offline-macos.sh` on a clean committed tree for OS network denial, with a scoped Unix socket exception under the disposable test root.
+
 ## Local command contract
 
 Future root scripts must fail on a failed required subcheck. From the workspace root run `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked --offline -- -D warnings`, `cargo test --workspace --locked --offline`, `npm run typecheck`, `npm test`, `npm run test:host` and `npm run check:docs`. `npm run check:local` aggregates them once all are implemented. Use local binaries and isolated extension profiles. Package validation is separate.

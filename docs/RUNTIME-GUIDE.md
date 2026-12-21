@@ -1,6 +1,6 @@
 # BR-03 runtime guide
 
-The [runtime](../crates/runtime/src/lib.rs) owns the child processes. The [fixture adapter](../crates/providers/src/fixture/mod.rs) selects fixed arguments and translates synthetic records. The [fixture executable](../fixtures/cli/src/main.rs) exercises both sides of the [runtime contract](RUNTIME.md). Only the local fixture has been enabled. The daemon, editor and real provider adapters have separate implementation packets.
+The [runtime](../crates/runtime/src/lib.rs) owns the child processes. The [fixture adapter](../crates/providers/src/fixture/mod.rs) selects fixed arguments and translates synthetic records. The [fixture executable](../fixtures/cli/src/main.rs) exercises both sides of the [runtime contract](RUNTIME.md). Only the local fixture has been enabled. See the [BR-04 daemon](DAEMON.md) for the guarded fixture profile and CLI.
 
 ## Reproduce locally
 
@@ -45,7 +45,7 @@ This last command prints only the fixture stream. Exercise the supervisor throug
 | Diagnostics | Drain stderr separately. Count bytes and retain zero raw diagnostic bytes. No model transcripts, credentials or terminal histories are written to disk. |
 | Shutdown | Each child gets its own process group. The [supervisor](../crates/runtime/src/process.rs) observes exit without reaping, so the leader's PID remains reserved through the last group signal. Stop allows five seconds after SIGINT before escalation. Residual same-group children are stopped when the leader exits. Reap once, check group disappearance and bound the final output drain to one second. A viewer may retain the final screen after handles close. |
 
-The tests exercise same-group descendants. A process that deliberately starts a new session can escape a process group. The fixture and scrubbed environment are not a sandbox. Keep arbitrary code and live provider launch disabled. The actual extension restart, terminal performance, durable recovery integration and live provider behavior need later verification.
+The tests exercise same-group descendants. A process that deliberately starts a new session can escape a process group. The fixture and scrubbed environment are not a sandbox. Keep arbitrary code and live provider launch disabled. The [BR-04 tests](../plan/REVIEW-BR-04.md) cover daemon recovery for guarded fixtures. Actual editor restart, terminal performance and live provider behavior need later verification.
 
 ## Runtime dependency review
 

@@ -2,7 +2,9 @@
 
 This contract connects editor, CLI and authenticated MCP bridge to the daemon. It is distinct from provider output and from the MCP wire protocol. Initial types live in `crates/wire`. Export JSON Schema and a strict TypeScript decoder. Write examples as golden fixtures before adding clients.
 
-See the [implemented v1 subset](FOUNDATION.md) for the fixture session, framing, examples and generated artifacts. The socket, durable journal, credential pairing and MCP sections below describe future responsibilities.
+The [foundation](FOUNDATION.md) describes the original in-memory exercise. The [BR-04 daemon](DAEMON.md) implements the authenticated Unix transport, durable journal, project watch, agent records and terminal control for a single fixture project. Its [client examples](../fixtures/protocol/daemon.jsonl) use plan `fixture` revision 1. The example below uses the original in-memory plan. Method families describe the wider target. Check the negotiated capabilities before use.
+
+For BR-04, `project.open` accepts `p1` with empty parameters. No caller-supplied filesystem paths are allowed. Use `term.focus` and `term.blur` to manage a viewer’s foreground lease, and `term.poll` for output or redraw. The fixture CLI pairs through a private disposable file. Host OS credential storage, workspace selection, provider adapters and MCP grants are future work.
 
 ## Transport and identity
 

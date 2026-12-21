@@ -1,8 +1,8 @@
 # Branchraft
 
-A local VS Code extension for running coding agents side by side, coordinating their edits and checking what their combined work actually does.
+Branchraft is building a local VS Code experience for running coding agents side by side, coordinating edits and testing their combined work.
 
-The [SQLite store](docs/STORE.md) and [terminal runtime](docs/RUNTIME-GUIDE.md) are integrated on the BR-04 feature branch. Both use local fixtures. The daemon, VS Code interface and live providers are separate milestones.
+**Try the [BR-04 daemon and CLI](docs/DAEMON.md).** Create and pin an agent, open a terminal, detach and reconnect, or run a structured fixture job. The daemon connects the [SQLite store](docs/STORE.md) and [terminal runtime](docs/RUNTIME-GUIDE.md) over a private Unix socket. The VS Code interface and live providers are still ahead. See [review evidence](plan/REVIEW-BR-04.md).
 
 ## Run the foundation
 
@@ -34,7 +34,7 @@ Run `cargo test --locked --offline -p branchraft-fixture-cli --test runtime` for
 
 A developer asks two agents to implement free shipping on orders of $100 or more. Each runs in a different worktree. The cart offers free shipping on a $100 basket with a one-cent coupon. Checkout adds $8. Both components pass their own tests.
 
-Branchraft runs the same basket through both components, asks whether the threshold applies before or after coupons, records the decision, and retests the combined tree. The owner reviews the exact tested change before it moves to a local integration branch. The full shipping fixture is planned for BR-12. The current exercise covers protocol behavior only.
+Branchraft runs the same basket through both components, asks whether the threshold applies before or after coupons, records the decision, and retests the combined tree. The owner reviews the exact tested change before it moves to a local integration branch. The full shipping fixture is planned for BR-12. The current demo covers local sessions and recovery.
 
 ~~~mermaid
 flowchart LR

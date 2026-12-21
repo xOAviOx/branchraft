@@ -14,6 +14,7 @@ These decisions set defaults for implementation. The owner may change them. Amen
 | D08 | Approved behavior adapters and deterministic fixtures precede inferred semantic matching. | Practical counterexamples with inspectable evidence. Coverage starts narrow. | A benchmark shows candidate discovery improves recall without excessive false positives. |
 | D09 | Require manual approval first. Later automation targets only the owned integration branch. | Clear responsibility and reversible local review. No background pushes or changes to protected branches. | Explicit owner request for a separately designed delivery workflow. |
 | D10 | Model selection is explicable and price-aware. Unknown price is distinct from zero. | Avoid invented productivity and billing claims. No training pipeline at launch. | Sufficient comparable outcomes for a validated routing experiment. |
+| D11 | 2026-12-21 · [Fixture-only pairing and guarded launch](DAEMON.md#ownership-and-recovery) for BR-04. | Explicit private homes isolate local tests. Migrations 004 and 005 separate exit from verification and bind the launch to a specific writer lock. [Recovery tests](../tests/ipc/daemon.rs) require the original lock. | Use OS-backed secrets for the editor and design provider-specific recovery before admitting live work. |
 
 ### Open decisions that do not block the first task
 

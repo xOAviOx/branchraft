@@ -1,15 +1,22 @@
-# Handoff · BR-04 integration
+# Handoff · BR-04 ready for review
 
 ## Next session focus
 
-Complete the hardened recovery and editor protocol checks for [BR-04](plan/FOUNDATION.md#br-04).
+Independently review `work/br-04-daemon` against the [BR-04 acceptance record](plan/REVIEW-BR-04.md). Start with `git log -5 --oneline`, then reproduce `bash scripts/check-offline-macos.sh` on a clean checkout.
 
 ## Context
 
-The owner requested integration of [BR-02](plan/REVIEW-BR-02.md) and [BR-03](plan/REVIEW-BR-03.md) and authorized pushing `work/br-04-daemon` after offline checks. Base `17108cf`. Parents `38dd005` and `916fdcb`. No change to main or either source branch. No uncommitted work at takeover.
+- The owner requested BR-02 and BR-03 integration, [BR-04](plan/FOUNDATION.md#br-04) implementation and an offline-checked feature branch push. Base `17108cf`. Merge `3304a53` retains `38dd005` and `916fdcb`. Main and the two original branches remain separate.
+- The integrator owns this checkpoint. Last verified implementation `fc26d3b`. Resolve the latest documentation commit with `git rev-parse HEAD`. The [board](plan/BOARD.md) records BR-04 in Review. Independent review and main integration are pending.
 
 ## Progress
 
-Combined all workspace members and rustix features. The resolved Cargo lockfile contains exactly the union of input package versions. Resolved README, board, handoff and portable context. Merge `3304a53` passed `bash scripts/check-offline-macos.sh` with 36 Rust tests, one doctest, nine Node tests and two clean protocol regenerations. Added v1 agent, console and watch records and regenerated TypeScript. Migration 004 distinguishes clean fixture exits from verified commits. 15 store tests, one doctest, five wire tests and nine Node tests passed, including an upgrade with an outstanding claim. Contract checkpoint `1665152`. Daemon and CLI now build. A private-home smoke run paired the host, checked doctor, created an agent, queued a task, launched a job and shut down. Server and host at `3e096a6`. All seven initial cross-process tests passed under `cargo test --locked --offline -p branchraft-cli --test ipc`. Confirmed the sandbox allows only Unix sockets under its test directory and rejects an outside socket and loopback bind. The first clean run at `d0dcfe1` passed 44 Rust tests, one doctest and nine Node tests. In progress in the store, daemon and IPC tests, migration 005 records a lock fingerprint before spawn. The substituted-lock regression passed. All nine IPC and 16 store tests plus the store doctest passed. Console coverage includes Unicode, raw mode, detach and terminal restoration, excluding Darwin’s transient PENDIN flag. Recovery checkpoint `84001c8`. The RPC and watch examples in `fixtures/protocol/daemon.jsonl` came from a local fixture session with identifiers replaced. Both codecs passed the shared corpus. The backlog test exercises 257 queued events and resumes at 258 after snapshot refresh. All 48 Rust tests, one doctest and nine Node tests passed under `npm run check:foundation`. The isolated rerun and review guide are pending. Independent review is outstanding.
+The [daemon and CLI](docs/DAEMON.md) connect the SQLite journal and PTY runtime. The [cross-process tests](tests/ipc/daemon.rs) exercise election, admission, replay, watch overflow, viewer ownership, terminal restoration, daemon loss, lock replacement and socket rejection. The [editor examples](fixtures/protocol/daemon.jsonl) contain 33 sanitized v1 frames.
 
-Integrator owns the daemon, CLI, cross-process tests, wire contract and necessary store/runtime bridges. [Security](SECURITY.md), [protocol](docs/PROTOCOL.md) and [architecture](docs/ARCHITECTURE.md) govern this local fixture-only milestone. Dispatch only fresh starts and keep interrupted claims quarantined. Use [pinned tools](docs/FOUNDATION.md). On the original Mac use `source ../../work/br-tools/env.sh` from Bash at repository root.
+`npm run check:foundation` and `bash scripts/check-offline-macos.sh` passed for the implementation with 48 Rust tests, one doctest, nine Node tests and two clean regeneration passes in the isolated run. The CLI walkthrough also passed with two attachments and one managed run from two identical requests. The remaining changes after `fc26d3b` are documentation, board and handoff updates. No inherited edits or known unfinished code changes.
+
+## Decisions and limits
+
+Follow [D11](docs/DECISIONS.md) and [security guidance](SECURITY.md). The fixture home holds a local pairing file. The editor will need OS-backed credential storage and Workspace Trust. Migration 004 separates clean exit from verification. Migration 005 persists writer identity before dispatch. If an armed lock is unavailable or has changed, preserve the entire home and keep the project blocked. Never infer termination from a PID or replay terminal input.
+
+Use the [pinned tools](docs/FOUNDATION.md). On the original Mac, run `source ../../work/br-tools/env.sh` from Bash at repository root. Build and test without live providers. The [BR-05 editor](plan/FOUNDATION.md#br-05) remains gated on BR-04 review. No pull request, main update or further push is implied.

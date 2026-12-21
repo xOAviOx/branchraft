@@ -29,7 +29,7 @@ bash scripts/check-offline-macos.sh
 
 The first command runs formatting, warnings-as-errors Clippy, locked offline Rust tests, documentation and schema drift checks, strict TS type checking, Node tests and an exact comparison of fixture output. It calls the fixture in an isolated temporary home with no credentials or providers on its search path. Dependency managers are put in offline mode. This command alone does not enforce OS network denial.
 
-The second command needs a clean, committed Git checkout and macOS `sandbox-exec`. It creates a disposable local clone of HEAD, blocks network access, installs from the warm caches, reruns the gate, regenerates both outputs twice and requires a clean tree after each pass. It fails rather than silently using the network. Other platforms need equivalent external isolation before claiming T01.
+The second command needs a clean, committed Git checkout and macOS `sandbox-exec`. It creates a disposable local clone of HEAD, denies network access except for Unix sockets under the disposable IPC test directory, installs from the warm caches, reruns the gate, regenerates both outputs twice and requires a clean tree after each pass. It fails rather than silently using the network. Other platforms need equivalent external isolation before claiming T01.
 
 To see the fixture without npm's banner, run the following.
 
@@ -82,6 +82,6 @@ The resolved versions and integrity values live in [Cargo.lock](../Cargo.lock) a
 | TypeScript 6.0.3 | Apache-2.0. Compile-time validation of generated and handwritten client code. | Plain JavaScript alone cannot check typed client examples. |
 | Ajv 8.20.0 | MIT. Validate parsed data against a fixed, bundled draft 2020-12 schema in the host. | A handwritten structural validator would duplicate all the schema fields. |
 
-For BR-02, see the [additional SQLite and storage dependencies](STORE.md#dependency-review).
+For later milestones see the [store dependencies](STORE.md#dependency-review), [runtime guide](RUNTIME-GUIDE.md) and [daemon dependencies](DAEMON.md#dependency-review).
 
 The original BR-01 Rust transitive dependencies handle parsing, derive macros and compiler compatibility. Their SPDX licenses are MIT, MIT or Apache-2.0, or Unlicense or MIT with Unicode-3.0 also applying to unicode-ident. The inspected build scripts probe the compiler or generate local helpers. The npm tree adds fast-uri under BSD-3-Clause, and fast-deep-equal, json-schema-traverse and require-from-string under MIT. No package lifecycle scripts were enabled. Rerun `cargo metadata --locked --offline --format-version 1` and review lockfile changes when upgrading. Actual release notices are a BR-15 deliverable.

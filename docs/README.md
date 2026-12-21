@@ -4,6 +4,8 @@ If you are new to this repository, start with the [overview](../README.md) and [
 
 The [BR-03 runtime guide](RUNTIME-GUIDE.md) covers the local process harness, terminal limits and [acceptance evidence](../plan/REVIEW-BR-03.md).
 
+The [BR-04 daemon and CLI guide](DAEMON.md) includes the terminal walkthrough, [editor wire examples](../fixtures/protocol/daemon.jsonl), recovery rules and [review evidence](../plan/REVIEW-BR-04.md).
+
 ## Read only what your assignment needs
 
 | Area | Design authority | Implementation packets |
