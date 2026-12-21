@@ -197,6 +197,27 @@ fn writer_identity(file: &File) -> io::Result<[u8; 32]> {
         .into())
 }
 
+// This is an allowlist of structured facts. Raw output and IDs stay private.
+fn facts(session: &rt::Session) -> Vec<String> {
+    use rt::Event::*;
+    session
+        .events()
+        .into_iter()
+        .map(|event| match event {
+            Started => "Fixture started".into(),
+            Activity => "Working".into(),
+            Message => "Message received".into(),
+            Waiting(reason) => format!("Waiting for {reason:?}"),
+            Usage(u) => format!(
+                "Fixture tokens · {} input · {} cached · {} output",
+                u.input, u.cached, u.output
+            ),
+            Result(true) => "Fixture reported success".into(),
+            Result(false) | Failure => "Fixture reported failure".into(),
+        })
+        .collect()
+}
+
 pub struct Engine {
     pub store: Store,
     pub instance: RequestId,
@@ -389,19 +410,39 @@ impl Engine {
                 exit.elapsed.as_nanos()
             ))
             .into();
-            if !exit.group_closed
-                || self
+            if !exit.group_closed {
+                if self
                     .internal(
                         &k,
-                        "finish",
-                        Change::FinishFixture {
+                        "interrupt",
+                        Change::InterruptFixture {
                             run: k.run.clone(),
                             generation: k.generation,
-                            success,
-                            proof,
                         },
                     )
                     .is_err()
+                    || self.runtime.quarantine(&k).is_err()
+                {
+                    self.active.push(k);
+                    self.unhealthy = true;
+                } else {
+                    self.uncertain.push(k);
+                }
+                continue;
+            }
+            if self
+                .internal(
+                    &k,
+                    "finish",
+                    Change::FinishFixture {
+                        run: k.run.clone(),
+                        generation: k.generation,
+                        success,
+                        output: self.runtime.get(&k).map(facts).unwrap_or_default(),
+                        proof,
+                    },
+                )
+                .is_err()
                 || self.runtime.retire(&k).is_err()
             {
                 self.unhealthy = true;
@@ -459,6 +500,7 @@ impl Engine {
                 Change::FinishFixture {
                     run: k.run.clone(),
                     generation: k.generation,
+                    output: Vec::new(),
                     success: false,
                     proof: Sha256::digest(format!("not-started/{}", k.run.as_str())).into(),
                 },
@@ -504,6 +546,19 @@ impl Engine {
                 return Ok(Body::Agents(w::AgentList {
                     agents: snapshot_now()?.agents.into_iter().map(agent).collect(),
                 }));
+            }
+            Output { params, .. } => {
+                let key = rt::Key {
+                    project: project(),
+                    run: params.run,
+                    generation: params.generation,
+                };
+                let saved = self
+                    .store
+                    .fixture_output(&key.project, &key.run, key.generation)
+                    .map_err(storage)?;
+                let lines = self.runtime.get(&key).map(facts).unwrap_or(saved);
+                return Ok(Body::Output(w::ManagedOutput { lines }));
             }
             Doctor { .. } => {
                 let space =
@@ -602,6 +657,7 @@ impl Engine {
                             Change::FinishFixture {
                                 run: run.clone(),
                                 generation,
+                                output: Vec::new(),
                                 success: false,
                                 proof: Sha256::digest(format!(
                                     "profile-unavailable/{}",

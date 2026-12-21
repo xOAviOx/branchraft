@@ -219,6 +219,20 @@ impl Runtime {
         self.sessions.iter().find(|s| &s.shared.key == key)
     }
 
+    /// Only after the owner has persisted an interrupted state and retained
+    /// the writer claim. An unconfirmed exit cannot be retired as successful.
+    pub fn quarantine(&mut self, key: &Key) -> Result<()> {
+        let exit = self
+            .get(key)
+            .and_then(|s| s.wait(Duration::ZERO))
+            .ok_or(Error::Busy)?;
+        if exit.group_closed {
+            return Err(Error::Process);
+        }
+        self.sessions.retain(|s| &s.shared.key != key);
+        Ok(())
+    }
+
     /// Call only after the daemon has accounted for this generation's exit.
     pub fn retire(&mut self, key: &Key) -> Result<Exit> {
         let exit = self

@@ -38,6 +38,8 @@ For client work use the [v1 examples](fixtures/protocol/daemon.jsonl) and [proto
 
 Run `cargo test --locked --offline -p branchraft-cli --test ipc` for the socket harness. Use `bash scripts/check-offline-macos.sh` on a clean committed tree for the full isolated build. The [BR-04 review](plan/REVIEW-BR-04.md) links the store and runtime evidence.
 
+For BR-05, snapshots order runs oldest first. Query `run.output` with the exact managed run and generation for normalized read-only records, including after restart. Editor pairing uses a SecretStorage capability over a private pipe. Migration 006 retains only managed facts.
+
 The BR-05 editor targets VS Code 1.105+ on macOS. See the [visual spec](docs/UI.md), [pinned Facade study](docs/FACADE.md) and [test obligations](docs/TESTING.md). Use only trusted local fixture workspaces. Keep secrets, process control, terminal input and raw protocol frames out of the webview.
 
 ## Continue safely

@@ -507,6 +507,21 @@
         "revision"
       ]
     },
+    "ManagedOutput": {
+      "type": "object",
+      "properties": {
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "lines"
+      ]
+    },
     "MicroUnits": {
       "type": "string",
       "pattern": "^(0|[1-9][0-9]{0,18})$"
@@ -1053,6 +1068,35 @@
             },
             "method": {
               "type": "string",
+              "const": "run.output"
+            },
+            "params": {
+              "$ref": "#/$defs/Target"
+            },
+            "project": {
+              "$ref": "#/$defs/ProjectId"
+            },
+            "v": {
+              "$ref": "#/$defs/V1"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "v",
+            "id",
+            "project",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/RequestId"
+            },
+            "method": {
+              "type": "string",
               "const": "term.attach"
             },
             "params": {
@@ -1303,6 +1347,9 @@
         },
         {
           "$ref": "#/$defs/Diagnostics"
+        },
+        {
+          "$ref": "#/$defs/ManagedOutput"
         },
         {
           "$ref": "#/$defs/Terminal"

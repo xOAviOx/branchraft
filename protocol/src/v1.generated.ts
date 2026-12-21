@@ -126,6 +126,10 @@ export type LiveRun = {
   readonly "task": TaskId;
 };
 
+export type ManagedOutput = {
+  readonly "lines": ReadonlyArray<string>;
+};
+
 export type MicroUnits = string;
 
 export type Mode = "managed" | "interactive";
@@ -252,6 +256,12 @@ export type Request = {
   readonly "v": V1;
 } | {
   readonly "id": RequestId;
+  readonly "method": "run.output";
+  readonly "params": Target;
+  readonly "project": ProjectId;
+  readonly "v": V1;
+} | {
+  readonly "id": RequestId;
   readonly "method": "term.attach";
   readonly "params": Target;
   readonly "project": ProjectId;
@@ -303,7 +313,7 @@ export type Resize = {
   readonly "viewer": RequestId;
 };
 
-export type ResultBody = Negotiated | ProjectState | AgentView | AgentList | Watching | Diagnostics | Terminal | Shutdown | Snapshot | TaskView | RunView;
+export type ResultBody = Negotiated | ProjectState | AgentView | AgentList | Watching | Diagnostics | ManagedOutput | Terminal | Shutdown | Snapshot | TaskView | RunView;
 
 export type Revision = number;
 

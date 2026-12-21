@@ -64,7 +64,12 @@ pub enum Change {
         run: RunId,
         generation: Generation,
     },
+    InterruptFixture {
+        run: RunId,
+        generation: Generation,
+    },
     FinishFixture {
+        output: Vec<String>,
         run: RunId,
         generation: Generation,
         success: bool,
@@ -251,7 +256,8 @@ impl Store {
             if !tx.prepare("SELECT 1 FROM projects WHERE id=?")?.exists([p])? {
                 return Err(Error::Missing);
             }
-            if !matches!(change, Change::ConfirmStopped { .. }) && tx.prepare("SELECT 1 FROM operations WHERE project=? AND state='uncertain'")?.exists([p])? {
+            if !matches!(change, Change::ConfirmStopped { .. } | Change::InterruptFixture { .. }
+                | Change::StopFixture { .. } | Change::FinishFixture { .. }) && tx.prepare("SELECT 1 FROM operations WHERE project=? AND state='uncertain'")?.exists([p])? {
                 return Err(Error::Recovery);
             }
             let pending = match &change {
@@ -517,7 +523,14 @@ fn mutate(
             run_state(tx, p, &job, RunState::Stopping)?;
             changed(tx, p, run)
         }
+        InterruptFixture { run, generation } => {
+            require(role, Authority::Runtime)?;
+            let job = observed(tx, p, run, *generation)?;
+            interrupt(tx, p, &job)?;
+            changed(tx, p, run)
+        }
         FinishFixture {
+            output,
             run,
             generation,
             success,
@@ -527,6 +540,22 @@ fn mutate(
             let job = observed(tx, p, run, *generation)?;
             if job.state == RunState::Interrupted {
                 return Err(Error::Denied);
+            }
+            if output.len() > 256
+                || output
+                    .iter()
+                    .any(|line| line.len() > 160 || line.chars().any(char::is_control))
+            {
+                return Err(Error::Invalid);
+            }
+            if !output.is_empty() {
+                if job.interactive {
+                    return Err(Error::Invalid);
+                }
+                tx.execute(
+                    "UPDATE runs SET fixture_output=? WHERE project=? AND id=?",
+                    params![serde_json::to_string(output)?, p, run.as_str()],
+                )?;
             }
             release(tx, p, &job, proof, *success)?;
             changed(tx, p, run)
@@ -834,6 +863,20 @@ fn changed(tx: &Transaction<'_>, p: &str, run: &RunId) -> Result<(Revision, Even
     ))
 }
 
+fn interrupt(tx: &Transaction<'_>, p: &str, job: &Job) -> Result<()> {
+    let run = &job.run;
+    run_state(tx, p, job, RunState::Interrupted)?;
+    if tx.execute(
+        "UPDATE operations SET state='uncertain',updated_at=unixepoch()
+            WHERE project=? AND run=? AND state IN ('pending','complete')",
+        params![p, run.as_str()],
+    )? != 1
+    {
+        return Err(Error::Integrity);
+    }
+    Ok(())
+}
+
 /// An acknowledged start can also leave a live writer. Preserve all leases and
 /// quarantine both cases exactly once, even across repeated recovery crashes.
 pub(super) fn recover(conn: &mut Connection) -> Result<()> {
@@ -847,15 +890,7 @@ pub(super) fn recover(conn: &mut Connection) -> Result<()> {
     for (p, id) in rows {
         let run = RunId::try_from(id).map_err(|_| Error::Integrity)?;
         let job = read::job(&tx, &p, &run)?;
-        run_state(&tx, &p, &job, RunState::Interrupted)?;
-        if tx.execute(
-            "UPDATE operations SET state='uncertain',updated_at=unixepoch()
-            WHERE project=? AND run=? AND state IN ('pending','complete')",
-            params![p, run.as_str()],
-        )? != 1
-        {
-            return Err(Error::Integrity);
-        }
+        interrupt(&tx, &p, &job)?;
         let (rev, event) = changed(&tx, &p, &run)?;
         append(&tx, &p, rev, event)?;
     }

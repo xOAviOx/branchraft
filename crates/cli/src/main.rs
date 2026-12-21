@@ -37,7 +37,14 @@ fn connect(path: &Path) -> io::Result<UnixStream> {
 }
 
 fn client(home: &Path) -> io::Result<Client> {
+    connect_host(home, None)
+}
+
+fn connect_host(home: &Path, secret: Option<String>) -> io::Result<Client> {
     let pair = Pairing::load(home)?;
+    if pair.editor != secret.is_some() || secret.as_ref().is_some_and(|s| !pair.accepts(s)) {
+        return Err(invalid());
+    }
     let path = home.join("br.sock");
     let stream = match connect(&path) {
         Ok(s) => s,
@@ -86,7 +93,7 @@ fn client(home: &Path) -> io::Result<Client> {
         id: id("hello")?,
         params: w::Hello {
             versions: vec![1],
-            credential: pair.credential,
+            credential: secret.unwrap_or(pair.credential),
         },
     };
     match client.call(hello)? {
@@ -119,7 +126,7 @@ impl Client {
             _ => Err(invalid()),
         }
     }
-    fn print(&mut self, req: Req) -> io::Result<bool> {
+    fn print(&mut self, req: Req, editor: bool) -> io::Result<bool> {
         let stream = matches!(req, Req::Watch { .. });
         let mut reply = self.call(req)?;
         loop {
@@ -133,6 +140,18 @@ impl Client {
                 return Ok(true);
             }
             self.0.get_ref().set_read_timeout(None)?;
+            // A dedicated editor watch must also end if its host was killed.
+            if editor && self.0.buffer().is_empty() {
+                let stdin = io::stdin();
+                let mut fds = [
+                    PollFd::new(self.0.get_ref().as_fd(), PollFlags::POLLIN),
+                    PollFd::new(stdin.as_fd(), PollFlags::POLLIN),
+                ];
+                poll(&mut fds, None::<u16>)?;
+                if fds[1].revents() != Some(PollFlags::empty()) {
+                    return Ok(true);
+                }
+            }
             reply = local::receive(&mut self.0)?;
         }
     }
@@ -388,10 +407,22 @@ fn run() -> io::Result<bool> {
         println!("Paired the local fixture binaries. No external providers are enabled.");
         return Ok(true);
     }
+    let editor = matches!(args.as_slice(), ["editor-pair"] | ["editor-rpc"]);
+    let secret = if editor {
+        let mut bytes = [0; 64];
+        io::stdin().lock().read_exact(&mut bytes)?;
+        Some(String::from_utf8(bytes.to_vec()).map_err(|_| invalid())?)
+    } else {
+        None
+    };
+    if args == ["editor-pair"] {
+        Pairing::create_editor(&local::home(true)?, secret.as_deref().ok_or_else(invalid)?)?;
+        return Ok(true);
+    }
     let home = local::home(false)?;
     match args.as_slice() {
-        ["rpc"] => {
-            let mut c = client(&home)?;
+        ["rpc"] | ["editor-rpc"] => {
+            let mut c = connect_host(&home, secret)?;
             let mut stdin = io::stdin().lock();
             while !stdin.fill_buf()?.is_empty() {
                 let Frame::Request(req) = local::receive(&mut stdin)? else {
@@ -400,7 +431,7 @@ fn run() -> io::Result<bool> {
                 if matches!(req, Req::Hello { .. }) {
                     return Err(invalid());
                 }
-                c.print(req)?;
+                c.print(req, editor)?;
             }
             Ok(true)
         }
@@ -411,7 +442,7 @@ fn run() -> io::Result<bool> {
         }
         _ => {
             let req = command(&args)?;
-            client(&home)?.print(req)
+            client(&home)?.print(req, false)
         }
     }
 }

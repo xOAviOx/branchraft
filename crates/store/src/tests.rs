@@ -799,3 +799,47 @@ fn only_an_armed_fixture_can_start_and_recovery_distinguishes_unarmed_intent() {
     assert_eq!(s.fixture_guard(&p(), &id("a")).unwrap(), Some([0; 32]));
     assert_eq!(s.fixture_guard(&p(), &id("b")).unwrap(), Some([7; 32]));
 }
+
+#[test]
+fn lost_group_confirmation_enters_recovery_and_runs_keep_admission_order() {
+    let dir = tempdir().unwrap();
+    let home = dir.path().join("store");
+    let s = open(&home);
+    queue(&s, "z");
+    queue(&s, "a");
+    apply(&s, Scheduler, "first", start("z")).unwrap();
+    let generation = Generation::new(1).unwrap();
+    let run = id("run-z");
+    apply(
+        &s,
+        Runtime,
+        "lost",
+        Change::InterruptFixture { run, generation },
+    )
+    .unwrap();
+    let snapshot = s.snapshot(&p()).unwrap();
+    assert!(snapshot.needs_recovery && !snapshot.jobs[0].released);
+    assert_eq!(snapshot.jobs[0].state, RunState::Interrupted);
+    assert!(matches!(
+        apply(&s, Scheduler, "second", start("a")),
+        Err(Error::Recovery)
+    ));
+    apply(
+        &s,
+        Runtime,
+        "confirm",
+        Change::ConfirmStopped {
+            run: id("run-z"),
+            generation,
+            proof: [9; 32],
+        },
+    )
+    .unwrap();
+    apply(&s, Scheduler, "second", start("a")).unwrap();
+    drop(s);
+    let s = open(&home);
+    assert_eq!(
+        s.snapshot(&p()).unwrap().jobs.last().unwrap().run.as_str(),
+        "run-a"
+    );
+}

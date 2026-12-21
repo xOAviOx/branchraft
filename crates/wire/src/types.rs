@@ -134,6 +134,13 @@ pub enum Request {
         key: MutationKey,
         params: Target,
     },
+    #[serde(rename = "run.output")]
+    Output {
+        v: V1,
+        id: RequestId,
+        project: ProjectId,
+        params: Target,
+    },
     #[serde(rename = "term.attach")]
     Attach {
         v: V1,
@@ -245,6 +252,7 @@ pub enum ResultBody {
     Agents(AgentList),
     Watching(Watching),
     Doctor(Diagnostics),
+    Output(ManagedOutput),
     Terminal(Terminal),
     Shutdown(Shutdown),
     Snapshot(Snapshot),
@@ -380,6 +388,7 @@ impl Request {
             | Self::Rename { id, .. }
             | Self::Pin { id, .. }
             | Self::Stop { id, .. }
+            | Self::Output { id, .. }
             | Self::Attach { id, .. }
             | Self::Focus { id, .. }
             | Self::Blur { id, .. }
@@ -404,6 +413,7 @@ impl Request {
             | Self::Rename { project, .. }
             | Self::Pin { project, .. }
             | Self::Stop { project, .. }
+            | Self::Output { project, .. }
             | Self::Attach { project, .. }
             | Self::Focus { project, .. }
             | Self::Blur { project, .. }
@@ -423,6 +433,7 @@ macro_rules! record {
     }
 }
 
+record!(ManagedOutput {lines: Vec<String>});
 record!(Watch { after: Sequence });
 record!(Watching { watching: Sequence });
 record!(Shutdown { shutdown: bool });

@@ -33,6 +33,8 @@ impl Console {
     }
 
     pub fn poll(&mut self) -> Reply {
+        // Only report EOF after an empty read that started after closure.
+        let closed = self.view.closed();
         let frame = match self.view.poll() {
             Some(Frame::Redraw(s)) => Terminal::Redraw {
                 viewer: self.id.clone(),
@@ -49,9 +51,7 @@ impl Console {
                 seq: number(sequence),
                 bytes: STANDARD.encode(bytes),
             },
-            None => Terminal::Idle {
-                closed: self.view.closed(),
-            },
+            None => Terminal::Idle { closed },
         };
         Ok(ResultBody::Terminal(frame))
     }

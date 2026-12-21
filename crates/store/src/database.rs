@@ -19,6 +19,7 @@ pub(super) const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/003_cache_presence.sql"),
     include_str!("../migrations/004_fixture_exit.sql"),
     include_str!("../migrations/005_fixture_guard.sql"),
+    include_str!("../migrations/006_fixture_output.sql"),
 ];
 
 pub(super) struct Database {

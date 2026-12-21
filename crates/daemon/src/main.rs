@@ -121,7 +121,7 @@ fn authenticate(io: &mut BufReader<UnixStream>, pair: &Pairing) -> io::Result<()
     };
     let id = req.id().clone();
     let failure = match req {
-        Request::Hello { params, .. } if params.credential == pair.credential => {
+        Request::Hello { params, .. } if pair.accepts(&params.credential) => {
             if params.versions.contains(&1) {
                 return reply(
                     io.get_mut(),
@@ -140,6 +140,7 @@ fn authenticate(io: &mut BufReader<UnixStream>, pair: &Pairing) -> io::Result<()
                             "task.submit",
                             "run.start",
                             "run.stop",
+                            "run.output",
                             "term.attach",
                             "term.focus",
                             "term.blur",

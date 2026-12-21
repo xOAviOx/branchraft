@@ -131,15 +131,39 @@ pub fn fingerprint(path: &Path) -> io::Result<String> {
 /// human capability to this disposable home. Never send it to a child.
 pub struct Pairing {
     pub credential: String,
+    pub editor: bool,
     pub daemon: String,
     pub fixture: String,
 }
 
 impl Pairing {
     pub fn create(home: &Path) -> io::Result<()> {
+        Self::write(home, &random_id()?)
+    }
+
+    // The VS Code host retains the random capability in SecretStorage.
+    // Only a verifier is written to an editor home.
+    pub fn create_editor(home: &Path, secret: &str) -> io::Result<()> {
+        if secret.len() != 64 || !secret.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err(invalid());
+        }
+        Self::write(
+            home,
+            &format!("!{}", hex(&Sha256::digest(secret.as_bytes()))),
+        )
+    }
+
+    pub fn accepts(&self, value: &str) -> bool {
+        if self.editor {
+            value.len() == 64 && self.credential == hex(&Sha256::digest(value.as_bytes()))
+        } else {
+            value == self.credential
+        }
+    }
+
+    fn write(home: &Path, credential: &str) -> io::Result<()> {
         let daemon = fingerprint(&sibling("branchraftd")?)?;
         let fixture = fingerprint(&sibling("branchraft-fixture-cli")?)?;
-        let credential = random_id()?;
         let mut file = OpenOptions::new()
             .write(true)
             .create_new(true)
@@ -152,7 +176,7 @@ impl Pairing {
     pub fn load(home: &Path) -> io::Result<Self> {
         let path = home.join("host.pair");
         let m = private(&path)?;
-        if !m.is_file() || m.len() != 195 {
+        if !m.is_file() || !matches!(m.len(), 195 | 196) {
             return Err(invalid());
         }
         let mut text = String::new();
@@ -160,9 +184,13 @@ impl Pairing {
             .read(true)
             .custom_flags(nix::fcntl::OFlag::O_NOFOLLOW.bits())
             .open(path)?
-            .take(196)
+            .take(197)
             .read_to_string(&mut text)?;
-        let mut lines = text.lines();
+        let editor = text.starts_with('!');
+        if text.len() != 195 + usize::from(editor) {
+            return Err(invalid());
+        }
+        let mut lines = text[usize::from(editor)..].lines();
         let mut next = || {
             lines
                 .next()
@@ -171,6 +199,7 @@ impl Pairing {
                 .ok_or_else(invalid)
         };
         Ok(Self {
+            editor,
             credential: next()?,
             daemon: next()?,
             fixture: next()?,

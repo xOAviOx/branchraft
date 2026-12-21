@@ -156,6 +156,23 @@ fn cursors(conn: &Connection, p: &str) -> Result<(Sequence, Sequence)> {
 }
 
 impl Store {
+    pub fn fixture_output(
+        &self,
+        project: &ProjectId,
+        run: &RunId,
+        generation: Generation,
+    ) -> Result<Vec<String>> {
+        let (project, run) = (project.clone(), run.clone());
+        self.call(move |db| {
+            use rusqlite::OptionalExtension;
+            let raw:String=db.conn.query_row(
+                "SELECT fixture_output FROM runs WHERE project=? AND id=? AND generation=? AND mode='managed'",
+                params![project.as_str(),run.as_str(),generation.get()],|r|r.get(0)
+            ).optional()?.ok_or(Error::Missing)?;
+            Ok(serde_json::from_str(&raw)?)
+        })
+    }
+
     /// Only an interrupted operation can provide recovery evidence.
     pub fn fixture_guard(&self, project: &ProjectId, run: &RunId) -> Result<Option<[u8; 32]>> {
         let (project, run) = (project.clone(), run.clone());
@@ -176,12 +193,12 @@ impl Store {
             let p = project.as_str();
             let (cursor, _) = cursors(&tx, p)?;
             let agents=query(&tx,"SELECT id,display_name,pin_rank IS NOT NULL,revision
-                FROM agents WHERE project=? ORDER BY pin_rank IS NULL,pin_rank,id",[p],|r|Ok(Agent{
+                FROM agents WHERE project=? ORDER BY pin_rank IS NULL,pin_rank,rowid",[p],|r|Ok(Agent{
                     id:r.get::<_,String>(0)?.try_into().map_err(|_|Error::Integrity)?,
                     name:r.get(1)?,pinned:r.get(2)?,revision:revision(r.get(3)?)?
                 }))?;
             let tasks = query(&tx, &format!("{TASKS} ORDER BY id"), [p], decode_task)?;
-            let jobs = query(&tx, &format!("{JOBS} ORDER BY r.id"), [p], decode_job)?;
+            let jobs = query(&tx, &format!("{JOBS} ORDER BY r.rowid"), [p], decode_job)?;
             let decisions = query(
                 &tx,
                 "SELECT f.id,r.revision,f.scope,f.logical_key,r.content,r.source,r.actor,r.policy_digest
