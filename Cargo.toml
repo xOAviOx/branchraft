@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/domain", "crates/wire"]
+members = ["crates/domain", "crates/wire", "crates/runtime", "crates/providers", "fixtures/cli"]
 resolver = "3"
 
 [workspace.package]
@@ -13,6 +13,15 @@ branchraft-domain = { path = "crates/domain" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 schemars = "1"
+
+branchraft-runtime = { path = "crates/runtime" }
+branchraft-providers = { path = "crates/providers" }
+portable-pty = "0.9"
+vt100 = "0.16"
+nix = { version = "0.28", features = ["signal", "process", "term", "fs"] }
+rustix = { version = "1.1", features = ["process", "termios"] }
+thiserror = "2"
+tempfile = "3"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

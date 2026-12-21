@@ -2,7 +2,7 @@
 
 ## Next session focus
 
-Build the local child and parsing interface for [BR-03](plan/FOUNDATION.md#br-03) on `work/br-03-runtime`. Check `git status --short --branch` before resuming.
+Connect the fixture to the bounded stream parser and process supervisor for [BR-03](plan/FOUNDATION.md#br-03) on `work/br-03-runtime`. Check `git status --short --branch` before resuming.
 
 ## Context
 
@@ -10,7 +10,7 @@ The owner requested BR-03 and a feature branch push after offline verification. 
 
 ## Progress
 
-The runtime role owns `crates/runtime`, `crates/providers`, `fixtures/cli`, workspace registration and continuity docs. Reviewed [runtime](docs/RUNTIME.md), [security](SECURITY.md) and [T04 and T05](docs/TESTING.md). Only the claim and context are pending. No runtime tests yet. Use offline fixtures and no live model.
+The runtime role owns `crates/runtime`, `crates/providers`, `fixtures/cli`, workspace registration and continuity docs. Reviewed [runtime](docs/RUNTIME.md), [security](SECURITY.md) and [T04 and T05](docs/TESTING.md). Claimed at `dd93c5b`. Added workspace registration, lockfile and local child under `fixtures/cli`. The offline fixture build and manual split-stream smoke passed. Runtime and provider crates are still empty. PTY and managed suites remain unrun. Use offline fixtures and no live model.
 
 ## Setup
 
