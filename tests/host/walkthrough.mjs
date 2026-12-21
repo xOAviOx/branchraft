@@ -23,7 +23,7 @@ writeFileSync(join(profile,"User/settings.json"),JSON.stringify({
   "extensions.autoUpdate":false,"extensions.autoCheckUpdates":false,"update.mode":"none",
   "window.dialogStyle":"custom","editor.accessibilitySupport":"off",
   "telemetry.telemetryLevel":"off","git.enabled":false,"chat.disableAIFeatures":true,
-  "security.workspace.trust.startupPrompt":"never","security.workspace.trust.banner":"never",
+  "security.workspace.trust.emptyWindow":false,"security.workspace.trust.startupPrompt":"never","security.workspace.trust.banner":"never",
   "terminal.integrated.enablePersistentSessions":false,
   "workbench.editor.enablePreview":false,
 }));
@@ -49,11 +49,12 @@ if(memory){
   writeFileSync(file,JSON.stringify({...JSON.parse(readFileSync(file)),main:"./test.cjs"}));
   writeFileSync(join(extension,"test.cjs"),readFileSync("tests/host/secret.cjs"));
 }
+if(restricted)cpSync(extension,join(root,"extensions/branchraft-local.branchraft-0.1.0"),{recursive:true});
 const app=spawn(vscode,["--remote-debugging-port=0","--user-data-dir="+profile,
-  "--extensions-dir="+join(root,"extensions"),"--extensionDevelopmentPath="+extension,
+  "--extensions-dir="+join(root,"extensions"),...(restricted?[]:["--extensionDevelopmentPath="+extension]),
   ...(memory||restricted?["--use-inmemory-secretstorage"]:[]),"--skip-welcome","--skip-release-notes","--disable-updates","--disable-telemetry",
   "--disable-crash-reporter","--disable-background-networking","--no-proxy-server",
-  ...restricted?[]:["--disable-workspace-trust"],project],{
+  ...(restricted?[]:["--disable-workspace-trust"]),"--folder-uri=file://"+project],{
     env:{HOME:root,TMPDIR:root,PATH:"/usr/bin:/bin:/usr/sbin:/sbin",LANG:"en_US.UTF-8"},
     stdio:"ignore"
   });
@@ -95,8 +96,9 @@ try{
     await wait(650);
     await press("F1");
     await input.fill(">"+name);await wait(550);
-    console.log("Command",name,(await buttons.innerText()).slice(0,95));
-    await press("Enter");
+    const item=buttons.locator(".monaco-list-row").filter({hasText:name}).first();
+    await item.click();
+    console.log("Command",name);
     await wait(350);
   }
   async function choose(text){
@@ -154,7 +156,7 @@ try{
     await create("Scout","Interactive");
     await create("Checks","Managed");
     await wait(500);
-    await until(async()=> (await page.locator(".part.editor").innerText()).includes("Fixture reported success"));
+    await until(async()=> (await page.locator(".part.editor").textContent()).replace(/\s+/g," ").includes("Fixture reported success"));
     await shot("managed");
     console.log("Managed tab",await tabs.allTextContents());
     await row("Lead").click();
@@ -186,7 +188,8 @@ try{
     assert.equal(await tabs.filter({hasText:"Lead"}).count(),1);
 
     const file=async name=>{
-      await command("Go to File...");
+      await press("F1");
+      await input.fill("");
       await fill(name);
       await tab(name).waitFor();
     };
@@ -229,10 +232,13 @@ try{
       await command("Preferences: Color Theme");
       await input.fill(name);
       await wait(500);
-      await press("Enter");await wait(750);
-      console.log("Theme",await f.locator("body").getAttribute("class"));
+      console.log("Choosing",name,(await buttons.innerText()).slice(0,95));
+      await choose(name);await wait(750);
+      const cls=await f.locator("body").getAttribute("class");
+      console.log("Theme",cls);
+      assert(cls.includes(name.includes("Light")?"vscode-light":"vscode-high-contrast"));
     }
-    for(const [label,name] of [["dark",""],["light","Light Modern"],["contrast","Dark High Contrast"]]){
+    for(const [label,name] of [["dark",""],["light","Light Modern"],["contrast","High Contrast"]]){
       if(name)await theme(name);
       for(const density of ["compact","comfortable"]){
         if(density==="comfortable")await command("Branchraft: Toggle Compact");
@@ -245,9 +251,12 @@ try{
       }
       await command("Branchraft: Toggle Compact");
     }
+    await tab("Scout").hover();
     await tab("Scout").locator(".action-label.codicon-close").first().click({force:true});
     await wait(500);
     assert.equal(await f.locator(".active").count(),2);
+    assert.equal(await tabs.filter({hasText:"Scout"}).count(),0);
+    assert(await tab("Lead").evaluate(el=>el.classList.contains("active")));
     await row("Scout").click();
     await tab("Scout").waitFor();
     console.log("Closing a tab detached without stopping the worker");

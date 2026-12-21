@@ -11,7 +11,7 @@
 | [BR-05](FOUNDATION.md#br-05) | VS Code panel and editor terminals | BR-04 | Active | Editor | [Checkpoint](../HANDOFF.md) |
 | [BR-06](COORDINATED-WORK.md#br-06) | Worktrees, path claims and snapshots | BR-02 | Ready | — | — |
 | [BR-07](COORDINATED-WORK.md#br-07) | Plans, task queue and scoped MCP | BR-04, BR-06 | Waiting | — | — |
-| [BR-08](COORDINATED-WORK.md#br-08) | Provider adapters and usage ingestion | BR-03, BR-04 | Waiting | — | — |
+| [BR-08](COORDINATED-WORK.md#br-08) | Provider adapters and usage ingestion | BR-03, BR-04 | Ready | — | — |
 | [BR-09](COORDINATED-WORK.md#br-09) | Accepted memory and handoff export | BR-07 | Waiting | — | — |
 | [BR-10](COORDINATED-WORK.md#br-10) | Explainable routing and usage reports | BR-07, BR-08 | Waiting | — | — |
 | [BR-11](DELIVERY.md#br-11) | Verification and manual promotion | BR-06, BR-07 | Waiting | — | — |
