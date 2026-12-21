@@ -24,10 +24,20 @@ fn dimensions() -> io::Result<()> {
 fn interactive(guarded: bool) -> io::Result<()> {
     let stdin = io::stdin();
     let mut attrs = termios::tcgetattr(&stdin)?;
-    attrs.local_flags.remove(LocalFlags::ECHO);
+    if !guarded {
+        attrs.local_flags.remove(LocalFlags::ECHO);
+    }
     termios::tcsetattr(&stdin, SetArg::TCSANOW, &attrs)?;
-    println!("ready · こんにちは 🦀");
-    dimensions()?;
+    if guarded {
+        println!("\n  \x1b[36;1m◇  Branchraft\x1b[0m    Interactive fixture");
+        println!("  Local scratch session · ready");
+        println!("\n  Type a line to echo it, size to inspect the terminal, or quit to exit.\n");
+        print!("  \x1b[36m›\x1b[0m ");
+        io::stdout().flush()?;
+    } else {
+        println!("ready · こんにちは 🦀");
+        dimensions()?;
+    }
     for line in stdin.lock().lines() {
         let line = line?;
         match line.as_str() {
@@ -54,6 +64,9 @@ fn interactive(guarded: bool) -> io::Result<()> {
             "tree" if !guarded => return tree(),
             "quit" => return Ok(()),
             text => println!("echo {text}"),
+        }
+        if guarded {
+            print!("  \x1b[36m›\x1b[0m ");
         }
         io::stdout().flush()?;
     }

@@ -32,6 +32,7 @@ try {
   check("npm", ["run", "check:docs"]);
   check("npm", ["run", "check:generated"]);
   check("npm", ["test"]);
+  check("npm", ["run","test:editor"]);
   const bin = join("target", "debug", "fixture");
   check("cargo", ["build", "--locked", "--offline", "--bin", "fixture"]);
   const run = (args, input) => execFileSync(bin, args, {

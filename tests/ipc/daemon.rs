@@ -355,6 +355,23 @@ fn managed_exit_persists_across_restart_and_retry() {
     let s = ok(home.path(), "snapshot");
     assert_eq!(s["runs"].as_array().unwrap().len(), 1);
     assert_eq!(s["cursor"], "6");
+    let target = json!({"run":s["runs"][0]["run"],"generation":1});
+    let output = next.call("run.output", target);
+    let lines = output["result"]["lines"].as_array().unwrap();
+    assert_eq!(lines.first().unwrap(), "Fixture started");
+    assert_eq!(lines.last().unwrap(), "Fixture reported success");
+    assert!(
+        lines
+            .iter()
+            .any(|s| s.as_str().unwrap().contains("8 input"))
+    );
+    assert_eq!(
+        next.call(
+            "run.output",
+            json!({"run":s["runs"][0]["run"],"generation":2})
+        )["error"]["code"],
+        "invalid_params"
+    );
     assert_eq!(s["runs"][0]["released"], true);
     assert_eq!(s["tasks"][0]["state"], "blocked");
 }

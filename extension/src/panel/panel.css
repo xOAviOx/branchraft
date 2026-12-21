@@ -1,0 +1,55 @@
+* {box-sizing:border-box}
+:root {color-scheme:light dark}
+body {margin:0;padding:0 6px 12px;background:var(--vscode-sideBar-background);color:var(--vscode-sideBar-foreground,var(--vscode-foreground));font:var(--vscode-font-size,13px) var(--vscode-font-family)}
+button {font:inherit;cursor:pointer;border:0;color:inherit;background:none;text-align:left;padding:0}
+button:focus-visible {outline:1px solid var(--vscode-focusBorder);outline-offset:-1px}
+.line,.heading,.agent {display:flex;align-items:center;width:100%;min-width:0;border-radius:4px}
+.heading {min-height:26px;font-size:.94em;line-height:1.5;font-weight:600;color:var(--vscode-descriptionForeground);padding:3px 8px;gap:6px}
+.heading::after {content:"";height:5px;width:5px;transform:rotate(45deg);border:solid currentColor;border-width:0 1.25px 1.25px 0;opacity:0}
+.heading[aria-expanded=false]::after {transform:rotate(-45deg);opacity:1}
+.heading:is(:hover,:focus-visible)::after {opacity:1}
+.line {position:relative;}
+.agent {min-height:26px;padding:3px 8px;gap:7px;line-height:1.35}
+.copy {display:flex;align-items:baseline;gap:7px;flex:1;min-width:0}
+.name,.preview {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.name {font-weight:600;flex-shrink:0;max-width:75%}
+.preview {color:var(--vscode-descriptionForeground);min-width:0}
+.more {display:none;justify-content:center;align-items:center;min-width:22px;height:22px;margin-right:3px;font-size:10px;letter-spacing:1px;border-radius:4px}
+.line:is(:hover,:focus-within) .more {display:flex}
+.line:is(:hover,:focus-within) .agent {padding-right:1px}
+.line:hover,.heading:hover {background:var(--vscode-list-hoverBackground);color:var(--vscode-list-hoverForeground,inherit)}
+.more:hover {background:var(--vscode-toolbar-hoverBackground)}
+.line.selected {background:var(--vscode-list-inactiveSelectionBackground);color:var(--vscode-list-inactiveSelectionForeground,inherit)}
+.line.selected:focus-within,.line.selected:hover {background:var(--vscode-list-activeSelectionBackground);color:var(--vscode-list-activeSelectionForeground)}
+.selected .preview {color:inherit;opacity:.9}
+.glyph {display:block;width:16px;height:16px;flex:none;position:relative}
+svg {display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.55}
+.g0 {color:var(--vscode-charts-blue)}.g1 {color:var(--vscode-charts-purple)}.g2 {color:var(--vscode-charts-orange)}
+.g3 {color:var(--vscode-charts-green)}.g4 {color:var(--vscode-charts-yellow)}.g5 {color:var(--vscode-charts-red)}
+.glyph i {position:absolute;display:grid;place-content:center;right:-2px;bottom:-1px;width:8px;height:8px;border:1px solid var(--vscode-sideBar-background);border-radius:50%;background:var(--vscode-sideBar-background);font:700 10px/1 var(--vscode-font-family)}
+.glyph .active {background:var(--vscode-testing-iconPassed,var(--vscode-charts-green))}
+.glyph .idle {border-color:var(--vscode-descriptionForeground)}
+.glyph :is(.error,.held){width:12px;height:12px;color:var(--vscode-sideBar-background)}
+.glyph .error {background:var(--vscode-errorForeground)}
+.glyph .held {background:var(--vscode-editorWarning-foreground)}
+.comfortable .agent {min-height:44px;gap:9px}
+.comfortable .copy {display:grid;grid-template-columns:minmax(0,1fr);gap:1px}
+.comfortable .name {max-width:100%}
+.comfortable .preview {font-size:.94em}
+.comfortable .glyph {width:28px;height:28px}
+.welcome,.notice {line-height:1.45;padding:8px;overflow-wrap:anywhere}
+.welcome h2 {font-size:1em;margin:6px 0}
+.welcome p {margin:0 0 14px;color:var(--vscode-descriptionForeground)}
+.primary,.secondary {display:block;width:100%;text-align:center;padding:5px 6px;border-radius:3px;background:var(--vscode-button-background);color:var(--vscode-button-foreground);margin-bottom:7px;border:1px solid var(--vscode-button-border,transparent)}
+.primary:hover {background:var(--vscode-button-hoverBackground)}
+.secondary {background:var(--vscode-button-secondaryBackground);color:var(--vscode-button-secondaryForeground)}
+.secondary:hover {background:var(--vscode-button-secondaryHoverBackground)}
+.clear {color:var(--vscode-textLink-foreground);margin:6px 8px}
+#announce {width:1px;height:1px;position:absolute;overflow:hidden;clip-path:inset(50%)}
+body:is(.vscode-high-contrast,.vscode-high-contrast-light) :is(.selected,.primary,.secondary,.line:hover) {outline:1px solid var(--vscode-contrastActiveBorder);outline-offset:-1px}
+body:is(.vscode-high-contrast,.vscode-high-contrast-light) .glyph {color:inherit}
+@media (max-width:200px) {
+  body:not(.comfortable) .name {max-width:100%}
+  body:not(.comfortable) .preview {display:none}
+  .more {display:flex}
+}
