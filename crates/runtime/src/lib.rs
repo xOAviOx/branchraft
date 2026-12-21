@@ -107,6 +107,7 @@ impl Shared {
 
 /// Owned by the runtime. Closing the last viewer has no effect on its lifetime.
 pub struct Session {
+    mode: Mode,
     shared: Arc<Shared>,
     supervisor: Option<JoinHandle<()>>,
 }
@@ -177,6 +178,16 @@ impl Runtime {
         adapter: &dyn Adapter,
         mode: Mode,
     ) -> Result<&Session> {
+        if mode == Mode::Managed
+            && self
+                .sessions
+                .iter()
+                .filter(|s| s.mode == Mode::Managed && s.shared.key.project == key.project)
+                .count()
+                >= 2
+        {
+            return Err(Error::Busy);
+        }
         if self.sessions.len() >= 4
             || self
                 .sessions

@@ -11,10 +11,13 @@ use portable_pty::{Child, CommandBuilder, ExitStatus, native_pty_system};
 use rustix::process::{WaitIdOptions, waitid};
 use std::{
     io::{self, Read},
-    os::unix::process::CommandExt,
+    os::{
+        fd::{AsRawFd, RawFd},
+        unix::process::CommandExt,
+    },
     path::PathBuf,
     process::{Command, Stdio},
-    sync::{Arc, Condvar, Mutex},
+    sync::{Arc, Condvar, Mutex, OnceLock},
     thread,
     time::{Duration, Instant},
 };
@@ -53,7 +56,7 @@ impl Group {
     }
 
     // WNOWAIT keeps the leader's PID reserved until the last group signal.
-    fn exited(&self) -> Result<bool> {
+    fn exited(&mut self) -> Result<bool> {
         let pid = rustix::process::Pid::from_raw(self.id.as_raw()).ok_or(Error::Process)?;
         match waitid(
             rustix::process::WaitId::Pid(pid),
@@ -61,6 +64,10 @@ impl Group {
         ) {
             Ok(status) => Ok(status.is_some()),
             Err(rustix::io::Errno::INTR) => Ok(false),
+            Err(rustix::io::Errno::CHILD) => {
+                self.reaped = true;
+                Err(Error::Process)
+            }
             Err(_) => Err(Error::Process),
         }
     }
@@ -76,6 +83,9 @@ impl Group {
     }
 
     fn finish(&mut self) -> Result<(ExitStatus, bool)> {
+        if self.reaped {
+            return Err(Error::Closed);
+        }
         // The leader has exited or exceeded its grace period. Ensure no
         // inherited writers survive it before draining the remaining output.
         // Darwin may return EPERM for a group containing only the zombie
@@ -101,6 +111,42 @@ impl Drop for Group {
         if !self.reaped {
             let _ = self.signal(Signal::SIGKILL);
             let _ = self.child.wait();
+        }
+    }
+}
+
+fn nonblocking(fd: RawFd) -> Result<()> {
+    let flags = fcntl(fd, FcntlArg::F_GETFL).map_err(|_| Error::Process)?;
+    fcntl(
+        fd,
+        FcntlArg::F_SETFL(OFlag::from_bits_retain(flags) | OFlag::O_NONBLOCK),
+    )
+    .map_err(|_| Error::Process)?;
+    Ok(())
+}
+
+// An inherited descriptor outside the owned group must not keep the owner
+// blocked in read/join indefinitely. A timed-out drain withholds closure proof.
+struct Drain<R> {
+    source: R,
+    deadline: Arc<OnceLock<Instant>>,
+}
+impl<R: Read> Read for Drain<R> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        loop {
+            if self
+                .deadline
+                .get()
+                .is_some_and(|end| Instant::now() >= *end)
+            {
+                return Err(io::ErrorKind::TimedOut.into());
+            }
+            match self.source.read(buf) {
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                    thread::sleep(Duration::from_millis(4))
+                }
+                result => return result,
+            }
         }
     }
 }
@@ -133,11 +179,14 @@ fn spawn(plan: &Launch, dir: &std::path::Path, mode: Mode) -> Result<Spawned> {
                 .spawn()
                 .map_err(|_| Error::Process)?;
             let stdout = Box::new(child.stdout.take().expect("piped output"));
-            let stderr = child.stderr.take();
+            let stderr = child.stderr.take().expect("piped diagnostics");
+            let group = Group::own(Box::new(child))?;
+            nonblocking(stdout.as_raw_fd())?;
+            nonblocking(stderr.as_raw_fd())?;
             Ok(Spawned {
-                group: Group::own(Box::new(child))?,
+                group,
                 stdout,
-                stderr,
+                stderr: Some(stderr),
                 display: None,
             })
         }
@@ -156,12 +205,7 @@ fn spawn(plan: &Launch, dir: &std::path::Path, mode: Mode) -> Result<Spawned> {
             // Duplicates share the master file description. Nonblocking
             // writes make lease transfer independent of a frozen child.
             let fd = pair.master.as_raw_fd().ok_or(Error::Process)?;
-            let flags = fcntl(fd, FcntlArg::F_GETFL).map_err(|_| Error::Process)?;
-            fcntl(
-                fd,
-                FcntlArg::F_SETFL(OFlag::from_bits_retain(flags) | OFlag::O_NONBLOCK),
-            )
-            .map_err(|_| Error::Process)?;
+            nonblocking(fd)?;
             let stdout = pair.master.try_clone_reader().map_err(|_| Error::Process)?;
             let writer = pair.master.take_writer().map_err(|_| Error::Process)?;
             let child = pair
@@ -199,6 +243,15 @@ pub(super) fn launch(key: Key, dir: PathBuf, plan: Launch, mode: Mode) -> Result
     let supervisor = thread::Builder::new()
         .name("branchraft-owner".into())
         .spawn(move || {
+            let drain = Arc::new(OnceLock::new());
+            let stdout = Drain {
+                source: stdout,
+                deadline: drain.clone(),
+            };
+            let stderr = stderr.map(|source| Drain {
+                source,
+                deadline: drain.clone(),
+            });
             let reader = session.clone();
             let output = thread::spawn(move || match plan.parser {
                 Some(parser) => stream::read(stdout, parser, &reader),
@@ -241,6 +294,7 @@ pub(super) fn launch(key: Key, dir: PathBuf, plan: Launch, mode: Mode) -> Result
                 Ok((s, c)) => (Some(s), c),
                 Err(_) => (None, false),
             };
+            let _ = drain.set(Instant::now() + Duration::from_secs(1));
             if !matches!(output.join(), Ok(Ok(()))) {
                 failed = true;
             }
@@ -253,6 +307,9 @@ pub(super) fn launch(key: Key, dir: PathBuf, plan: Launch, mode: Mode) -> Result
                 }
             };
             let mut state = session.lock();
+            if let Some(d) = state.display.as_mut() {
+                d.close();
+            }
             let outcome = if state.stopping {
                 Outcome::Interrupted
             } else if failed || !closed {
@@ -273,14 +330,39 @@ pub(super) fn launch(key: Key, dir: PathBuf, plan: Launch, mode: Mode) -> Result
                 signal,
                 elapsed: start.elapsed(),
                 escalated,
-                group_closed: closed,
+                group_closed: closed && !failed,
                 stderr_bytes,
             });
             session.wake.notify_all();
         })
         .map_err(|_| Error::Process)?;
     Ok(Session {
+        mode,
         shared,
         supervisor: Some(supervisor),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::net::UnixStream;
+
+    #[test]
+    fn unfinished_output_cannot_hold_cleanup_open_forever() {
+        let (read, _still_open) = UnixStream::pair().unwrap();
+        nonblocking(read.as_raw_fd()).unwrap();
+        let deadline = Arc::new(OnceLock::new());
+        deadline
+            .set(Instant::now() + Duration::from_millis(15))
+            .unwrap();
+        let mut drain = Drain {
+            source: read,
+            deadline,
+        };
+        assert_eq!(
+            drain.read(&mut [0; 8]).unwrap_err().kind(),
+            io::ErrorKind::TimedOut
+        );
+    }
 }

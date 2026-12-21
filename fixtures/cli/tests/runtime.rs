@@ -132,7 +132,7 @@ fn managed_evidence_and_exit_must_agree() {
         (Error, Outcome::Failed),
         (Nonzero, Outcome::Failed),
         (Diagnostics, Outcome::Reported),
-        (Scope, Outcome::Inconclusive),
+        (Scope, Outcome::Failed),
         (Shipping, Outcome::Reported),
     ] {
         let k = key("job");
@@ -358,4 +358,46 @@ fn profile_size_and_capacity_fail_closed() {
         Err(Error::Invalid)
     );
     assert_eq!(viewers[0].input(&lease, 2, b"skip"), Err(Error::Sequence));
+}
+
+#[test]
+fn managed_capacity_is_scoped_and_retirement_fences_old_handles() {
+    let dir = tempdir().unwrap();
+    let mut rt = Runtime::default();
+    let f = fixture(Scenario::Timeout);
+    for name in ["m1", "m2"] {
+        rt.spawn(key(name), dir.path(), &f, Mode::Managed).unwrap();
+    }
+    assert!(matches!(
+        rt.spawn(key("m3"), dir.path(), &f, Mode::Managed),
+        Err(Error::Busy)
+    ));
+    let other = Key {
+        project: "other".to_owned().try_into().unwrap(),
+        ..key("m1")
+    };
+    rt.spawn(other, dir.path(), &f, Mode::Managed).unwrap();
+    let k = key("tty");
+    let tty = fixture(Scenario::Normal);
+    let session = rt
+        .spawn(k.clone(), dir.path(), &tty, Mode::Interactive(SIZE))
+        .unwrap();
+    let old = session.attach().unwrap();
+    visible(&old, "ready");
+    let old_lease = old.foreground().unwrap();
+    assert!(session.stop().unwrap().group_closed);
+    rt.retire(&k).unwrap();
+    let next = Key {
+        generation: k.generation.next().unwrap(),
+        ..k
+    };
+    let live = rt
+        .spawn(next, dir.path(), &tty, Mode::Interactive(SIZE))
+        .unwrap()
+        .attach()
+        .unwrap();
+    let _lease = live.foreground().unwrap();
+    assert_eq!(live.input(&old_lease, 1, b"wrong\n"), Err(Error::Lease));
+    assert_eq!(old.input(&old_lease, 1, b"wrong\n"), Err(Error::Closed));
+    assert!(old.screen().text.contains("ready"));
 }

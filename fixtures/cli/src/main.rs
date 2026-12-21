@@ -148,7 +148,10 @@ fn managed(scenario: &str) -> io::Result<()> {
                 pause(1000)
             }
         }
-        "scope" => println!(r#"{{"type":"failure","reason":"scope"}}"#),
+        "scope" => {
+            println!(r#"{{"type":"failure","reason":"scope"}}"#);
+            return Ok(());
+        }
         "shipping" => println!(r#"{{"type":"message","code":"shipping_disagreement"}}"#),
         _ => process::exit(64),
     }

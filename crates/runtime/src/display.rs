@@ -4,8 +4,6 @@ use std::{
     collections::VecDeque,
     io::{self, Read, Write},
     sync::{Arc, Weak},
-    thread,
-    time::Duration,
 };
 
 const FRAME: usize = 16 * 1024;
@@ -56,8 +54,8 @@ struct Chunk {
 }
 
 pub(super) struct Display {
-    master: Box<dyn MasterPty + Send>,
-    writer: Box<dyn Write + Send>,
+    master: Option<Box<dyn MasterPty + Send>>,
+    writer: Option<Box<dyn Write + Send>>,
     model: vt100::Parser,
     history: VecDeque<Chunk>,
     retained: usize,
@@ -76,8 +74,8 @@ impl Display {
         writer: Box<dyn Write + Send>,
     ) -> Self {
         Self {
-            master,
-            writer,
+            master: Some(master),
+            writer: Some(writer),
             model: vt100::Parser::new(size.rows, size.cols, 0),
             history: VecDeque::new(),
             retained: 0,
@@ -88,6 +86,14 @@ impl Display {
             owner: None,
             next_input: 1,
         }
+    }
+
+    // A viewer may outlive the session to read its final screen. It must
+    // never extend the lifetime of a device or retain an input capability.
+    pub fn close(&mut self) {
+        self.owner = None;
+        self.writer.take();
+        self.master.take();
     }
 
     fn append(&mut self, mut text: &str, query: bool) {
@@ -224,7 +230,7 @@ impl Viewer {
                 return Err(Error::Sequence);
             }
             let next = seq.checked_add(1).ok_or(Error::Sequence)?;
-            match d.writer.write(bytes) {
+            match d.writer.as_mut().ok_or(Error::Closed)?.write(bytes) {
                 Err(e) if e.kind() == io::ErrorKind::WouldBlock => Err(Error::Backpressure),
                 Ok(n) if n > 0 => {
                     d.next_input = next;
@@ -241,6 +247,8 @@ impl Viewer {
     pub fn resize(&self, lease: &Lease, size: Size) -> Result<()> {
         self.write_access(lease, |d| {
             d.master
+                .as_ref()
+                .ok_or(Error::Closed)?
                 .resize(size.checked()?)
                 .map_err(|_| Error::Process)?;
             d.model.screen_mut().set_size(size.rows, size.cols);
@@ -311,9 +319,6 @@ pub(super) fn read(mut source: impl Read, shared: &Shared) -> io::Result<()> {
                 }
             }),
             Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-            Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
-                thread::sleep(Duration::from_millis(4))
-            }
             Err(e) => return Err(e),
         }
     }
