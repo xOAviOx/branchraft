@@ -28,6 +28,6 @@
     "check:foundation": "node scripts/check-foundation.mjs",
     "build:editor": "node scripts/build-editor.mjs",
     "test:editor": "npm run build:editor && node --test tests/host/*.test.mjs",
-    "test:host": "npm run build:editor && node tests/host/walkthrough.mjs"
+    "test:host": "npm run build:editor && BR_RESTRICTED=1 node tests/host/walkthrough.mjs && BR_TEST_MEMORY=1 node tests/host/walkthrough.mjs"
   }
 }
