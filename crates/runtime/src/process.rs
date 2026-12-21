@@ -78,7 +78,11 @@ impl Group {
     fn finish(&mut self) -> Result<(ExitStatus, bool)> {
         // The leader has exited or exceeded its grace period. Ensure no
         // inherited writers survive it before draining the remaining output.
-        self.signal(Signal::SIGKILL)?;
+        // Darwin may return EPERM for a group containing only the zombie
+        // leader. Reap it and check for surviving group members separately.
+        if self.signal(Signal::SIGKILL).is_err() && !self.exited()? {
+            return Err(Error::Process);
+        }
         let status = self.child.wait().map_err(|_| Error::Process)?;
         self.reaped = true;
         for _ in 0..50 {
