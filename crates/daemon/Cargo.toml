@@ -1,0 +1,24 @@
+[package]
+name = "branchraft-daemon"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "branchraftd"
+path = "src/main.rs"
+
+[dependencies]
+branchraft-wire.workspace = true
+branchraft-domain.workspace = true
+base64.workspace = true
+nix.workspace = true
+branchraft-runtime.workspace = true
+branchraft-providers.workspace = true
+branchraft-store.workspace = true
+sha2.workspace = true
+rustix.workspace = true
+
+[lints]
+workspace = true

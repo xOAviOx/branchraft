@@ -7,10 +7,19 @@ use rusqlite::{Connection, Params, Row, params};
 #[derive(Debug, PartialEq, Eq)]
 pub struct Snapshot {
     pub cursor: Sequence,
+    pub agents: Vec<Agent>,
     pub tasks: Vec<Task>,
     pub jobs: Vec<Job>,
     pub decisions: Vec<Decision>,
     pub needs_recovery: bool,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Agent {
+    pub id: AgentId,
+    pub name: String,
+    pub pinned: bool,
+    pub revision: Revision,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -30,6 +39,7 @@ pub struct Job {
     pub state: RunState,
     pub revision: Revision,
     pub released: bool,
+    pub interactive: bool,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -75,7 +85,7 @@ fn query<T>(
 
 const TASKS: &str = "SELECT id,json_quote(state),revision,outcome FROM tasks WHERE project=?1";
 const JOBS: &str = "SELECT r.id,r.task,r.agent,r.generation,json_quote(r.state),r.revision,
-    NOT EXISTS(SELECT 1 FROM claims c WHERE c.project=r.project AND c.run=r.id AND c.release_evidence IS NULL)
+    NOT EXISTS(SELECT 1 FROM claims c WHERE c.project=r.project AND c.run=r.id AND c.release_evidence IS NULL), r.mode='interactive'
     FROM runs r WHERE r.project=?1";
 
 fn decode_task(r: &Row<'_>) -> Result<Task> {
@@ -108,6 +118,7 @@ fn decode_job(r: &Row<'_>) -> Result<Job> {
         state: serde_json::from_str(&r.get::<_, String>(4)?)?,
         revision: revision(r.get(5)?)?,
         released: r.get(6)?,
+        interactive: r.get(7)?,
     })
 }
 
@@ -152,6 +163,11 @@ impl Store {
             let tx = db.conn.transaction()?;
             let p = project.as_str();
             let (cursor, _) = cursors(&tx, p)?;
+            let agents=query(&tx,"SELECT id,display_name,pin_rank IS NOT NULL,revision
+                FROM agents WHERE project=? ORDER BY pin_rank IS NULL,pin_rank,id",[p],|r|Ok(Agent{
+                    id:r.get::<_,String>(0)?.try_into().map_err(|_|Error::Integrity)?,
+                    name:r.get(1)?,pinned:r.get(2)?,revision:revision(r.get(3)?)?
+                }))?;
             let tasks = query(&tx, &format!("{TASKS} ORDER BY id"), [p], decode_task)?;
             let jobs = query(&tx, &format!("{JOBS} ORDER BY r.id"), [p], decode_job)?;
             let decisions = query(
@@ -176,6 +192,7 @@ impl Store {
             let needs_recovery = tx.prepare("SELECT 1 FROM operations WHERE project=? AND state='uncertain'")?.exists([p])?;
             Ok(Snapshot {
                 cursor,
+                agents,
                 tasks,
                 jobs,
                 decisions,

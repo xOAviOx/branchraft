@@ -67,6 +67,122 @@ pub enum Request {
         key: MutationKey,
         params: Launch,
     },
+    #[serde(rename = "project.open")]
+    Open {
+        v: V1,
+        id: RequestId,
+        project: ProjectId,
+        params: Empty,
+    },
+    #[serde(rename = "project.watch")]
+    Watch {
+        v: V1,
+        id: RequestId,
+        project: ProjectId,
+        params: Watch,
+    },
+    #[serde(rename = "doctor")]
+    Doctor {
+        v: V1,
+        id: RequestId,
+        project: ProjectId,
+        params: Empty,
+    },
+    #[serde(rename = "daemon.shutdown")]
+    Shutdown {
+        v: V1,
+        id: RequestId,
+        project: ProjectId,
+        params: Empty,
+    },
+    #[serde(rename = "agent.list")]
+    List {
+        v: V1,
+        id: RequestId,
+        project: ProjectId,
+        params: Empty,
+    },
+    #[serde(rename = "agent.create")]
+    Create {
+        v: V1,
+        id: RequestId,
+        project: ProjectId,
+        key: MutationKey,
+        params: NewAgent,
+    },
+    #[serde(rename = "agent.rename")]
+    Rename {
+        v: V1,
+        id: RequestId,
+        project: ProjectId,
+        key: MutationKey,
+        params: RenameAgent,
+    },
+    #[serde(rename = "agent.pin")]
+    Pin {
+        v: V1,
+        id: RequestId,
+        project: ProjectId,
+        key: MutationKey,
+        params: PinAgent,
+    },
+    #[serde(rename = "run.stop")]
+    Stop {
+        v: V1,
+        id: RequestId,
+        project: ProjectId,
+        key: MutationKey,
+        params: Target,
+    },
+    #[serde(rename = "term.attach")]
+    Attach {
+        v: V1,
+        id: RequestId,
+        project: ProjectId,
+        params: Target,
+    },
+    #[serde(rename = "term.focus")]
+    Focus {
+        v: V1,
+        id: RequestId,
+        project: ProjectId,
+        params: View,
+    },
+    #[serde(rename = "term.blur")]
+    Blur {
+        v: V1,
+        id: RequestId,
+        project: ProjectId,
+        params: View,
+    },
+    #[serde(rename = "term.detach")]
+    Detach {
+        v: V1,
+        id: RequestId,
+        project: ProjectId,
+        params: View,
+    },
+    #[serde(rename = "term.poll")]
+    Poll {
+        v: V1,
+        id: RequestId,
+        project: ProjectId,
+        params: View,
+    },
+    #[serde(rename = "term.resize")]
+    Resize {
+        v: V1,
+        id: RequestId,
+        project: ProjectId,
+        params: Resize,
+    },
+    #[serde(rename = "term.input")]
+    Input {
+        v: V1,
+        id: RequestId,
+        project: ProjectId,
+        params: Input,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
@@ -124,6 +240,13 @@ pub struct Success {
 #[serde(untagged)]
 pub enum ResultBody {
     Negotiated(Negotiated),
+    Project(ProjectState),
+    Agent(AgentView),
+    Agents(AgentList),
+    Watching(Watching),
+    Doctor(Diagnostics),
+    Terminal(Terminal),
+    Shutdown(Shutdown),
     Snapshot(Snapshot),
     Task(TaskView),
     Run(RunView),
@@ -192,6 +315,13 @@ pub struct ErrorInfo {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
 #[serde(tag = "event", deny_unknown_fields)]
 pub enum Event {
+    #[serde(rename = "agent.changed")]
+    Agent {
+        v: V1,
+        project: ProjectId,
+        seq: Sequence,
+        data: AgentView,
+    },
     #[serde(rename = "task.changed")]
     Task {
         v: V1,
@@ -232,4 +362,158 @@ pub struct Usage {
 pub struct Assignment {
     pub task: TaskView,
     pub run: RunView,
+}
+
+impl Request {
+    pub fn id(&self) -> &RequestId {
+        match self {
+            Self::Hello { id, .. }
+            | Self::Snapshot { id, .. }
+            | Self::Submit { id, .. }
+            | Self::Launch { id, .. }
+            | Self::Open { id, .. }
+            | Self::Watch { id, .. }
+            | Self::Doctor { id, .. }
+            | Self::Shutdown { id, .. }
+            | Self::List { id, .. }
+            | Self::Create { id, .. }
+            | Self::Rename { id, .. }
+            | Self::Pin { id, .. }
+            | Self::Stop { id, .. }
+            | Self::Attach { id, .. }
+            | Self::Focus { id, .. }
+            | Self::Blur { id, .. }
+            | Self::Detach { id, .. }
+            | Self::Poll { id, .. }
+            | Self::Resize { id, .. }
+            | Self::Input { id, .. } => id,
+        }
+    }
+    pub fn project(&self) -> Option<&ProjectId> {
+        match self {
+            Self::Hello { .. } => None,
+            Self::Snapshot { project, .. }
+            | Self::Submit { project, .. }
+            | Self::Launch { project, .. }
+            | Self::Open { project, .. }
+            | Self::Watch { project, .. }
+            | Self::Doctor { project, .. }
+            | Self::Shutdown { project, .. }
+            | Self::List { project, .. }
+            | Self::Create { project, .. }
+            | Self::Rename { project, .. }
+            | Self::Pin { project, .. }
+            | Self::Stop { project, .. }
+            | Self::Attach { project, .. }
+            | Self::Focus { project, .. }
+            | Self::Blur { project, .. }
+            | Self::Detach { project, .. }
+            | Self::Poll { project, .. }
+            | Self::Resize { project, .. }
+            | Self::Input { project, .. } => Some(project),
+        }
+    }
+}
+
+macro_rules! record {
+    ($name:ident { $($field:ident:$ty:ty),+ $(,)? })=>{
+        #[derive(Debug,Clone,Serialize,Deserialize,JsonSchema,PartialEq,Eq)]
+        #[serde(deny_unknown_fields,rename_all="camelCase")]
+        pub struct $name { $(pub $field:$ty),+ }
+    }
+}
+
+record!(Watch { after: Sequence });
+record!(Watching { watching: Sequence });
+record!(Shutdown { shutdown: bool });
+record!(Target {
+    run: RunId,
+    generation: Generation
+});
+record!(NewAgent {
+    agent: AgentId,
+    name: String
+});
+record!(RenameAgent {
+    agent: AgentId,
+    name: String,
+    revision: Revision
+});
+record!(PinAgent {
+    agent: AgentId,
+    pinned: bool,
+    revision: Revision
+});
+record!(AgentView {
+    agent: AgentId,
+    name: String,
+    pinned: bool,
+    revision: Revision
+});
+record!(AgentList {agents:Vec<AgentView>});
+record!(LiveRun {
+    run: RunId,
+    agent: AgentId,
+    task: TaskId,
+    generation: Generation,
+    state: RunState,
+    mode: Mode,
+    released: bool,
+    revision: Revision
+});
+record!(ProjectState {project:ProjectId,cursor:Sequence,agents:Vec<AgentView>,tasks:Vec<TaskView>,runs:Vec<LiveRun>,needs_recovery:bool});
+record!(Diagnostics {
+    instance: RequestId,
+    version: String,
+    arch: String,
+    schema: u16,
+    free_bytes: Sequence,
+    fixture_available: bool,
+    project_trusted: bool,
+    needs_recovery: bool,
+    active: u16,
+    live_providers: bool
+});
+record!(View { viewer: RequestId });
+record!(Input {
+    viewer: RequestId,
+    lease: RequestId,
+    seq: Sequence,
+    bytes: String
+});
+record!(Resize {
+    viewer: RequestId,
+    lease: RequestId,
+    cols: u16,
+    rows: u16
+});
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[serde(deny_unknown_fields, tag = "kind", rename_all = "snake_case")]
+pub enum Terminal {
+    Redraw {
+        viewer: RequestId,
+        seq: Sequence,
+        text: String,
+        partial: bool,
+        cols: u16,
+        rows: u16,
+        alternate: bool,
+        row: u16,
+        col: u16,
+    },
+    Output {
+        seq: Sequence,
+        bytes: String,
+    },
+    Focus {
+        lease: RequestId,
+    },
+    Written {
+        accepted: u16,
+    },
+    Idle {
+        closed: bool,
+    },
+    Ack,
 }

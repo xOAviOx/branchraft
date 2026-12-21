@@ -8,7 +8,7 @@ mod journal;
 mod read;
 
 pub use journal::{Actor, Change, Commit, Event, Project, Receipt};
-pub use read::{Decision, Job, Page, Snapshot, Task};
+pub use read::{Agent, Decision, Job, Page, Snapshot, Task};
 
 use branchraft_domain::Revision;
 use database::Database;
@@ -21,6 +21,8 @@ use std::{
     },
     thread::{self, JoinHandle},
 };
+
+pub const SCHEMA_VERSION: u16 = database::MIGRATIONS.len() as u16;
 
 pub type Result<T> = std::result::Result<T, Error>;
 

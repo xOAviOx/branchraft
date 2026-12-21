@@ -694,3 +694,33 @@ fn restored_metadata_does_not_spend_the_new_cache_budget() {
         })
         .unwrap();
 }
+
+#[test]
+fn upgrade_keeps_live_run_links_receipts_and_claims() {
+    let dir = tempdir().unwrap();
+    let home = dir.path().join("old");
+    let s = Store::start(Database::open_at(&home, None, &MIGRATIONS[..3]).unwrap()).unwrap();
+    s.register(project("p1")).unwrap();
+    queue(&s, "t");
+    apply(&s, Scheduler, "start", start("t")).unwrap();
+    drop(s);
+    let s = open(&home);
+    let snapshot = s.snapshot(&p()).unwrap();
+    assert!(snapshot.needs_recovery && !snapshot.jobs[0].released);
+    assert_eq!(snapshot.jobs[0].state, RunState::Interrupted);
+    assert!(matches!(
+        apply(&s, Scheduler, "start", start("t")),
+        Ok(Commit::Replayed(_))
+    ));
+    s.call(|db| {
+        assert!(
+            db.conn
+                .pragma_query_value(None, "foreign_keys", |r| r.get::<_, bool>(0))?
+        );
+        assert!(!db.conn.prepare("PRAGMA foreign_key_check")?.exists([])?);
+        Ok(())
+    })
+    .unwrap();
+    apply(&s, Runtime, "release", stop(1)).unwrap();
+    assert!(home.join("backup-v3-1.sqlite3").exists());
+}

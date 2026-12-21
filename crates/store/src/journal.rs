@@ -31,6 +31,40 @@ pub struct Actor {
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Change {
+    CreateAgent {
+        agent: AgentId,
+        name: String,
+    },
+    RenameAgent {
+        agent: AgentId,
+        expected: Revision,
+        name: String,
+    },
+    PinAgent {
+        agent: AgentId,
+        expected: Revision,
+        pinned: bool,
+    },
+    QueueFixture {
+        task: TaskId,
+    },
+    LaunchFixture {
+        task: TaskId,
+        expected: Revision,
+        run: RunId,
+        agent: AgentId,
+        interactive: bool,
+    },
+    StopFixture {
+        run: RunId,
+        generation: Generation,
+    },
+    FinishFixture {
+        run: RunId,
+        generation: Generation,
+        success: bool,
+        proof: [u8; 32],
+    },
     CreateTask {
         task: TaskId,
         outcome: String,
@@ -73,6 +107,11 @@ pub enum Change {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Event {
+    Agent {
+        agent: AgentId,
+        name: String,
+        pinned: bool,
+    },
     EvidenceMissing {
         candidate: branchraft_domain::CandidateId,
     },
@@ -211,7 +250,7 @@ impl Store {
                 return Err(Error::Recovery);
             }
             let pending = match &change {
-                Change::PrepareStart { run, .. } => Some(run.as_str()),
+                Change::PrepareStart { run, .. } | Change::LaunchFixture{run,..} => Some(run.as_str()),
                 _ => None,
             };
             let (revision, event) = mutate(&tx, p, &actor, &change)?;
@@ -242,6 +281,7 @@ pub(super) fn append(
     event: Event,
 ) -> Result<Receipt> {
     let subject = match &event {
+        Event::Agent { agent, .. } => agent.as_str(),
         Event::EvidenceMissing { candidate } => candidate.as_str(),
         Event::Decision { fact } => fact.as_str(),
         Event::Task { task, .. } => task.as_str(),
@@ -269,6 +309,18 @@ pub(super) fn append(
     })
 }
 
+fn display_name(name: &str) -> Result<()> {
+    text(name)?;
+    if name.len() > 96
+        || name.chars().any(|c| {
+            c.is_control() || matches!(c,'<'|'>'|'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}')
+        })
+    {
+        return Err(Error::Invalid);
+    }
+    Ok(())
+}
+
 fn mutate(
     tx: &Transaction<'_>,
     p: &str,
@@ -278,6 +330,163 @@ fn mutate(
     use Change::*;
     let role = actor.authority;
     match change {
+        CreateAgent { agent, name } => {
+            require(role, Authority::Human)?;
+            display_name(name)?;
+            let count: u32 =
+                tx.query_row("SELECT count(*) FROM agents WHERE project=?", [p], |r| {
+                    r.get(0)
+                })?;
+            if count >= 256 {
+                return Err(Error::Limit);
+            }
+            if tx.execute("INSERT INTO agents(project,id,display_name,role) VALUES(?,?,?,'fixture') ON CONFLICT DO NOTHING",
+                params![p,agent.as_str(),name])?!=1{return Err(Error::KeyConflict)}
+            Ok((
+                Revision::FIRST,
+                Event::Agent {
+                    agent: agent.clone(),
+                    name: name.clone(),
+                    pinned: false,
+                },
+            ))
+        }
+        RenameAgent {
+            agent, expected, ..
+        }
+        | PinAgent {
+            agent, expected, ..
+        } => {
+            require(role, Authority::Human)?;
+            let (mut name,mut pinned,raw)=tx.query_row("SELECT display_name,pin_rank IS NOT NULL,revision FROM agents WHERE project=? AND id=?",
+                params![p,agent.as_str()],|r|Ok((r.get::<_,String>(0)?,r.get::<_,bool>(1)?,r.get(2)?))).optional()?.ok_or(Error::Missing)?;
+            let current = read::revision(raw)?;
+            if *expected != current {
+                return Err(Error::Stale(current));
+            }
+            if let RenameAgent { name: next, .. } = change {
+                display_name(next)?;
+                name.clone_from(next);
+            }
+            if let PinAgent { pinned: next, .. } = change {
+                pinned = *next;
+            }
+            let revision = current.next().ok_or(Error::Limit)?;
+            tx.execute("UPDATE agents SET display_name=?,pin_rank=?,revision=?,updated_at=unixepoch() WHERE project=? AND id=?",
+                params![name,pinned.then_some(1),revision.get(),p,agent.as_str()])?;
+            Ok((
+                revision,
+                Event::Agent {
+                    agent: agent.clone(),
+                    name,
+                    pinned,
+                },
+            ))
+        }
+        QueueFixture { task } => {
+            require(role, Authority::Human)?;
+            let count: u32 =
+                tx.query_row("SELECT count(*) FROM tasks WHERE project=?", [p], |r| {
+                    r.get(0)
+                })?;
+            if count >= 512 {
+                return Err(Error::Limit);
+            }
+            if tx
+                .prepare("SELECT 1 FROM tasks WHERE project=? AND id=?")?
+                .exists(params![p, task.as_str()])?
+            {
+                return Err(Error::KeyConflict);
+            }
+            mutate(
+                tx,
+                p,
+                actor,
+                &CreateTask {
+                    task: task.clone(),
+                    outcome: "Approved local fixture".into(),
+                },
+            )?;
+            let mut row = read::task(tx, p, task)?;
+            transition(
+                tx,
+                p,
+                &mut row,
+                Authority::Human,
+                Revision::FIRST,
+                TaskState::Approved,
+            )?;
+            let approved = row.revision;
+            transition(
+                tx,
+                p,
+                &mut row,
+                Authority::Scheduler,
+                approved,
+                TaskState::Queued,
+            )?;
+            Ok((
+                row.revision,
+                Event::Task {
+                    task: task.clone(),
+                    state: row.state,
+                },
+            ))
+        }
+        LaunchFixture {
+            task,
+            expected,
+            run,
+            agent,
+            interactive,
+        } => {
+            require(role, Authority::Scheduler)?;
+            if !tx
+                .prepare("SELECT 1 FROM agents WHERE project=? AND id=? AND role='fixture'")?
+                .exists(params![p, agent.as_str()])?
+            {
+                return Err(Error::Missing);
+            }
+            let result = mutate(
+                tx,
+                p,
+                actor,
+                &PrepareStart {
+                    task: task.clone(),
+                    expected: *expected,
+                    run: run.clone(),
+                    agent: agent.clone(),
+                    scope: run.as_str().to_owned(),
+                },
+            )?;
+            if *interactive {
+                tx.execute(
+                    "UPDATE runs SET mode='interactive' WHERE project=? AND id=?",
+                    params![p, run.as_str()],
+                )?;
+            }
+            Ok(result)
+        }
+        StopFixture { run, generation } => {
+            require(role, Authority::Human)?;
+            let job = observed(tx, p, run, *generation)?;
+            run_state(tx, p, &job, RunState::Stopping)?;
+            changed(tx, p, run)
+        }
+        FinishFixture {
+            run,
+            generation,
+            success,
+            proof,
+        } => {
+            require(role, Authority::Runtime)?;
+            let job = observed(tx, p, run, *generation)?;
+            if job.state == RunState::Interrupted {
+                return Err(Error::Denied);
+            }
+            release(tx, p, &job, proof, *success)?;
+            changed(tx, p, run)
+        }
         CreateTask { task, outcome } => {
             require(role, Authority::Human)?;
             text(outcome)?;
@@ -440,7 +649,7 @@ fn mutate(
         } => {
             require(role, Authority::Runtime)?;
             let job = observed(tx, p, run, *generation)?;
-            release(tx, p, &job, proof)?;
+            release(tx, p, &job, proof, false)?;
             changed(tx, p, run)
         }
     }
@@ -454,14 +663,27 @@ fn observed(tx: &Transaction<'_>, p: &str, run: &RunId, generation: Generation) 
     Ok(job)
 }
 
-fn release(tx: &Transaction<'_>, p: &str, job: &Job, proof: &[u8; 32]) -> Result<()> {
+fn release(
+    tx: &Transaction<'_>,
+    p: &str,
+    job: &Job,
+    proof: &[u8; 32],
+    success: bool,
+) -> Result<()> {
     let run = &job.run;
     let generation = job.generation;
     if *proof == [0; 32] || job.released {
         return Err(Error::Denied);
     }
     if job.state != RunState::Interrupted {
-        run_state(tx, p, job, RunState::Failed)?;
+        let state = if job.state == RunState::Stopping {
+            RunState::Cancelled
+        } else if success {
+            RunState::Exited
+        } else {
+            RunState::Failed
+        };
+        run_state(tx, p, job, state)?;
     } else {
         tx.execute(
             "UPDATE runs SET revision=revision+1,updated_at=unixepoch() WHERE project=? AND id=?",
@@ -487,9 +709,9 @@ fn release(tx: &Transaction<'_>, p: &str, job: &Job, proof: &[u8; 32]) -> Result
         return Err(Error::Integrity);
     }
     if tx.execute(
-        "UPDATE operations SET state='aborted',resolution=?1,updated_at=unixepoch()
+        "UPDATE operations SET state=CASE WHEN ?4 THEN 'complete' ELSE 'aborted' END,resolution=?1,updated_at=unixepoch()
                         WHERE project=?2 AND run=?3 AND resolution IS NULL",
-        params![proof, p, run.as_str()],
+        params![proof, p, run.as_str(),success && job.state==RunState::Running],
     )? != 1
     {
         return Err(Error::Integrity);
@@ -574,7 +796,7 @@ pub(super) fn recover(conn: &mut Connection) -> Result<()> {
     let tx = conn.transaction()?;
     let rows = tx
         .prepare(
-            "SELECT project,id FROM runs WHERE state IN ('starting','running') ORDER BY project,id",
+            "SELECT project,id FROM runs WHERE state IN ('starting','running','stopping') ORDER BY project,id",
         )?
         .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
         .collect::<rusqlite::Result<Vec<_>>>()?;

@@ -17,6 +17,7 @@ pub(super) const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/001_core.sql"),
     include_str!("../migrations/002_evidence.sql"),
     include_str!("../migrations/003_cache_presence.sql"),
+    include_str!("../migrations/004_fixture_exit.sql"),
 ];
 
 pub(super) struct Database {
@@ -223,16 +224,24 @@ fn validate(conn: &Connection, scripts: &[&str]) -> Result<usize> {
 }
 
 pub(super) fn migrate(conn: &mut Connection, from: usize, scripts: &[&str]) -> Result<()> {
-    let tx = conn.transaction()?;
-    for (i, sql) in scripts.iter().enumerate().skip(from) {
-        tx.execute_batch(sql)?;
-        tx.execute(
-            "INSERT INTO migrations(version,checksum) VALUES(?1,?2)",
-            params![i as i64 + 1, Sha256::digest(sql).as_slice()],
-        )?;
-        tx.pragma_update(None, "user_version", i as i64 + 1)?;
-    }
-    validate(&tx, scripts)?;
-    tx.commit()?;
-    Ok(())
+    // Rebuilding the runs table requires a temporary suspension outside the
+    // transaction. Validate all references before commit and re-enable even
+    // on a failed migration. No other writer can access the connection here.
+    conn.pragma_update(None, "foreign_keys", false)?;
+    let result = (|| {
+        let tx = conn.transaction()?;
+        for (i, sql) in scripts.iter().enumerate().skip(from) {
+            tx.execute_batch(sql)?;
+            tx.execute(
+                "INSERT INTO migrations(version,checksum) VALUES(?1,?2)",
+                params![i as i64 + 1, Sha256::digest(sql).as_slice()],
+            )?;
+            tx.pragma_update(None, "user_version", i as i64 + 1)?;
+        }
+        validate(&tx, scripts)?;
+        tx.commit()?;
+        Ok(())
+    })();
+    conn.pragma_update(None, "foreign_keys", true)?;
+    result
 }
