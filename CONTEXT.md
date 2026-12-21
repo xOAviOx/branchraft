@@ -30,7 +30,7 @@ For example, the cart and checkout disagree for a $100 order with a one-cent cou
 
 ## Build entry points
 
-The [BR-01 foundation](docs/FOUNDATION.md) is the runnable starting point. The initial workspace pins Rust 1.100.1 and Node 24.24.0. The domain and wire crates own typed state changes and the initial protocol. Use `npm run check:foundation` after warming the locked caches. Run `npm run generate` to derive the JSON Schema and TypeScript types from Rust. The fixture command `npm run --silent fixture` emits a deterministic usage event. The request replay exercises an in-memory peer on synthetic input. A real daemon, provider subprocesses and Git changes are separate milestones.
+The [BR-01 foundation](docs/FOUNDATION.md) is the runnable starting point. The initial workspace pins Rust 1.100.1 and Node 24.24.0. The domain and wire crates own typed state changes and the initial protocol. Use `npm run check:foundation` after warming the locked caches. Run `npm run generate` to derive the JSON Schema and TypeScript types from Rust. The fixture command `npm run --silent fixture` emits a deterministic usage event. The request replay exercises an in-memory peer on synthetic input. BR-03 is implementing a local fixture child, interactive terminals and structured jobs. The [BR-02 store checkpoint](https://github.com/xOAviOx/branchraft/blob/work/br-02-store/HANDOFF.md) is on its own review branch. BR-04 needs both branches integrated. No live providers or Git automation here.
 
 ## Continue safely
 
