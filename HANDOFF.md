@@ -2,7 +2,7 @@
 
 ## Next session focus
 
-Implement [BR-02](plan/FOUNDATION.md#br-02) on `work/br-02-store` starting with the versioned SQLite store and offline fixtures. Check `git status --short --branch` for pending edits.
+Implement [BR-02](plan/FOUNDATION.md#br-02) on `work/br-02-store` by connecting the two migrations to the serialized writer and testing crash recovery. Check `git status --short --branch` for pending edits.
 
 ## Context
 
@@ -10,7 +10,7 @@ Implement [BR-02](plan/FOUNDATION.md#br-02) on `work/br-02-store` starting with 
 
 ## Progress
 
-Verified the base, task packet and local toolchains. No BR-02 test results yet. Only the claim and context docs are pending. Read the [schema and recovery contract](docs/DATA.md), [acceptance matrix](docs/TESTING.md) and [coordination rules](plan/COORDINATION.md). No live agents or paid services.
+Claimed at `0d469f1`. Added the workspace manifest, lockfile and two migration scripts under `crates/store` (pending). The empty crate compiled offline. Storage scenarios have yet to run. Read the [schema and recovery contract](docs/DATA.md), [acceptance matrix](docs/TESTING.md) and [coordination rules](plan/COORDINATION.md). No live agents or paid services.
 
 ## Setup
 
