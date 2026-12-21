@@ -73,6 +73,9 @@ pub enum Change {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Event {
+    EvidenceMissing {
+        candidate: branchraft_domain::CandidateId,
+    },
     Task {
         task: TaskId,
         state: TaskState,
@@ -186,35 +189,60 @@ impl Store {
         };
         let digest = Sha256::digest(serde_json::to_vec(&(1, role, &change))?);
         let (project, actor, key) = (project.clone(), actor.clone(), key.clone());
-        self.call(move|db|{
-            let tx=db.conn.transaction()?;
-            let p=project.as_str();
-            let identity=params![p,actor.principal,key.as_str()];
-            let previous=tx.query_row("SELECT digest,result FROM operations WHERE project=?1 AND principal=?2 AND op_key=?3",
-                identity, |r|Ok((r.get::<_,Vec<u8>>(0)?,r.get::<_,String>(1)?))).optional()?;
-            if let Some((old,result))=previous {
-                if old!=digest.as_slice(){return Err(Error::KeyConflict)}
-                return Ok(Commit::Replayed(serde_json::from_str(&result)?))
+        self.call(move |db| {
+            let tx = db.conn.transaction()?;
+            let p = project.as_str();
+            let identity = params![p, actor.principal, key.as_str()];
+            let previous = tx
+                .query_row("SELECT digest,result FROM operations WHERE project=?1 AND principal=?2 AND op_key=?3", identity, |r| {
+                    Ok((r.get::<_, Vec<u8>>(0)?, r.get::<_, String>(1)?))
+                })
+                .optional()?;
+            if let Some((old, result)) = previous {
+                if old != digest.as_slice() {
+                    return Err(Error::KeyConflict);
+                }
+                return Ok(Commit::Replayed(serde_json::from_str(&result)?));
             }
-            if !tx.prepare("SELECT 1 FROM projects WHERE id=?")?.exists([p])? {return Err(Error::Missing)}
-            if !matches!(change,Change::ConfirmStopped{..}) && tx.prepare(
-                "SELECT 1 FROM operations WHERE project=? AND state='uncertain'")?.exists([p])? {
-                return Err(Error::Recovery)
+            if !tx.prepare("SELECT 1 FROM projects WHERE id=?")?.exists([p])? {
+                return Err(Error::Missing);
             }
-            let pending=match &change { Change::PrepareStart{run,..}=>Some(run.as_str()),_=>None };
-            let (revision,event)=mutate(&tx,p,&actor,&change)?;
-            let receipt=append(&tx,p,revision,event)?;
-            tx.execute("INSERT INTO operations(project,principal,op_key,digest,result,state,run)
-                VALUES(?1,?2,?3,?4,?5,?6,?7)",params![p,actor.principal,key.as_str(),digest.as_slice(),
-                serde_json::to_string(&receipt)?,if pending.is_some(){"pending"}else{"complete"},pending])?;
+            if !matches!(change, Change::ConfirmStopped { .. }) && tx.prepare("SELECT 1 FROM operations WHERE project=? AND state='uncertain'")?.exists([p])? {
+                return Err(Error::Recovery);
+            }
+            let pending = match &change {
+                Change::PrepareStart { run, .. } => Some(run.as_str()),
+                _ => None,
+            };
+            let (revision, event) = mutate(&tx, p, &actor, &change)?;
+            let receipt = append(&tx, p, revision, event)?;
+            tx.execute(
+                "INSERT INTO operations(project,principal,op_key,digest,result,state,run)
+                VALUES(?1,?2,?3,?4,?5,?6,?7)",
+                params![
+                    p,
+                    actor.principal,
+                    key.as_str(),
+                    digest.as_slice(),
+                    serde_json::to_string(&receipt)?,
+                    if pending.is_some() { "pending" } else { "complete" },
+                    pending
+                ],
+            )?;
             tx.commit()?;
             Ok(Commit::Applied(receipt))
         })
     }
 }
 
-fn append(tx: &Transaction<'_>, p: &str, revision: Revision, event: Event) -> Result<Receipt> {
+pub(super) fn append(
+    tx: &Transaction<'_>,
+    p: &str,
+    revision: Revision,
+    event: Event,
+) -> Result<Receipt> {
     let subject = match &event {
+        Event::EvidenceMissing { candidate } => candidate.as_str(),
         Event::Decision { fact } => fact.as_str(),
         Event::Task { task, .. } => task.as_str(),
         Event::Run { run, .. } => run.as_str(),
@@ -307,14 +335,23 @@ fn mutate(
                 text(value)?
             }
             let revision = if let Some(expected) = expected {
-                let raw=tx.query_row("SELECT r.revision FROM fact_revisions r JOIN facts f ON r.project=f.project AND r.fact=f.id
+                let raw = tx
+                    .query_row(
+                        "SELECT r.revision FROM fact_revisions r JOIN facts f ON r.project=f.project AND r.fact=f.id
                     WHERE r.project=?1 AND r.fact=?2 AND f.scope=?3 AND f.logical_key=?4 AND r.status='approved'",
-                    params![p,fact,scope,key],|r|r.get(0)).optional()?.ok_or(Error::Missing)?;
+                        params![p, fact, scope, key],
+                        |r| r.get(0),
+                    )
+                    .optional()?
+                    .ok_or(Error::Missing)?;
                 let current = read::revision(raw)?;
                 if current != *expected {
                     return Err(Error::Stale(current));
                 }
-                tx.execute("UPDATE fact_revisions SET status='superseded' WHERE project=? AND fact=? AND status='approved'",params![p,fact])?;
+                tx.execute(
+                    "UPDATE fact_revisions SET status='superseded' WHERE project=? AND fact=? AND status='approved'",
+                    params![p, fact],
+                )?;
                 current.next().ok_or(Error::Limit)?
             } else {
                 tx.execute(
@@ -323,8 +360,11 @@ fn mutate(
                 )?;
                 Revision::FIRST
             };
-            tx.execute("INSERT INTO fact_revisions(project,fact,revision,predecessor,status,content,source,policy_digest,actor)
-                VALUES(?,?,?,?,'approved',?,?,?,?)",params![p,fact,revision.get(),expected.map(Revision::get),content,source,policy_digest,actor.principal])?;
+            tx.execute(
+                "INSERT INTO fact_revisions(project,fact,revision,predecessor,status,content,source,policy_digest,actor)
+                VALUES(?,?,?,?,'approved',?,?,?,?)",
+                params![p, fact, revision.get(), expected.map(Revision::get), content, source, policy_digest, actor.principal],
+            )?;
             Ok((revision, Event::Decision { fact: fact.clone() }))
         }
         PrepareStart {
@@ -349,6 +389,15 @@ fn mutate(
             {
                 return Err(Error::ScopeBusy);
             }
+            if tx
+                .prepare(
+                    "SELECT 1 FROM runs WHERE project=? AND agent=?
+                AND state IN ('preparing','starting','running','waiting','stopping')",
+                )?
+                .exists(params![p, agent.as_str()])?
+            {
+                return Err(Error::Busy);
+            }
             tx.execute(
                 "INSERT INTO agents(project,id,display_name,role) VALUES(?1,?2,?2,'fixture')
                 ON CONFLICT(project,id) DO NOTHING",
@@ -359,77 +408,94 @@ fn mutate(
                 params![p, task.as_str()],
                 |r| r.get(0),
             )?;
-            tx.execute("INSERT INTO runs(project,id,task,attempt,agent,generation,mode,provider,state,base_oid)
+            tx.execute(
+                "INSERT INTO runs(project,id,task,attempt,agent,generation,mode,provider,state,base_oid)
                 SELECT ?1,?2,?3,?4,?5,?4,'managed','fixture','starting',baseline_oid FROM projects WHERE id=?1",
-                params![p,run.as_str(),task.as_str(),attempt,agent.as_str()])?;
+                params![p, run.as_str(), task.as_str(), attempt, agent.as_str()],
+            )?;
             tx.execute(
                 "INSERT INTO claims(project,run,scope,mode,generation) VALUES(?,?,?,'write',?)",
                 params![p, run.as_str(), scope, attempt],
             )?;
             changed(tx, p, run)
         }
-        Started { run, generation }
-        | ConfirmStopped {
-            run, generation, ..
-        } => {
+        Started { run, generation } => {
             require(role, Authority::Runtime)?;
-            let job = read::job(tx, p, run)?;
-            if *generation != job.generation {
-                return Err(Error::Denied);
-            }
-            match change {
-                Started { .. } => {
-                    run_state(tx, p, &job, RunState::Running)?;
-                    if tx.execute(
-                        "UPDATE operations SET state='complete',updated_at=unixepoch()
-                        WHERE project=? AND run=? AND state='pending'",
-                        params![p, run.as_str()],
-                    )? != 1
-                    {
-                        return Err(Error::Integrity);
-                    }
-                }
-                ConfirmStopped { proof, .. } => {
-                    if *proof == [0; 32] || job.released {
-                        return Err(Error::Denied);
-                    }
-                    if job.state != RunState::Interrupted {
-                        run_state(tx, p, &job, RunState::Failed)?;
-                    } else {
-                        tx.execute("UPDATE runs SET revision=revision+1,updated_at=unixepoch() WHERE project=? AND id=?",params![p,run.as_str()])?;
-                    }
-                    let mut task = read::task(tx, p, &job.task)?;
-                    let expected = task.revision;
-                    transition(
-                        tx,
-                        p,
-                        &mut task,
-                        Authority::Scheduler,
-                        expected,
-                        TaskState::Blocked,
-                    )?;
-                    if tx.execute(
-                        "UPDATE claims SET release_evidence=hex(?1)
-                        WHERE project=?2 AND run=?3 AND generation=?4 AND release_evidence IS NULL",
-                        params![proof, p, run.as_str(), generation.get()],
-                    )? != 1
-                    {
-                        return Err(Error::Integrity);
-                    }
-                    if tx.execute(
-                        "UPDATE operations SET state='aborted',resolution=?1,updated_at=unixepoch()
-                        WHERE project=?2 AND run=?3 AND resolution IS NULL",
-                        params![proof, p, run.as_str()],
-                    )? != 1
-                    {
-                        return Err(Error::Integrity);
-                    }
-                }
-                _ => unreachable!(),
+            let job = observed(tx, p, run, *generation)?;
+            run_state(tx, p, &job, RunState::Running)?;
+            if tx.execute(
+                "UPDATE operations SET state='complete',updated_at=unixepoch()
+                WHERE project=? AND run=? AND state='pending'",
+                params![p, run.as_str()],
+            )? != 1
+            {
+                return Err(Error::Integrity);
             }
             changed(tx, p, run)
         }
+        ConfirmStopped {
+            run,
+            generation,
+            proof,
+        } => {
+            require(role, Authority::Runtime)?;
+            let job = observed(tx, p, run, *generation)?;
+            release(tx, p, &job, proof)?;
+            changed(tx, p, run)
+        }
     }
+}
+
+fn observed(tx: &Transaction<'_>, p: &str, run: &RunId, generation: Generation) -> Result<Job> {
+    let job = read::job(tx, p, run)?;
+    if generation != job.generation {
+        return Err(Error::Denied);
+    }
+    Ok(job)
+}
+
+fn release(tx: &Transaction<'_>, p: &str, job: &Job, proof: &[u8; 32]) -> Result<()> {
+    let run = &job.run;
+    let generation = job.generation;
+    if *proof == [0; 32] || job.released {
+        return Err(Error::Denied);
+    }
+    if job.state != RunState::Interrupted {
+        run_state(tx, p, job, RunState::Failed)?;
+    } else {
+        tx.execute(
+            "UPDATE runs SET revision=revision+1,updated_at=unixepoch() WHERE project=? AND id=?",
+            params![p, run.as_str()],
+        )?;
+    }
+    let mut task = read::task(tx, p, &job.task)?;
+    let expected = task.revision;
+    transition(
+        tx,
+        p,
+        &mut task,
+        Authority::Scheduler,
+        expected,
+        TaskState::Blocked,
+    )?;
+    if tx.execute(
+        "UPDATE claims SET release_evidence=hex(?1)
+                        WHERE project=?2 AND run=?3 AND generation=?4 AND release_evidence IS NULL",
+        params![proof, p, run.as_str(), generation.get()],
+    )? != 1
+    {
+        return Err(Error::Integrity);
+    }
+    if tx.execute(
+        "UPDATE operations SET state='aborted',resolution=?1,updated_at=unixepoch()
+                        WHERE project=?2 AND run=?3 AND resolution IS NULL",
+        params![proof, p, run.as_str()],
+    )? != 1
+    {
+        return Err(Error::Integrity);
+    }
+
+    Ok(())
 }
 
 fn transition(

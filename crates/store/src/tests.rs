@@ -440,3 +440,223 @@ fn private_single_owner_and_symlink_checks() {
     fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
     assert!(matches!(Store::open(&path), Err(Error::Permissions)));
 }
+fn put(s: &Store, name: &str, protected: bool) -> Result<()> {
+    s.put_artifact(
+        &p(),
+        Artifact {
+            id: name.into(),
+            owner: "owner".into(),
+            protected,
+        },
+        b"sanitized".to_vec(),
+    )
+}
+
+#[test]
+fn expiry_trims_only_a_prefix_and_leaves_receipts() {
+    let dir = tempdir().unwrap();
+    let (s, project) = fixture::open(dir.path().join("store")).unwrap();
+    assert_eq!(project, p());
+    for task in ["t1", "t2", "t3"] {
+        apply(&s, Human, task, create(task)).unwrap();
+    }
+    // Simulate a clock adjustment that put the third event before the second.
+    s.call(|db| {
+        Ok(db
+            .conn
+            .execute_batch("UPDATE events SET created_at=unixepoch()-31*86400 WHERE seq!=2")?)
+    })
+    .unwrap();
+    assert_eq!(s.expire(&p()).unwrap().events, 1);
+    assert!(matches!(
+        s.replay(&p(), Sequence::ZERO, 5),
+        Err(Error::Resync)
+    ));
+    assert_eq!(
+        s.replay(&p(), Sequence::ZERO.next().unwrap(), 5)
+            .unwrap()
+            .events
+            .len(),
+        2
+    );
+    let snap = s.snapshot(&p()).unwrap();
+    assert_eq!(snap.tasks.len(), 3);
+    s.call(|db| Ok(db.conn.execute_batch("UPDATE events SET created_at=0")?))
+        .unwrap();
+    assert_eq!(s.expire(&p()).unwrap().events, 2);
+    assert!(matches!(
+        apply(&s, Human, "t1", create("t1")),
+        Ok(Commit::Replayed(_))
+    ));
+    apply(&s, Human, "new", create("t4")).unwrap();
+    let page = s.replay(&p(), snap.cursor, 5).unwrap();
+    assert_eq!(page.events[0].seq.get(), 4);
+    assert_eq!(page.events.len(), 1);
+    s.call(|db| Ok(db.conn.execute_batch("DELETE FROM events WHERE seq=4")?))
+        .unwrap();
+    assert!(matches!(s.replay(&p(), snap.cursor, 1), Err(Error::Resync)));
+}
+
+#[test]
+fn cleanup_is_project_scoped_and_does_not_evict_protected_evidence() {
+    let dir = tempdir().unwrap();
+    let s = open(&dir.path().join("home"));
+    put(&s, "old", false).unwrap();
+    put(&s, "old", false).unwrap();
+    put(&s, "needed", true).unwrap();
+    assert!(matches!(put(&s, "../outside", false), Err(Error::Invalid)));
+    assert_eq!(
+        s.expire(&p()).unwrap(),
+        Retention {
+            events: 0,
+            artifacts: 0
+        }
+    );
+    s.register(project("p2")).unwrap();
+    s.put_artifact(
+        &id("p2"),
+        Artifact {
+            id: "old".into(),
+            owner: "owner".into(),
+            protected: false,
+        },
+        b"second".to_vec(),
+    )
+    .unwrap();
+    s.call(|db| {
+        let ttl: i64 = db.conn.query_row(
+            "SELECT expires_at-created_at FROM artifacts LIMIT 1",
+            [],
+            |r| r.get(0),
+        )?;
+        assert_eq!(ttl, 7 * 86400);
+        Ok(db.conn.execute_batch("UPDATE artifacts SET expires_at=0")?)
+    })
+    .unwrap();
+    assert_eq!(s.expire(&p()).unwrap().artifacts, 1);
+    assert!(matches!(s.artifact(&p(), "old"), Err(Error::Missing)));
+    assert_eq!(s.artifact(&p(), "needed").unwrap(), b"sanitized");
+    assert_eq!(s.artifact(&id("p2"), "old").unwrap(), b"second");
+    s.call(|db| {
+        Ok(db
+            .conn
+            .execute_batch("UPDATE artifacts SET size=104857600 WHERE id='needed'")?)
+    })
+    .unwrap();
+    assert!(matches!(put(&s, "overflow", false), Err(Error::Limit)));
+}
+
+#[test]
+fn cleanup_rejects_a_substituted_file_and_resumes_after_unlink() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("home");
+    let s = open(&path);
+    put(&s, "old", false).unwrap();
+    let target = dir.path().join("user.txt");
+    fs::write(&target, "keep").unwrap();
+    let name = s
+        .call(|db| {
+            db.conn.execute_batch("UPDATE artifacts SET expires_at=0")?;
+            Ok(db
+                .conn
+                .query_row("SELECT path FROM artifacts", [], |r| r.get::<_, String>(0))?)
+        })
+        .unwrap();
+    let body = path.join(name);
+    fs::remove_file(&body).unwrap();
+    symlink(&target, &body).unwrap();
+    assert!(matches!(s.expire(&p()), Err(Error::Permissions)));
+    assert_eq!(fs::read_to_string(&target).unwrap(), "keep");
+    fs::remove_file(&body).unwrap();
+    drop(s);
+    assert_eq!(open(&path).expire(&p()).unwrap().artifacts, 1);
+}
+
+#[test]
+fn restore_invalidates_a_candidate_whose_proof_file_is_missing() {
+    let dir = tempdir().unwrap();
+    let s = open(&dir.path().join("source"));
+    put(&s, "proof", false).unwrap();
+    s.call(|db| {
+        Ok(db.conn.execute_batch(
+            "
+        INSERT INTO candidates(project,id,head_oid,candidate_oid,check_digest,policy_digest,manifest_digest,state)
+            VALUES('p1','c1','base','candidate','checks','policy','manifest','approved');
+        INSERT INTO checks(project,id,candidate,command_id,input_digest,status,duration_ms,artifact)
+            VALUES('p1','check','c1','fixture','input','passed',5,'proof');
+        UPDATE artifacts SET expires_at=0;
+    ",
+        )?)
+    })
+    .unwrap();
+    assert_eq!(s.expire(&p()).unwrap().artifacts, 0);
+    let restored = Store::restore(s.backup().unwrap(), dir.path().join("restored")).unwrap();
+    let events = restored.replay(&p(), Sequence::ZERO, 10).unwrap().events;
+    assert_eq!(events.len(), 1);
+    assert_eq!(
+        events[0].event,
+        Event::EvidenceMissing {
+            candidate: id("c1")
+        }
+    );
+    restored
+        .call(|db| {
+            assert!(
+                db.conn
+                    .prepare("SELECT 1 FROM candidates WHERE state='stale'")?
+                    .exists([])?
+            );
+            assert!(
+                db.conn
+                    .prepare("SELECT 1 FROM checks WHERE status='inconclusive'")?
+                    .exists([])?
+            );
+            Ok(())
+        })
+        .unwrap();
+    assert_eq!(s.artifact(&p(), "proof").unwrap(), b"sanitized");
+}
+
+#[test]
+fn competing_starts_grant_one_dispatch_and_one_active_agent_slot() {
+    let dir = tempdir().unwrap();
+    let (s, project) = fixture::open(dir.path().join("db")).unwrap();
+    queue(&s, "t");
+    queue(&s, "other");
+    let gate = Arc::new(Barrier::new(2));
+    let clients = [s.clone(), s.clone()].map(|client| {
+        let gate = gate.clone();
+        thread::spawn(move || {
+            gate.wait();
+            apply(&client, Scheduler, "launch", start("t")).unwrap()
+        })
+    });
+    let commits = clients.map(|c| c.join().unwrap());
+    assert_eq!(
+        commits
+            .iter()
+            .filter(|c| matches!(c, Commit::Applied(_)))
+            .count(),
+        1
+    );
+    let mut different = start("other");
+    if let Change::PrepareStart { scope, .. } = &mut different {
+        *scope = "src/disjoint".into()
+    }
+    assert!(matches!(
+        apply(&s, Scheduler, "launch", different.clone()),
+        Err(Error::KeyConflict)
+    ));
+    assert!(matches!(
+        apply(&s, Scheduler, "other", different.clone()),
+        Err(Error::Busy)
+    ));
+    let before = s.snapshot(&project).unwrap();
+    assert_eq!(before.jobs.len(), 1);
+    assert_eq!(before.cursor.get(), 7);
+    apply(&s, Runtime, "failed", stop(1)).unwrap();
+    apply(&s, Scheduler, "other", different).unwrap();
+    let after = s.snapshot(&project).unwrap();
+    assert_eq!(after.jobs.len(), 2);
+    assert_eq!(after.jobs.iter().filter(|j| !j.released).count(), 1);
+}

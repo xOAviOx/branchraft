@@ -74,7 +74,7 @@ fn query<T>(
 }
 
 const TASKS: &str = "SELECT id,json_quote(state),revision,outcome FROM tasks WHERE project=?1";
-const JOBS:&str="SELECT r.id,r.task,r.agent,r.generation,json_quote(r.state),r.revision,
+const JOBS: &str = "SELECT r.id,r.task,r.agent,r.generation,json_quote(r.state),r.revision,
     NOT EXISTS(SELECT 1 FROM claims c WHERE c.project=r.project AND c.run=r.id AND c.release_evidence IS NULL)
     FROM runs r WHERE r.project=?1";
 
@@ -148,19 +148,39 @@ impl Store {
     /// Read state and the matching high-water sequence in the same read transaction.
     pub fn snapshot(&self, project: &ProjectId) -> Result<Snapshot> {
         let project = project.clone();
-        self.call(move|db|{
-            let tx=db.conn.transaction()?;
-            let p=project.as_str();
-            let (cursor,_)=cursors(&tx,p)?;
-            let tasks=query(&tx,&format!("{TASKS} ORDER BY id"),[p],decode_task)?;
-            let jobs=query(&tx,&format!("{JOBS} ORDER BY r.id"),[p],decode_job)?;
-            let decisions=query(&tx,"SELECT f.id,r.revision,f.scope,f.logical_key,r.content,r.source,r.actor,r.policy_digest
+        self.call(move |db| {
+            let tx = db.conn.transaction()?;
+            let p = project.as_str();
+            let (cursor, _) = cursors(&tx, p)?;
+            let tasks = query(&tx, &format!("{TASKS} ORDER BY id"), [p], decode_task)?;
+            let jobs = query(&tx, &format!("{JOBS} ORDER BY r.id"), [p], decode_job)?;
+            let decisions = query(
+                &tx,
+                "SELECT f.id,r.revision,f.scope,f.logical_key,r.content,r.source,r.actor,r.policy_digest
                 FROM facts f JOIN fact_revisions r ON f.project=r.project AND f.id=r.fact
-                WHERE f.project=? AND r.status='approved' ORDER BY f.id",[p],|r| Ok(Decision{
-                    fact:r.get(0)?,revision:revision(r.get(1)?)?,scope:r.get(2)?,key:r.get(3)?,
-                    content:r.get(4)?,source:r.get(5)?,actor:r.get(6)?,policy_digest:r.get(7)?}))?;
-            let needs_recovery=tx.prepare("SELECT 1 FROM operations WHERE project=? AND state='uncertain'")?.exists([p])?;
-            Ok(Snapshot{cursor,tasks,jobs,decisions,needs_recovery})
+                WHERE f.project=? AND r.status='approved' ORDER BY f.id",
+                [p],
+                |r| {
+                    Ok(Decision {
+                        fact: r.get(0)?,
+                        revision: revision(r.get(1)?)?,
+                        scope: r.get(2)?,
+                        key: r.get(3)?,
+                        content: r.get(4)?,
+                        source: r.get(5)?,
+                        actor: r.get(6)?,
+                        policy_digest: r.get(7)?,
+                    })
+                },
+            )?;
+            let needs_recovery = tx.prepare("SELECT 1 FROM operations WHERE project=? AND state='uncertain'")?.exists([p])?;
+            Ok(Snapshot {
+                cursor,
+                tasks,
+                jobs,
+                decisions,
+                needs_recovery,
+            })
         })
     }
 
@@ -171,18 +191,29 @@ impl Store {
             return Err(Error::Invalid);
         }
         let p = project.as_str().to_owned();
-        self.call(move|db|{
-            let tx=db.conn.transaction()?;
-            let (head,floor)=cursors(&tx,&p)?;
-            if after<floor || after>head {return Err(Error::Resync)}
-            let events=query(&tx,"SELECT seq,revision,payload FROM events WHERE project=? AND seq>? ORDER BY seq LIMIT ?",
-                params![p,after.get() as i64,limit],|r|Ok(Receipt{seq:sequence(r.get(0)?)?,revision:revision(r.get(1)?)?,
-                    event:serde_json::from_str(&r.get::<_,String>(2)?)?}))?;
-            let want=(head.get()-after.get()).min(u64::from(limit));
-            if events.len() as u64!=want || events.iter().enumerate().any(|(i,e)| e.seq.get()!=after.get()+i as u64+1) {
-                return Err(Error::Resync)
+        self.call(move |db| {
+            let tx = db.conn.transaction()?;
+            let (head, floor) = cursors(&tx, &p)?;
+            if after < floor || after > head {
+                return Err(Error::Resync);
             }
-            Ok(Page{head,events})
+            let events = query(
+                &tx,
+                "SELECT seq,revision,payload FROM events WHERE project=? AND seq>? ORDER BY seq LIMIT ?",
+                params![p, after.get() as i64, limit],
+                |r| {
+                    Ok(Receipt {
+                        seq: sequence(r.get(0)?)?,
+                        revision: revision(r.get(1)?)?,
+                        event: serde_json::from_str(&r.get::<_, String>(2)?)?,
+                    })
+                },
+            )?;
+            let want = (head.get() - after.get()).min(u64::from(limit));
+            if events.len() as u64 != want || events.iter().enumerate().any(|(i, e)| e.seq.get() != after.get() + i as u64 + 1) {
+                return Err(Error::Resync);
+            }
+            Ok(Page { head, events })
         })
     }
 }

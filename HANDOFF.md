@@ -2,7 +2,7 @@
 
 ## Next session focus
 
-Implement [BR-02](plan/FOUNDATION.md#br-02) on `work/br-02-store` by adding retention and a reusable fixture to the tested writer. Check `git status --short --branch` for pending edits.
+Implement [BR-02](plan/FOUNDATION.md#br-02) on `work/br-02-store` by verifying the full workspace and a network-denied clean clone. Check `git status --short --branch` for pending edits.
 
 ## Context
 
@@ -10,7 +10,7 @@ Implement [BR-02](plan/FOUNDATION.md#br-02) on `work/br-02-store` by adding rete
 
 ## Progress
 
-Schema and lockfile landed at `95f71a5`. The writer, journal, snapshots, replay, migration and restore tests in `crates/store/src/` passed `cargo test --locked --offline -p branchraft-store` (8 tests). A child process exits after committing an intent. Restore retains the approved decision and blocks new work pending stop confirmation. Remaining checks include expiry, the full gate and a clean offline clone. The owner authorized a push of this feature branch for review once it passes. Read the [schema and recovery contract](docs/DATA.md), [acceptance matrix](docs/TESTING.md) and [coordination rules](plan/COORDINATION.md). No live agents or paid services.
+Schema and lockfile landed at `95f71a5`. Writer and recovery landed at `affb404`. The retention, missing-proof and concurrent dispatch changes in `crates/store/src/` passed `cargo test --locked --offline -p branchraft-store` (13 tests and one fixture doctest). A child process exits after committing an intent. Restore retains the approved decision and blocks new work pending stop confirmation. Remaining checks include the full gate and a clean offline clone. The owner authorized a push of this feature branch for review once it passes. Read the [schema and recovery contract](docs/DATA.md), [acceptance matrix](docs/TESTING.md) and [coordination rules](plan/COORDINATION.md). No live agents or paid services.
 
 ## Setup
 

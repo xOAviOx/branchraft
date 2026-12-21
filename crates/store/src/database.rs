@@ -88,6 +88,16 @@ impl Database {
     }
 
     pub(super) fn open_at(home: &Path, restore: Option<&Path>, scripts: &[&str]) -> Result<Self> {
+        let source = if let Some(source) = restore {
+            private(source, false)?;
+            let src = connect(&source.canonicalize()?, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+            if validate(&src, MIGRATIONS)? == 0 {
+                return Err(Error::Integrity);
+            }
+            Some(src)
+        } else {
+            None
+        };
         match fs::DirBuilder::new().mode(0o700).create(home) {
             Err(e) if restore.is_none() && e.kind() == ErrorKind::AlreadyExists => {}
             result => result?,
@@ -100,12 +110,7 @@ impl Database {
             fs::TryLockError::Error(err) => err.into(),
         })?;
         let path = home.join("state.sqlite3");
-        if let Some(source) = restore {
-            private(source, false)?;
-            let src = connect(&source.canonicalize()?, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-            if validate(&src, MIGRATIONS)? == 0 {
-                return Err(Error::Integrity);
-            }
+        if let Some(src) = source {
             copy(&src, &path)?;
         } else {
             reserve(&path)?;
@@ -174,8 +179,8 @@ fn copy(src: &Connection, path: &Path) -> Result<()> {
     if !matches!(Backup::new(src, &mut dst)?.step(-1)?, StepResult::Done) {
         return Err(Error::Busy);
     }
-    dst.pragma_update(None, "journal_mode", "DELETE")?;
-    if validate(&dst, MIGRATIONS)? == 0 {
+    let journal: String = dst.query_row("PRAGMA journal_mode=DELETE", [], |r| r.get(0))?;
+    if journal != "delete" || validate(&dst, MIGRATIONS)? == 0 {
         return Err(Error::Integrity);
     }
     drop(dst);

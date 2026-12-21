@@ -1,6 +1,9 @@
 //! Daemon-only storage. Clone the handle, never the connection. No SQL or
 //! user-supplied callbacks cross this boundary.
+mod artifacts;
+pub use artifacts::{Artifact, Retention};
 mod database;
+pub mod fixture;
 mod journal;
 mod read;
 
@@ -103,6 +106,7 @@ impl Store {
 
     fn start(mut db: Database) -> Result<Self> {
         journal::recover(&mut db.conn)?;
+        artifacts::check_proofs(&mut db)?;
         let (tx, rx) = mpsc::sync_channel::<Request>(64);
         let thread = thread::Builder::new()
             .name("branchraft-store".into())

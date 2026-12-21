@@ -23,3 +23,6 @@ coverage/
 **/secrets.*
 .branchraft/
 .cargo/credentials*
+# Branchraft private store side files
+cache-*.bin
+writer.lock

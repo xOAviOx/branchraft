@@ -61,6 +61,8 @@ CREATE TABLE runs (
     FOREIGN KEY(project,task) REFERENCES tasks(project,id),
     FOREIGN KEY(project,parent) REFERENCES runs(project,id)
 ) STRICT;
+CREATE UNIQUE INDEX one_live_job ON runs(project,agent)
+    WHERE state IN ('preparing','starting','running','waiting','stopping');
 CREATE INDEX runs_by_task ON runs(project,task,generation);
 
 CREATE TABLE worktrees (
@@ -85,6 +87,7 @@ CREATE TABLE operations (
     created_at INTEGER NOT NULL DEFAULT(unixepoch()), updated_at INTEGER NOT NULL DEFAULT(unixepoch()),
     PRIMARY KEY(project,principal,op_key), FOREIGN KEY(project,run) REFERENCES runs(project,id)
 ) STRICT;
+CREATE UNIQUE INDEX one_start ON operations(project,run) WHERE run IS NOT NULL;
 CREATE INDEX pending_operations ON operations(project,state) WHERE state IN ('pending','uncertain');
 CREATE TABLE events (
     project TEXT NOT NULL REFERENCES projects(id), seq INTEGER NOT NULL CHECK(seq>0),
