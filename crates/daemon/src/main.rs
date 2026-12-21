@@ -76,7 +76,12 @@ impl Socket {
             Err(e) if e.kind() == io::ErrorKind::NotFound => {}
             Err(e) => return Err(e),
         }
-        let listener = UnixListener::bind(&path)?;
+        // Set the final socket permissions at creation, before concurrent clients probe it.
+        // Still single threaded here, before opening SQLite or starting any workers.
+        let saved = nix::sys::stat::umask(nix::sys::stat::Mode::from_bits_truncate(0o177));
+        let listener = UnixListener::bind(&path);
+        nix::sys::stat::umask(saved);
+        let listener = listener?;
         fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
         let identity = identity(&path)?;
         lock.set_len(0)?;
@@ -276,6 +281,7 @@ fn serve(
 }
 
 fn run() -> io::Result<()> {
+    nix::sys::stat::umask(nix::sys::stat::Mode::from_bits_truncate(0o077));
     let home = local::home(false)?;
     let pair = Arc::new(Pairing::load(&home)?);
     if local::fingerprint(&std::env::current_exe()?)? != pair.daemon {

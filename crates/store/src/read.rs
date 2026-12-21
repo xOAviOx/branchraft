@@ -156,6 +156,18 @@ fn cursors(conn: &Connection, p: &str) -> Result<(Sequence, Sequence)> {
 }
 
 impl Store {
+    /// Only an interrupted operation can provide recovery evidence.
+    pub fn fixture_guard(&self, project: &ProjectId, run: &RunId) -> Result<Option<[u8; 32]>> {
+        let (project, run) = (project.clone(), run.clone());
+        self.call(move |db| {
+            Ok(db.conn.query_row(
+                "SELECT fixture_guard FROM operations WHERE project=? AND run=? AND state='uncertain'",
+                params![project.as_str(), run.as_str()],
+                |row| row.get(0),
+            )?)
+        })
+    }
+
     /// Read state and the matching high-water sequence in the same read transaction.
     pub fn snapshot(&self, project: &ProjectId) -> Result<Snapshot> {
         let project = project.clone();

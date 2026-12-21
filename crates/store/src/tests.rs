@@ -721,6 +721,81 @@ fn upgrade_keeps_live_run_links_receipts_and_claims() {
         Ok(())
     })
     .unwrap();
+    assert_eq!(s.fixture_guard(&p(), &snapshot.jobs[0].run).unwrap(), None);
     apply(&s, Runtime, "release", stop(1)).unwrap();
     assert!(home.join("backup-v3-1.sqlite3").exists());
+}
+
+#[test]
+fn only_an_armed_fixture_can_start_and_recovery_distinguishes_unarmed_intent() {
+    let dir = tempdir().unwrap();
+    let home = dir.path().join("state");
+    let s = open(&home);
+    for name in ["a", "b", "c"] {
+        apply(
+            &s,
+            Human,
+            &format!("create-{name}"),
+            Change::CreateAgent {
+                agent: id(name),
+                name: name.into(),
+            },
+        )
+        .unwrap();
+        queue(&s, name);
+        let result = apply(
+            &s,
+            Scheduler,
+            &format!("start-{name}"),
+            Change::LaunchFixture {
+                task: id(name),
+                expected: rev(3),
+                run: id(name),
+                agent: id(name),
+                interactive: false,
+            },
+        );
+        if name == "c" {
+            assert!(matches!(result, Err(Error::Busy)));
+        } else {
+            result.unwrap();
+        }
+    }
+    let generation = Generation::new(1).unwrap();
+    assert!(matches!(
+        apply(
+            &s,
+            Runtime,
+            "skip-arm",
+            Change::Started {
+                run: id("a"),
+                generation
+            }
+        ),
+        Err(Error::Denied)
+    ));
+    apply(
+        &s,
+        Runtime,
+        "arm",
+        Change::ArmFixture {
+            run: id("b"),
+            generation,
+            guard: [7; 32],
+        },
+    )
+    .unwrap();
+    drop(s);
+    let s = open(&home);
+    let snapshot = s.snapshot(&p()).unwrap();
+    assert_eq!(snapshot.jobs.len(), 2);
+    assert!(
+        snapshot
+            .jobs
+            .iter()
+            .all(|j| j.state == RunState::Interrupted && !j.released)
+    );
+    assert_eq!(snapshot.tasks[2].state, TaskState::Queued);
+    assert_eq!(s.fixture_guard(&p(), &id("a")).unwrap(), Some([0; 32]));
+    assert_eq!(s.fixture_guard(&p(), &id("b")).unwrap(), Some([7; 32]));
 }

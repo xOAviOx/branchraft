@@ -9,8 +9,8 @@ use branchraft_wire::{self as w, Request, ResultBody as Body, local};
 use sha2::{Digest, Sha256};
 use std::{
     fs::{self, File},
-    io,
-    os::unix::fs::{DirBuilderExt, OpenOptionsExt},
+    io::{self, Write},
+    os::unix::fs::{DirBuilderExt, FileExt, MetadataExt, OpenOptionsExt},
     path::{Path, PathBuf},
     time::{Duration, Instant},
 };
@@ -181,6 +181,22 @@ pub fn event(receipt: db::Receipt, jobs: &[db::Job]) -> Option<w::Event> {
     })
 }
 
+// A copied lock has a different inode. The nonce also covers inode reuse.
+fn writer_identity(file: &File) -> io::Result<[u8; 32]> {
+    let metadata = file.metadata()?;
+    let mut nonce = [0_u8; 64];
+    if !metadata.is_file() || metadata.nlink() != 1 || metadata.len() != nonce.len() as u64 {
+        return Err(local::invalid());
+    }
+    file.read_exact_at(&mut nonce, 0)?;
+    Ok(Sha256::new()
+        .chain_update(metadata.dev().to_le_bytes())
+        .chain_update(metadata.ino().to_le_bytes())
+        .chain_update(nonce)
+        .finalize()
+        .into())
+}
+
 pub struct Engine {
     pub store: Store,
     pub instance: RequestId,
@@ -191,6 +207,7 @@ pub struct Engine {
     fixture: PathBuf,
     digest: String,
     next_recovery: Instant,
+    next_expiry: Instant,
     unhealthy: bool,
 }
 
@@ -230,6 +247,7 @@ impl Engine {
             fixture: std::env::current_exe()?.with_file_name("branchraft-fixture-cli"),
             digest: pair.fixture.clone(),
             next_recovery: Instant::now(),
+            next_expiry: Instant::now(),
             unhealthy: false,
         };
         owner.tick();
@@ -280,28 +298,31 @@ impl Engine {
         {
             return Err(local::invalid());
         }
+        let expected = self
+            .store
+            .fixture_guard(&k.project, &k.run)
+            .map_err(|_| local::invalid())?
+            .ok_or_else(local::invalid)?;
+        if expected == [0; 32] {
+            // No spawn can occur before the durable arm transaction.
+            return self.confirm(k, b"unarmed", expected);
+        }
+        local::directory(&self.scratch, false)?;
         let dir = self.scratch.join(id);
-        local::directory(&dir, true)?;
+        local::directory(&dir, false)?;
         let path = dir.join("writer.lock");
-        let file = match File::options()
+        if !local::private(&path)?.is_file() {
+            return Err(local::invalid());
+        }
+        let file = File::options()
+            .read(true)
             .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&path)
-        {
-            Ok(f) => f,
-            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
-                if !local::private(&path)?.is_file() {
-                    return Err(local::invalid());
-                }
-                File::options()
-                    .write(true)
-                    .custom_flags(nix::fcntl::OFlag::O_NOFOLLOW.bits())
-                    .open(path)?
-            }
-            Err(e) => return Err(e),
-        };
+            .custom_flags(nix::fcntl::OFlag::O_NOFOLLOW.bits())
+            .open(path)?;
         file.try_lock().map_err(|_| local::invalid())?;
+        if writer_identity(&file)? != expected {
+            return Err(local::invalid());
+        }
         let marker = dir.join("revoked");
         match File::options()
             .write(true)
@@ -316,19 +337,35 @@ impl Engine {
             Err(e) => return Err(e),
         }
         File::open(dir)?.sync_all()?;
+        self.confirm(k, b"revoked", expected)
+    }
+
+    fn confirm(&self, k: &rt::Key, reason: &[u8], guard: [u8; 32]) -> io::Result<()> {
         self.internal(
             k,
             "recover",
             Change::ConfirmStopped {
                 run: k.run.clone(),
                 generation: k.generation,
-                proof: Sha256::digest(format!("revoked/{id}/{}", k.generation.get())).into(),
+                proof: Sha256::new()
+                    .chain_update(reason)
+                    .chain_update(guard)
+                    .chain_update(k.run.as_str())
+                    .chain_update(k.generation.get().to_le_bytes())
+                    .finalize()
+                    .into(),
             },
         )
         .map_err(|_| local::invalid())
     }
 
     pub fn tick(&mut self) {
+        if Instant::now() >= self.next_expiry {
+            self.next_expiry = Instant::now() + Duration::from_secs(3600);
+            if self.store.expire(&project()).is_err() {
+                self.unhealthy = true;
+            }
+        }
         if !self.uncertain.is_empty() && Instant::now() >= self.next_recovery {
             self.next_recovery = Instant::now() + Duration::from_millis(250);
             for key in std::mem::take(&mut self.uncertain) {
@@ -394,12 +431,26 @@ impl Engine {
         let setup = || -> io::Result<()> {
             local::directory(&self.scratch, false)?;
             fs::DirBuilder::new().mode(0o700).create(&dir)?;
-            File::options()
+            let mut file = File::options()
+                .read(true)
                 .write(true)
                 .create_new(true)
                 .mode(0o600)
                 .open(dir.join("writer.lock"))?;
-            Ok(())
+            file.write_all(local::random_id()?.as_bytes())?;
+            file.sync_all()?;
+            File::open(&dir)?.sync_all()?;
+            File::open(&self.scratch)?.sync_all()?;
+            self.internal(
+                &k,
+                "arm",
+                Change::ArmFixture {
+                    run: k.run.clone(),
+                    generation: k.generation,
+                    guard: writer_identity(&file)?,
+                },
+            )
+            .map_err(|_| local::invalid())
         };
         if setup().is_err() || self.runtime.spawn(k.clone(), &dir, &adapter, mode).is_err() {
             return self.internal(

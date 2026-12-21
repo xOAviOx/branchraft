@@ -55,6 +55,11 @@ pub enum Change {
         agent: AgentId,
         interactive: bool,
     },
+    ArmFixture {
+        run: RunId,
+        generation: Generation,
+        guard: [u8; 32],
+    },
     StopFixture {
         run: RunId,
         generation: Generation,
@@ -268,6 +273,12 @@ impl Store {
                     pending
                 ],
             )?;
+            if matches!(change, Change::LaunchFixture { .. }) {
+                tx.execute(
+                    "UPDATE operations SET fixture_guard=zeroblob(32) WHERE project=? AND run=?",
+                    params![p, pending],
+                )?;
+            }
             tx.commit()?;
             Ok(Commit::Applied(receipt))
         })
@@ -447,7 +458,15 @@ fn mutate(
             {
                 return Err(Error::Missing);
             }
-            let result = mutate(
+            let (total, managed): (u32, u32) = tx.query_row(
+                "SELECT count(*),count(*) FILTER (WHERE mode='managed') FROM runs
+                 WHERE project=? AND state IN ('preparing','starting','running','waiting','stopping')",
+                [p], |r| Ok((r.get(0)?,r.get(1)?)),
+            )?;
+            if total >= 4 || (!interactive && managed >= 2) {
+                return Err(Error::Busy);
+            }
+            mutate(
                 tx,
                 p,
                 actor,
@@ -459,13 +478,38 @@ fn mutate(
                     scope: run.as_str().to_owned(),
                 },
             )?;
-            if *interactive {
-                tx.execute(
-                    "UPDATE runs SET mode='interactive' WHERE project=? AND id=?",
-                    params![p, run.as_str()],
-                )?;
+            tx.execute(
+                "UPDATE runs SET mode=?,state='preparing' WHERE project=? AND id=?",
+                params![
+                    if *interactive {
+                        "interactive"
+                    } else {
+                        "managed"
+                    },
+                    p,
+                    run.as_str()
+                ],
+            )?;
+            changed(tx, p, run)
+        }
+        ArmFixture {
+            run,
+            generation,
+            guard,
+        } => {
+            require(role, Authority::Runtime)?;
+            let job = observed(tx, p, run, *generation)?;
+            run_state(tx, p, &job, RunState::Starting)?;
+            if *guard == [0; 32]
+                || tx.execute(
+                    "UPDATE operations SET fixture_guard=? WHERE project=? AND run=?
+                 AND state='pending' AND fixture_guard=zeroblob(32)",
+                    params![guard.as_slice(), p, run.as_str()],
+                )? != 1
+            {
+                return Err(Error::Integrity);
             }
-            Ok(result)
+            changed(tx, p, run)
         }
         StopFixture { run, generation } => {
             require(role, Authority::Human)?;
@@ -796,7 +840,7 @@ pub(super) fn recover(conn: &mut Connection) -> Result<()> {
     let tx = conn.transaction()?;
     let rows = tx
         .prepare(
-            "SELECT project,id FROM runs WHERE state IN ('starting','running','stopping') ORDER BY project,id",
+            "SELECT project,id FROM runs WHERE state IN ('preparing','starting','running','waiting','stopping') ORDER BY project,id",
         )?
         .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
         .collect::<rusqlite::Result<Vec<_>>>()?;

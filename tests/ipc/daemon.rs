@@ -311,7 +311,7 @@ fn managed_exit_persists_across_restart_and_retry() {
         json!({"task":"t","agent":"a","revision":3,"mode":"managed"}),
     );
     let answer = c.request(launch.clone());
-    assert_eq!(answer["result"]["state"], "starting");
+    assert_eq!(answer["result"]["state"], "preparing");
     until(|| c.call("project.snapshot", json!({}))["result"]["runs"][0]["state"] == "exited");
     home.crash();
     home.start();
@@ -322,7 +322,7 @@ fn managed_exit_persists_across_restart_and_retry() {
     assert_eq!(next.request(different)["error"]["code"], "key_conflict");
     let s = ok(home.path(), "snapshot");
     assert_eq!(s["runs"].as_array().unwrap().len(), 1);
-    assert_eq!(s["cursor"], "5");
+    assert_eq!(s["cursor"], "6");
     assert_eq!(s["runs"][0]["released"], true);
     assert_eq!(s["tasks"][0]["state"], "blocked");
 }
@@ -437,6 +437,39 @@ fn crash_quarantines_uncertain_writer_until_lease_is_free() {
 }
 
 #[test]
+fn missing_or_substituted_lock_cannot_release_an_interrupted_writer() {
+    let mut home = Home::new();
+    let run = home.seed("a");
+    let mut peer = home.peer();
+    let view = peer.attach(&run);
+    peer.see(&view, "ready");
+    let dir = home
+        .path()
+        .join("scratch")
+        .join(run["run"].as_str().unwrap());
+    let lock = dir.join("writer.lock");
+    let original = dir.join("saved.lock");
+    home.crash();
+    fs::rename(&lock, &original).unwrap();
+    home.start();
+    let check = || {
+        let snapshot = ok(home.path(), "snapshot");
+        assert_eq!(snapshot["needsRecovery"], true);
+        assert_eq!(snapshot["runs"][0]["state"], "interrupted");
+        assert_eq!(snapshot["runs"][0]["released"], false);
+        assert!(!dir.join("revoked").exists());
+    };
+    check();
+    assert!(!lock.exists());
+    fs::copy(&original, &lock).unwrap();
+    thread::sleep(Duration::from_millis(500));
+    check();
+    fs::rename(&original, &lock).unwrap();
+    until(|| ok(home.path(), "snapshot")["needsRecovery"] == false);
+    assert!(dir.join("revoked").is_file());
+}
+
+#[test]
 fn unauthorized_malformed_and_oversized_frames_fail_closed() {
     let home = Home::new();
     let mut bad = home.hello();
@@ -495,4 +528,64 @@ fn refuse_foreign_files_symlinks_and_public_homes() {
     fs::set_permissions(h.path(), fs::Permissions::from_mode(0o755)).unwrap();
     assert!(!cli(h.path(), "doctor").status.success());
     assert!(!socket.exists());
+}
+
+#[test]
+fn cli_console_forwards_unicode_and_restores_the_tty_on_detach() {
+    use nix::{
+        poll::{PollFd, PollFlags, poll},
+        pty::{Winsize, openpty},
+        sys::termios::tcgetattr,
+    };
+    use std::os::fd::AsFd;
+    let home = Home::new();
+    let run = home.seed("a");
+    let id = run["run"].as_str().unwrap();
+    let size = Winsize {
+        ws_row: 24,
+        ws_col: 80,
+        ws_xpixel: 0,
+        ws_ypixel: 0,
+    };
+    let pty = openpty(Some(&size), None).unwrap();
+    let mut terminal = File::from(pty.master);
+    let flags = tcgetattr(&pty.slave).unwrap();
+    let mut console = cmd(home.path(), Path::new(CLI))
+        .args(["console", id, "1"])
+        .stdin(pty.slave.try_clone().unwrap())
+        .stdout(pty.slave.try_clone().unwrap())
+        .spawn()
+        .unwrap();
+    fn see(terminal: &mut File, expected: &str) {
+        let mut display = Vec::new();
+        until(|| {
+            let mut buf = [0; 4096];
+            let mut fds = [PollFd::new(terminal.as_fd(), PollFlags::POLLIN)];
+            if poll(&mut fds, 50u16).unwrap() > 0 {
+                let n = terminal.read(&mut buf).unwrap();
+                display.extend_from_slice(&buf[..n]);
+            }
+            String::from_utf8_lossy(&display).contains(expected)
+        });
+    }
+    see(&mut terminal, "ready");
+    terminal.write_all("hello 界\n".as_bytes()).unwrap();
+    see(&mut terminal, "echo hello 界");
+    terminal.write_all(&[29]).unwrap();
+    until(|| console.try_wait().unwrap().is_some());
+    assert!(console.wait().unwrap().success());
+    let restored = tcgetattr(&pty.slave).unwrap();
+    // Darwin sets PENDIN while switching back to canonical input.
+    use nix::sys::termios::LocalFlags;
+    assert_eq!(
+        restored.local_flags - LocalFlags::PENDIN,
+        flags.local_flags - LocalFlags::PENDIN
+    );
+    assert_eq!(restored.input_flags, flags.input_flags);
+    assert_eq!(restored.output_flags, flags.output_flags);
+    assert_eq!(restored.control_flags, flags.control_flags);
+    assert_eq!(restored.control_chars, flags.control_chars);
+    assert_eq!(ok(home.path(), "snapshot")["runs"][0]["state"], "running");
+    ok(home.path(), &format!("stop {id} 1 stop_console"));
+    until(|| ok(home.path(), "doctor")["active"] == 0);
 }
