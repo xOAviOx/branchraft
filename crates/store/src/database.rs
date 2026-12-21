@@ -16,6 +16,7 @@ use std::{
 pub(super) const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/001_core.sql"),
     include_str!("../migrations/002_evidence.sql"),
+    include_str!("../migrations/003_cache_presence.sql"),
 ];
 
 pub(super) struct Database {

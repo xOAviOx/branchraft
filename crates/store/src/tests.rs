@@ -412,7 +412,7 @@ fn refuse_newer_history_drift_and_corrupt_restore() {
     assert!(matches!(Store::open(&path), Err(Error::Version(999))));
     rusqlite::Connection::open(&db)
         .unwrap()
-        .execute_batch("PRAGMA user_version=2;UPDATE migrations SET checksum=zeroblob(32)")
+        .execute_batch("PRAGMA user_version=3;UPDATE migrations SET checksum=zeroblob(32)")
         .unwrap();
     assert!(matches!(Store::open(&path), Err(Error::Integrity)));
     fs::write(&backup, b"invalid").unwrap();
@@ -659,4 +659,38 @@ fn competing_starts_grant_one_dispatch_and_one_active_agent_slot() {
     let after = s.snapshot(&project).unwrap();
     assert_eq!(after.jobs.len(), 2);
     assert_eq!(after.jobs.iter().filter(|j| !j.released).count(), 1);
+}
+
+#[test]
+fn restored_metadata_does_not_spend_the_new_cache_budget() {
+    let dir = tempdir().unwrap();
+    let s = open(&dir.path().join("source"));
+    put(&s, "archive", true).unwrap();
+    // Simulate a full budget without allocating 100 MiB in the test.
+    s.call(|db| {
+        Ok(db
+            .conn
+            .execute_batch("UPDATE artifacts SET size=104857600")?)
+    })
+    .unwrap();
+    assert!(matches!(put(&s, "new", false), Err(Error::Limit)));
+    let restored = Store::restore(s.backup().unwrap(), dir.path().join("copy")).unwrap();
+    assert!(matches!(
+        restored.artifact(&p(), "archive"),
+        Err(Error::Missing)
+    ));
+    put(&restored, "new", false).unwrap();
+    assert_eq!(restored.artifact(&p(), "new").unwrap(), b"sanitized");
+    restored
+        .call(|db| {
+            assert!(
+                db.conn
+                    .prepare(
+                        "SELECT 1 FROM artifacts WHERE id='archive' AND present=0 AND protected=1"
+                    )?
+                    .exists([])?
+            );
+            Ok(())
+        })
+        .unwrap();
 }

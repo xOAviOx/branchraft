@@ -86,14 +86,16 @@ impl Store {
                 .conn
                 .prepare(
                     "SELECT 1 FROM artifacts WHERE project=?1 AND id=?2 AND owner=?3 AND path=?4
-                AND digest=?5 AND size=?6 AND protected=?7 AND deleting=0",
+                AND digest=?5 AND size=?6 AND protected=?7 AND deleting=0 AND present=1",
                 )?
                 .exists(args)?
             {
                 verified(&path, size, digest.as_slice())?;
                 return Ok(());
             }
-            let used: i64 = db.conn.query_row("SELECT coalesce(sum(size),0) FROM artifacts WHERE project=?", [&p], |r| r.get(0))?;
+            let used: i64 = db
+                .conn
+                .query_row("SELECT coalesce(sum(size),0) FROM artifacts WHERE project=? AND present=1", [&p], |r| r.get(0))?;
             if used > BUDGET - size {
                 return Err(Error::Limit);
             }
@@ -127,15 +129,16 @@ impl Store {
             let (size, digest) = db
                 .conn
                 .query_row(
-                    "SELECT size,digest FROM artifacts WHERE project=? AND id=? AND deleting=0",
+                    "SELECT size,digest FROM artifacts WHERE project=? AND id=? AND deleting=0 AND present=1",
                     params![p, id],
                     |r| Ok((r.get(0)?, r.get::<_, Vec<u8>>(1)?)),
                 )
                 .optional()?
                 .ok_or(Error::Missing)?;
             let body = verified(&db.home.join(name(&p, &id)), size, &digest);
-            if body.is_err() {
-                invalidate(db, &p, &id)?
+            if let Err(error) = &body {
+                let missing = matches!(error,Error::Io(e) if e.kind()==io::ErrorKind::NotFound);
+                invalidate(db, &p, &id, missing)?
             }
             body
         })
@@ -187,39 +190,47 @@ impl Store {
 
 /// A restored database lacks the cache. Also check retained proofs on ordinary
 /// startup. No candidate relying on a missing or corrupt proof stays eligible.
-pub(super) fn check_proofs(db: &mut Database) -> Result<()> {
+pub(super) fn reconcile(db: &mut Database) -> Result<()> {
     if db
         .conn
         .pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))?
-        < 2
+        < 3
     {
         return Ok(());
     }
-    let proofs = db
+    let inventory = db
         .conn
         .prepare(
-            "SELECT DISTINCT a.project,a.id,a.size,a.digest FROM artifacts a
-        JOIN checks c ON a.project=c.project AND a.id=c.artifact WHERE c.status='passed'",
+            "SELECT a.project,a.id,a.size,a.digest,EXISTS(
+            SELECT 1 FROM checks c WHERE a.project=c.project AND a.id=c.artifact AND c.status='passed')
+         FROM artifacts a WHERE a.present=1 AND a.deleting=0",
         )?
         .query_map([], |r| {
-            Ok((
-                r.get::<_, String>(0)?,
-                r.get::<_, String>(1)?,
-                r.get(2)?,
-                r.get::<_, Vec<u8>>(3)?,
-            ))
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get(2)?, r.get::<_, Vec<u8>>(3)?, r.get::<_, bool>(4)?))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    for (p, id, size, digest) in proofs {
-        if verified(&db.home.join(name(&p, &id)), size, &digest).is_err() {
-            invalidate(db, &p, &id)?
+    for (p, id, size, digest, required) in inventory {
+        let path = db.home.join(name(&p, &id));
+        let missing = match path.symlink_metadata() {
+            Ok(_) => false,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => true,
+            Err(e) => return Err(e.into()),
+        };
+        if missing || (required && verified(&path, size, &digest).is_err()) {
+            invalidate(db, &p, &id, missing)?;
         }
     }
     Ok(())
 }
 
-fn invalidate(db: &mut Database, p: &str, id: &str) -> Result<()> {
+fn invalidate(db: &mut Database, p: &str, id: &str, missing: bool) -> Result<()> {
     let tx = db.conn.transaction()?;
+    if missing {
+        tx.execute(
+            "UPDATE artifacts SET present=0 WHERE project=? AND id=?",
+            params![p, id],
+        )?;
+    }
     let stale = tx
         .prepare(
             "UPDATE candidates SET state='stale',revision=revision+1,updated_at=unixepoch()

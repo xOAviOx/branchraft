@@ -106,7 +106,7 @@ impl Store {
 
     fn start(mut db: Database) -> Result<Self> {
         journal::recover(&mut db.conn)?;
-        artifacts::check_proofs(&mut db)?;
+        artifacts::reconcile(&mut db)?;
         let (tx, rx) = mpsc::sync_channel::<Request>(64);
         let thread = thread::Builder::new()
             .name("branchraft-store".into())
