@@ -1,6 +1,6 @@
 # BR-07 · Plan scheduling and MCP review evidence
 
-The [orchestration packet](COORDINATED-WORK.md#br-07) is ready for review on `work/br-07-orchestration`. Base `1fa1143` is the published BR-06 branch. The owner approved the [BR-06 corrections](REVIEW-BR-06.md#br-07-prerequisite-review) in `17eb228`. Leave GitHub main unchanged.
+The [orchestration packet](COORDINATED-WORK.md#br-07) was submitted on `work/br-07-orchestration`. Base `1fa1143` is the published BR-06 branch. The owner approved the [BR-06 corrections](REVIEW-BR-06.md#br-07-prerequisite-review) in `17eb228`. Leave GitHub main unchanged.
 
 ## Reproduction on 2026-12-22
 
@@ -23,6 +23,10 @@ The verified implementation is `ac486ab` on macOS arm64, using Apple Git 2.39.5,
 
 ## Boundaries for the reviewer
 
-The CLI drives one approved local plan and explicitly requests each dispatch. The paired editor does not expose plan controls. Fixtures have synchronous writer handles. Real provider process termination, paid usage, automatic retries, check execution, memory approval and portable handoff export are future packets. The status view preserves the local handoff. Unresolved Git merges and unverified owners must stay held. Keep the [same-user trust boundary](../SECURITY.md) in mind. No independent BR-07 sign-off is recorded here.
+The CLI drives one approved local plan and explicitly requests each dispatch. The paired editor does not expose plan controls. Fixtures have synchronous writer handles. Real provider process termination, paid usage, automatic retries, check execution, memory approval and portable handoff export are future packets. The status view preserves the local handoff. Unresolved Git merges and unverified owners must stay held. Keep the [same-user trust boundary](../SECURITY.md) in mind. The follow-up acceptance review is recorded below.
 
 The new packages use existing locked workspace dependencies. The MCP parser enables the existing serde_json raw-value feature so a closed tool request can validate the original parameters without losing duplicate fields. The alternative is a dedicated JSON-RPC decoder. No new third-party package was added.
+
+## BR-08 takeover review
+
+At `80da29f`, ten coordination cases passed. Review of T07 and T10 traced the grant checks, run generation, dependency reservations, cancellation, quota stops and the two-bridge test. Inbox reads marked the page delivered before cache integrity and UTF-8 checks. The BR-08 branch now records delivery only after retrieving the whole page, rechecking the active recipient in the write transaction. An unreadable body cannot be acknowledged even by a recipient who knows its ID. All 11 coordination tests and all 13 real IPC cases passed after the correction. This is a local acceptance review.

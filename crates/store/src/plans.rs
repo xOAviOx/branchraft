@@ -474,9 +474,38 @@ impl Store {
                     letters.push(Mail{id:r.get(0)?,sender:r.get::<_,String>(1)?.try_into().map_err(|_|Error::Integrity)?,body:r.get(2)?});
                 }
             }
-            for m in &letters{tx.execute("UPDATE messages SET delivered_at=coalesce(delivered_at,unixepoch()) WHERE project=? AND id=?",params![p,m.id])?;}
             tx.commit()?;
             Ok(letters)
+        })
+    }
+
+    /// Mark only a completely retrieved page. The cache may be missing or
+    /// corrupt, and reading it must happen outside the journal transaction.
+    pub fn delivered(
+        &self,
+        project: &ProjectId,
+        run: &RunId,
+        generation: Generation,
+        ids: Vec<String>,
+    ) -> Result<()> {
+        if ids.is_empty() {
+            return Ok(());
+        }
+        if ids.len() > 12 {
+            return Err(Error::Limit);
+        }
+        let (p, run) = (project.as_str().to_owned(), run.clone());
+        self.call(move|db|{
+            let tx=db.conn.transaction()?;
+            active(&tx,&p,&run,generation)?;
+            for id in ids{
+                if tx.execute("UPDATE messages SET delivered_at=coalesce(delivered_at,unixepoch()) WHERE project=? AND id=? AND target_run=?
+                    AND received_at IS NULL AND expires_at>unixepoch() AND body IS NOT NULL",params![p,id,run.as_str()])?!=1{
+                    return Err(Error::Denied);
+                }
+            }
+            tx.commit()?;
+            Ok(())
         })
     }
 }

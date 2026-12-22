@@ -52,6 +52,8 @@ Use a separate paired CLI fixture home for [BR-07 planning](docs/PLANS.md). Run 
 
 Compatible frozen dependencies are combined in a temporary Git index before admission. Only matching parent OIDs can spend a plan attempt. Keep the writer bridge initialized during work. Four missed five-second heartbeats fence the run. A suspect run keeps its claims until explicitly frozen. A frozen result never approves a candidate.
 
+BR-08 is developing the provider adapters on top of the BR-07 fixture stack. No live CLI is enabled. Inbox delivery requires retrieving the full page of verified message bodies before acknowledgment.
+
 ## Continue safely
 
 Implementation has been requested starting at BR-01. Work in task-sized increments, keep development offline and update this file when the build entry points or contracts change. Check the handoff for the current implementation branch. At takeover, first inspect Git and the board. Reconcile stale claims with commits and checks, then follow [AGENTS.md](AGENTS.md). If the source repository is unavailable, ask for a source archive before making incompatible design choices. Never paste provider credentials, private prompts or raw terminal logs into handoffs.

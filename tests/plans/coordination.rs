@@ -490,3 +490,48 @@ fn four_missed_beats_fence_the_run_until_the_host_preserves_work() {
     assert!(v.tasks[0].frozen.is_some());
     assert_eq!(v.tasks[0].state, "blocked");
 }
+
+#[test]
+fn failed_retrieval_does_not_grant_acknowledgement() {
+    use sha2::{Digest, Sha256};
+    let mut r = Rig::with(shipping());
+    r.start("first", "cart");
+    r.start("second", "quote");
+    let a = r.grant("cart", false);
+    let b = r.grant("quote", false);
+    r.c.tool(
+        &a,
+        Tool::SendMessage {
+            recipient: "quote".to_owned().try_into().unwrap(),
+            text: "fixture".into(),
+            key: key("sent"),
+        },
+    )
+    .unwrap();
+    let path = fs::read_dir(r.root.path().join("state"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .find(|path| {
+            path.file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("cache-")
+        })
+        .unwrap();
+    fs::write(path, "damaged").unwrap();
+    assert!(r.c.tool(&b, Tool::ReadInbox {}).is_err());
+    // Even a caller who already knows the stable ID cannot acknowledge it.
+    let hash =
+        |s: &str| branchraft_wire::local::hex(&Sha256::digest(s.as_bytes()))[..48].to_owned();
+    let message = format!("m_{}", hash(&format!("r_{}/sent", hash("first"))));
+    assert!(matches!(
+        r.c.tool(
+            &b,
+            Tool::AckMessage {
+                message,
+                key: key("lost")
+            }
+        ),
+        Err(Error::Denied)
+    ));
+}

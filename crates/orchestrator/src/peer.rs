@@ -118,6 +118,12 @@ impl Coordinator {
                         text,
                     });
                 }
+                self.store.delivered(
+                    &g.project,
+                    &g.run,
+                    g.generation,
+                    messages.iter().map(|m| m.id.clone()).collect(),
+                )?;
                 return Ok(Reply::Inbox { messages });
             }
             Tool::SendMessage {
