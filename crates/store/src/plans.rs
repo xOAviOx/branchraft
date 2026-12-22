@@ -495,12 +495,17 @@ impl Store {
             return Err(Error::Limit);
         }
         let (p, run) = (project.as_str().to_owned(), run.clone());
-        self.call(move|db|{
-            let tx=db.conn.transaction()?;
-            active(&tx,&p,&run,generation)?;
-            for id in ids{
-                if tx.execute("UPDATE messages SET delivered_at=coalesce(delivered_at,unixepoch()) WHERE project=? AND id=? AND target_run=?
-                    AND received_at IS NULL AND expires_at>unixepoch() AND body IS NOT NULL",params![p,id,run.as_str()])?!=1{
+        self.call(move |db| {
+            let tx = db.conn.transaction()?;
+            active(&tx, &p, &run, generation)?;
+            for id in ids {
+                let count = tx.execute(
+                    "UPDATE messages SET delivered_at=coalesce(delivered_at,unixepoch())
+                     WHERE project=? AND id=? AND target_run=? AND received_at IS NULL
+                     AND expires_at>unixepoch() AND body IS NOT NULL",
+                    params![p, id, run.as_str()],
+                )?;
+                if count != 1 {
                     return Err(Error::Denied);
                 }
             }

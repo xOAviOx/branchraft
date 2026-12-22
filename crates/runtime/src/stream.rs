@@ -113,14 +113,13 @@ pub(super) fn read(
     let mut chunk = [0; 8192];
     let mut line = Vec::new();
     let mut invalid = false;
-    loop {
+    let result = loop {
         let n = match source.read(&mut chunk) {
             Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-            result => result?,
+            Err(e) => break Err(e),
+            Ok(0) => break Ok(()),
+            Ok(n) => n,
         };
-        if n == 0 {
-            break;
-        }
         if invalid {
             continue;
         }
@@ -134,9 +133,11 @@ pub(super) fn read(
                             state.stream.accept(event)
                         }
                     }
-                    _ => state.stream.invalid = true,
+                    // Stop parsing immediately, but retain previously validated
+                    // response counts before marking the stream inconclusive.
+                    Err(_) => invalid = true,
                 }
-                invalid = state.stream.invalid;
+                invalid |= state.stream.invalid;
                 line.clear();
                 if invalid {
                     break;
@@ -148,17 +149,15 @@ pub(super) fn read(
                 line.push(*byte)
             }
         }
-    }
+    };
     let mut state = shared.lock();
     if state.stream.terminal.is_none() {
         for usage in parser.unfinished_usage() {
             state.stream.accept(Event::Usage(usage));
         }
     }
-    if invalid || !line.is_empty() {
-        state.stream.invalid = true;
-    }
-    Ok(())
+    state.stream.invalid |= invalid || !line.is_empty() || result.is_err();
+    result
 }
 
 #[cfg(test)]

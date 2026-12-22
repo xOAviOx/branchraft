@@ -14,7 +14,7 @@
 | [BR-08](COORDINATED-WORK.md#br-08) | Provider adapters and usage ingestion | BR-03, BR-04 | Active | Provider integration | [Checkpoint](../HANDOFF.md) |
 | [BR-09](COORDINATED-WORK.md#br-09) | Accepted memory and handoff export | BR-07 | Ready | — | — |
 | [BR-10](COORDINATED-WORK.md#br-10) | Explainable routing and usage reports | BR-07, BR-08 | Waiting | — | — |
-| [BR-11](DELIVERY.md#br-11) | Verification and manual promotion | BR-06, BR-07 | Waiting | — | — |
+| [BR-11](DELIVERY.md#br-11) | Verification and manual promotion | BR-06, BR-07 | Ready | — | — |
 | [BR-12](DELIVERY.md#br-12) | Counterexample probes and decision flow | BR-09, BR-11 | Waiting | — | — |
 | [BR-13](DELIVERY.md#br-13) | Integrated extension and offline walkthrough | BR-05, BR-10, BR-12 | Waiting | — | — |
 | [BR-14](DELIVERY.md#br-14) | Controlled repairs and opt-in local automation | BR-13 | Waiting | — | — |

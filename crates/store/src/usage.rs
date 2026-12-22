@@ -50,23 +50,53 @@ impl Store {
         }
         let p = project.as_str().to_owned();
         let run = run.clone();
-        self.call(move|db|{
-            let tx=db.conn.transaction()?;
-            let (mut samples,state)=load(&tx,&p,&run,g)?;
-            for u in incoming{
-                if let Some(old)=samples.iter().find(|old| old.id==u.id && old.source==u.source){
-                    if old!=&u{return Err(Error::KeyConflict);}
+        self.call(move |db| {
+            let tx = db.conn.transaction()?;
+            let (mut samples, state) = load(&tx, &p, &run, g)?;
+            for sample in incoming {
+                if let Some(old) = samples
+                    .iter()
+                    .find(|old| old.id == sample.id && old.source == sample.source)
+                {
+                    if old != &sample {
+                        return Err(Error::KeyConflict);
+                    }
                     continue;
                 }
-                if !matches!(state,RunState::Starting|RunState::Running|RunState::Waiting|RunState::Stopping){return Err(Error::Denied);}
-                if samples.len()==256{return Err(Error::Limit);}
-                let t=u.reading.tokens;
-                if !u.reading.valid(){return Err(Error::Invalid);}
-                let basis=match u.basis{Basis::Delta=>"delta",Basis::Cumulative{..}=>"cumulative"};
-                tx.execute("INSERT INTO usage_events(project,run,source,event_key,input_tokens,output_tokens,cached_tokens,basis,measurement)
-                    VALUES(?,?,?,?,?,?,?,?,?)",params![p,run.as_str(),u.source.label(),u.id.as_str(),t.map(|n|n.input as i64),
-                    t.map(|n|n.output as i64),t.map(|n|n.cached as i64),basis,serde_json::to_string(&u)?])?;
-                samples.push(u);
+                if !matches!(
+                    state,
+                    RunState::Starting | RunState::Running | RunState::Waiting | RunState::Stopping
+                ) {
+                    return Err(Error::Denied);
+                }
+                if samples.len() == 256 {
+                    return Err(Error::Limit);
+                }
+                if !sample.reading.valid() {
+                    return Err(Error::Invalid);
+                }
+                let tokens = sample.reading.tokens;
+                let basis = match sample.basis {
+                    Basis::Delta => "delta",
+                    Basis::Cumulative { .. } => "cumulative",
+                };
+                tx.execute(
+                    "INSERT INTO usage_events(project, run, source, event_key, input_tokens,
+                        output_tokens, cached_tokens, basis, measurement)
+                     VALUES(?,?,?,?,?,?,?,?,?)",
+                    params![
+                        p,
+                        run.as_str(),
+                        sample.source.label(),
+                        sample.id.as_str(),
+                        tokens.map(|n| n.input as i64),
+                        tokens.map(|n| n.output as i64),
+                        tokens.map(|n| n.cached as i64),
+                        basis,
+                        serde_json::to_string(&sample)?,
+                    ],
+                )?;
+                samples.push(sample);
             }
             meter::allocation(&samples).ok_or(Error::Invalid)?;
             tx.commit()?;

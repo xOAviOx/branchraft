@@ -220,6 +220,24 @@ fn missing_malformed_or_conflicting_records_and_bad_exit_never_pass() {
 }
 
 #[test]
+fn a_malformed_final_line_preserves_only_the_valid_prefix() {
+    let events = Lab::new().scenario(Claude, "malformed", Outcome::Inconclusive);
+    let samples: Vec<_> = events
+        .iter()
+        .filter_map(|event| match event {
+            Event::Usage(u) => Some(u.clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(samples.len(), 1);
+    let totals = allocation(&samples).unwrap();
+    let tokens = totals.tokens.unwrap();
+    assert_eq!((tokens.input, tokens.output), (5, 2));
+    assert_eq!(totals.estimate_usd_micros, None);
+    assert!(!events.iter().any(|e| matches!(e, Event::Result(_))));
+}
+
+#[test]
 fn permission_quota_and_authentication_require_intervention() {
     let lab = Lab::new();
     lab.scenario(Claude, "permission", Outcome::Held(Hold::Permission));
