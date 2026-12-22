@@ -1,3 +1,5 @@
+#[path = "trees.rs"]
+pub mod trees;
 use crate::{
     Error, Result, Store,
     read::{self, Job, Task},
@@ -31,6 +33,12 @@ pub struct Actor {
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Change {
+    ReserveTree(trees::Reservation),
+    Worktree {
+        run: RunId,
+        generation: Generation,
+        step: trees::TreeStep,
+    },
     CreateAgent {
         agent: AgentId,
         name: String,
@@ -256,11 +264,12 @@ impl Store {
             if !tx.prepare("SELECT 1 FROM projects WHERE id=?")?.exists([p])? {
                 return Err(Error::Missing);
             }
-            if !matches!(change, Change::ConfirmStopped { .. } | Change::InterruptFixture { .. }
+            if !matches!(change, Change::Worktree {..} | Change::ConfirmStopped { .. } | Change::InterruptFixture { .. }
                 | Change::StopFixture { .. } | Change::FinishFixture { .. }) && tx.prepare("SELECT 1 FROM operations WHERE project=? AND state='uncertain'")?.exists([p])? {
                 return Err(Error::Recovery);
             }
             let pending = match &change {
+                Change::ReserveTree(r)=> Some(r.run.as_str()),
                 Change::PrepareStart { run, .. } | Change::LaunchFixture{run,..} => Some(run.as_str()),
                 _ => None,
             };
@@ -346,7 +355,26 @@ fn mutate(
 ) -> Result<(Revision, Event)> {
     use Change::*;
     let role = actor.authority;
+    // Generic fixture callbacks must never release or change a Git writer.
+    if let Started { run, .. }
+    | ArmFixture { run, .. }
+    | StopFixture { run, .. }
+    | InterruptFixture { run, .. }
+    | FinishFixture { run, .. }
+    | ConfirmStopped { run, .. } = change
+        && tx
+            .prepare("SELECT 1 FROM worktrees WHERE project=? AND run=?")?
+            .exists(params![p, run.as_str()])?
+    {
+        return Err(Error::Denied);
+    }
     match change {
+        ReserveTree(reservation) => trees::allocate(tx, p, actor, reservation),
+        Worktree {
+            run,
+            generation,
+            step,
+        } => trees::advance(tx, p, actor, run, *generation, step),
         CreateAgent { agent, name } => {
             require(role, Authority::Human)?;
             display_name(name)?;
@@ -658,19 +686,9 @@ fn mutate(
         } => {
             require(role, Authority::Scheduler)?;
             text(scope)?;
-            if scope.split('/').any(|part| matches!(part, "" | "." | "..")) {
-                return Err(Error::Invalid);
-            }
             let mut current = read::task(tx, p, task)?;
             transition(tx, p, &mut current, role, *expected, TaskState::Assigned)?;
-            if tx
-                .prepare(
-                    "SELECT 1 FROM claims WHERE project=? AND scope=? AND release_evidence IS NULL",
-                )?
-                .exists(params![p, scope])?
-            {
-                return Err(Error::ScopeBusy);
-            }
+            trees::available(tx, p, scope)?;
             if tx
                 .prepare(
                     "SELECT 1 FROM runs WHERE project=? AND agent=?
@@ -868,7 +886,7 @@ fn interrupt(tx: &Transaction<'_>, p: &str, job: &Job) -> Result<()> {
     run_state(tx, p, job, RunState::Interrupted)?;
     if tx.execute(
         "UPDATE operations SET state='uncertain',updated_at=unixepoch()
-            WHERE project=? AND run=? AND state IN ('pending','complete')",
+            WHERE project=? AND run=? AND state IN ('pending','complete','uncertain')",
         params![p, run.as_str()],
     )? != 1
     {
@@ -883,7 +901,10 @@ pub(super) fn recover(conn: &mut Connection) -> Result<()> {
     let tx = conn.transaction()?;
     let rows = tx
         .prepare(
-            "SELECT project,id FROM runs WHERE state IN ('preparing','starting','running','waiting','stopping') ORDER BY project,id",
+            "SELECT project,id FROM runs WHERE state IN ('preparing','starting','running','waiting','stopping')
+            AND NOT EXISTS(SELECT 1 FROM operations o WHERE o.project=runs.project AND o.run=runs.id
+              AND o.state='uncertain' AND o.proposed_oid IS NOT NULL AND runs.state='stopping')
+            ORDER BY project,id",
         )?
         .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
         .collect::<rusqlite::Result<Vec<_>>>()?;

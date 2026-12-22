@@ -42,7 +42,7 @@ For BR-05, snapshots order runs oldest first. Query `run.output` with the exact 
 
 Use `npm run build:editor` to bundle the host, sidebar and the three fingerprinted Rust binaries. The BR-05 editor targets VS Code 1.105+ on macOS. See the [visual spec](docs/UI.md), [pinned Facade study](docs/FACADE.md) and [test obligations](docs/TESTING.md). Use only trusted local fixture workspaces. Keep secrets, process control, terminal input and raw protocol frames out of the webview.
 
-The BR-06 library uses a detached Git worktree per attempt. Read [the Git protocol](docs/GIT.md) and [data contract](docs/DATA.md) before changing ownership, claims or snapshot behavior. Keep changes in the source checkout untouched.
+The BR-06 library uses a detached Git worktree per attempt. Read [the Git protocol](docs/GIT.md) and [data contract](docs/DATA.md) before changing ownership, claims or snapshot behavior. Migration 007 binds each managed Git run to an ownership token, path, directory identity and phase. Keep changes in the source checkout untouched.
 
 ## Continue safely
 
