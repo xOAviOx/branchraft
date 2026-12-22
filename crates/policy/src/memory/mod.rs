@@ -11,13 +11,55 @@ pub const BUDGET: usize = 12 * 1024;
 
 pub fn safe(text: &str) -> bool {
     let lower = text.to_lowercase();
+    let compact: String = lower
+        .chars()
+        .filter(|c| !c.is_whitespace() && !matches!(c, '\'' | '"'))
+        .collect();
+    let assignments = [
+        "token=", "token:", "secret=", "secret:", "apikey=", "apikey:",
+    ];
+    let markers = [
+        "bearer ",
+        "ghp_",
+        "gho_",
+        "github_pat_",
+        "xoxb-",
+        "api_key",
+        "api-key",
+        "apikey",
+        "password",
+        "-----begin",
+        "authorization",
+        "://",
+        "~/",
+        "../",
+        "\\",
+        ".env",
+        ".ssh",
+        "private key",
+    ];
+    let unsafe_char = |c: char| {
+        c.is_control()
+            || matches!(c,'\u{200b}'..='\u{200f}'|'\u{2028}'..='\u{202e}'|'\u{2060}'..='\u{206f}'|'\u{feff}')
+    };
     !text.trim().is_empty()
-        && !text.chars().any(|c| c.is_control() || matches!(c, '\u{200b}'..='\u{200f}'|'\u{202a}'..='\u{202e}'|'\u{2060}'..='\u{206f}'|'\u{feff}'))
-        && !["bearer ", "sk-", "ghp_", "gho_", "github_pat_", "xoxb-", "api_key", "api-key", "apikey", "password", "-----begin", "token=", "token:", "authorization", "secret=", "secret:", "://", "~/", "../", "\\", ".env", ".ssh", "private key"]
-            .iter().any(|s|lower.contains(s))
-        && !text.split(|c:char| c.is_whitespace() || "\"'`=:<([{".contains(c))
-            .any(|s| s.starts_with('/') || s.len()>=40 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b"_+-=".contains(&b)))
-        && !text.split(|c:char| !c.is_ascii_hexdigit()).any(|s|s.len()>=48)
+        && !text.chars().any(unsafe_char)
+        && !assignments.iter().any(|s| compact.contains(s))
+        && !markers.iter().any(|s| lower.contains(s))
+        && !lower
+            .match_indices("sk-")
+            .any(|(at, _)| at == 0 || !lower.as_bytes()[at - 1].is_ascii_alphanumeric())
+        && !text
+            .split(|c: char| c.is_whitespace() || "\"'`=:<([{},;|".contains(c))
+            .any(|s| {
+                s.starts_with('/')
+                    || s.len() >= 40
+                        && s.bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || b"_+-=".contains(&b))
+            })
+        && !text
+            .split(|c: char| !c.is_ascii_hexdigit())
+            .any(|s| s.len() >= 48)
 }
 
 pub fn valid(d: &Draft) -> bool {
@@ -80,7 +122,15 @@ pub fn rank(mut facts: Vec<Fact>, work: &Work, now: u32, query: Option<&str>) ->
                 .any(|s| writes.iter().any(|w| applicable(&s, w)))
     });
     let mut ranked = vec![];
-    for f in facts {
+    for mut f in facts {
+        // Avoid disclosing older approvals after the redaction policy tightens.
+        // Keep their identity visible so a mandatory constraint cannot disappear.
+        if !valid(&f.draft) {
+            f.status = "needs_review".into();
+            f.draft.content = "[redacted] Owner review required before continuing.".into();
+            f.draft.symbol = None;
+            f.draft.check = None;
+        }
         let d = &f.draft;
         let terms_match = |s: &str| tokens(s).filter(|v| terms.contains(v)).count();
         let symbol = d.symbol.as_deref().is_some_and(|s| terms_match(s) > 0);

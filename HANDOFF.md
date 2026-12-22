@@ -1,8 +1,8 @@
-# Handoff · BR-09 ready for review
+# Handoff · BR-09 review complete
 
 ## Next session focus
 
-Review [BR-09](plan/COORDINATED-WORK.md#br-09) against [T12 and T18](plan/REVIEW-BR-09.md). Start with `cargo test --offline --locked -p branchraft-orchestrator --test coordination memory::`. Expect five cases. Pay particular attention to the acknowledgement gate after expiry and to the frozen patch after restart.
+Verify the reviewed provider-neutral handoff in an isolated checkout before starting [BR-10](plan/COORDINATED-WORK.md#br-10).
 
 ## Context
 
@@ -11,6 +11,8 @@ Review [BR-09](plan/COORDINATED-WORK.md#br-09) against [T12 and T18](plan/REVIEW
 - Use [warm caches](docs/FOUNDATION.md). The original Mac can run `source ../../work/br-tools/env.sh` in Bash. The handoff feature serves the planning CLI and scoped MCP bridge. The editor workflow is unchanged.
 
 ## Progress
+
+- The owner requested BR-09 review and push followed by BR-10 on a separate branch. The starting commit `bd17c03` was clean. [Review findings](plan/REVIEW-BR-09.md#br-10-takeover-review) cover spaced credentials, paths and ordinary task IDs. Thirty targeted tests, a doctest and Clippy passed.
 
 - The [walkthrough](docs/MEMORY-GUIDE.md) covers owner decisions, provider-neutral briefings, expiry, quota preservation and a local Markdown preview. [Migration 010](crates/store/migrations/010_memory.sql) tracks exact run inputs. [D15](docs/DECISIONS.md) requires linked proofs to go stale on effective changes.
 - The backup regression was corrected. On the tested implementation `bash scripts/check-offline-macos.sh` passed 107 Rust tests, one doctest, 14 Node tests and two clean regenerations. `npm run test:host` passed and captured 28 images. See [review evidence](plan/REVIEW-BR-09.md) for the CLI smoke run and limitations.

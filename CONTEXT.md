@@ -68,6 +68,8 @@ The [BR-09 walkthrough](docs/MEMORY-GUIDE.md) exercises [runtime memory](docs/ME
 
 For planning CLI homes, use `branchraft plan suggest TASK KEY` with a JSON draft on stdin, then `plan review 0 KEY` and `plan decide NAME REV approve KEY`. The agent can read and acknowledge exact page digests with `read_briefing` and `ack_briefing`. The owner can render a local Markdown preview with `branchraft plan handoff TASK KEY`. A preview never launches a replacement. `plan purge_preview KEY` lists the local counts and retained run IDs without deletion. A writer heartbeat signals `briefing_required` after an effective change. See [BR-09 evidence](plan/REVIEW-BR-09.md) and [D15](docs/DECISIONS.md). See the [shared frames](fixtures/protocol/memory.jsonl) and [memory tests](tests/memory/flow.rs).
 
+On BR-09 review the memory filter was tightened for spaced credentials and path delimiters. An older rule marked `needs_review` requires an owner decision before the writer can acknowledge the page. Reopening a plan refreshes affected page digests.
+
 ## Continue safely
 
 Implementation has been requested starting at BR-01. Work in task-sized increments, keep development offline and update this file when the build entry points or contracts change. Check the handoff for the current implementation branch. At takeover, first inspect Git and the board. Reconcile stale claims with commits and checks, then follow [AGENTS.md](AGENTS.md). If the source repository is unavailable, ask for a source archive before making incompatible design choices. Never paste provider credentials, private prompts or raw terminal logs into handoffs.

@@ -114,3 +114,29 @@ fn preview_redacts_untrusted_output_and_points_to_the_pending_check() {
         assert!(!safe(s));
     }
 }
+
+#[test]
+fn a_handoff_keeps_task_ids_but_hides_spaced_credentials_and_absolute_paths() {
+    for s in [
+        "secret = sample",
+        "Access_Token : sample",
+        "see,/Users/owner/file",
+        "line\u{2028}heading",
+        "Bearer  sample",
+    ] {
+        assert!(!safe(s), "unexpected public text: {s:?}");
+    }
+    assert!(safe("task-42"));
+    assert!(safe("src/task-list.ts"));
+    assert!(!safe("key: sk-example"));
+}
+
+#[test]
+fn older_approvals_retain_their_identity_without_leaking_text() {
+    let mut rule = row(1);
+    rule.draft.content = "access_token = example".into();
+    let ranked = rank(vec![rule], &work(), 101, None);
+    assert_eq!(ranked[0].draft.name, "rule.1");
+    assert_eq!(ranked[0].status, "needs_review");
+    assert!(!ranked[0].draft.content.contains("example"));
+}

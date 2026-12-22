@@ -355,6 +355,13 @@ pub(super) fn ready(tx: &Transaction<'_>, p: &str, id: &str) -> Result<bool> {
 
 pub(super) fn ack(tx: &Transaction<'_>, p: &str, run: &str, page: u16, digest: &str) -> Result<()> {
     expire(tx, p)?;
+    let id = RunId::try_from(run.to_owned()).map_err(|_| Error::Invalid)?;
+    let pages = build(tx, p, &id, records(tx, p, None)?)?;
+    if !pages.iter().any(|b| {
+        b.page == page && b.digest == digest && b.facts.iter().all(|f| f.status == "approved")
+    }) {
+        return Err(Error::Denied);
+    }
     if tx.execute(
         "UPDATE briefing_pages SET acknowledged=1
         WHERE project=? AND run=? AND page=? AND digest=?",
@@ -387,6 +394,8 @@ impl Store {
             for run in runs {
                 pin(&tx,&p,&run.try_into().map_err(|_|Error::Integrity)?)?;
             }
+            // Changed redaction rules require new receipts for affected runs.
+            refresh(&tx,&p)?;
             tx.commit()?;
             Ok(())
         })
