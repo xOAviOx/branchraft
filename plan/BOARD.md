@@ -8,8 +8,8 @@
 | [BR-02](FOUNDATION.md#br-02) | Local store and journal | BR-01 | Done | Persistence | [Integrated](REVIEW-BR-02.md) |
 | [BR-03](FOUNDATION.md#br-03) | Fixture CLI, jobs and PTYs | BR-01 | Done | Runtime | [Checks and limitations](REVIEW-BR-03.md) |
 | [BR-04](FOUNDATION.md#br-04) | Daemon, authenticated transport and CLI | BR-02, BR-03 | Done | Integrator | [Checks and limitations](REVIEW-BR-04.md) |
-| [BR-05](FOUNDATION.md#br-05) | VS Code panel and editor terminals | BR-04 | Review | Editor | [Checks and limitations](REVIEW-BR-05.md) |
-| [BR-06](COORDINATED-WORK.md#br-06) | Worktrees, path claims and snapshots | BR-02 | Ready | — | — |
+| [BR-05](FOUNDATION.md#br-05) | VS Code panel and editor terminals | BR-04 | Done | Editor | [Checks and limitations](REVIEW-BR-05.md) |
+| [BR-06](COORDINATED-WORK.md#br-06) | Worktrees, path claims and snapshots | BR-02 | Active | Git integration | [Checkpoint](../HANDOFF.md) |
 | [BR-07](COORDINATED-WORK.md#br-07) | Plans, task queue and scoped MCP | BR-04, BR-06 | Waiting | — | — |
 | [BR-08](COORDINATED-WORK.md#br-08) | Provider adapters and usage ingestion | BR-03, BR-04 | Ready | — | — |
 | [BR-09](COORDINATED-WORK.md#br-09) | Accepted memory and handoff export | BR-07 | Waiting | — | — |
@@ -20,7 +20,7 @@
 | [BR-14](DELIVERY.md#br-14) | Controlled repairs and opt-in local automation | BR-13 | Waiting | — | — |
 | [BR-15](DELIVERY.md#br-15) | Recovery, hardening and local VSIX | BR-14 | Waiting | — | — |
 
-BR-02 and BR-03 are integrated on this feature branch per owner request. Their original review records remain available. BR-04 was reviewed at `6bb40a5`; its four integration follow-ups are resolved inside BR-05. Main integration remains pending.
+BR-02 and BR-03 are integrated on this feature branch per owner request. Their original review records remain available. BR-04 was reviewed at `6bb40a5`; its four integration follow-ups are resolved inside BR-05. The BR-05 rerun passed at `2e6dfb2`. GitHub main integration remains pending.
 
 ## How to update
 

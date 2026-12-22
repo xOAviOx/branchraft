@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/domain", "crates/wire", "crates/store", "crates/runtime", "crates/providers", "fixtures/cli", "crates/daemon", "crates/cli"]
+members = ["crates/domain", "crates/wire", "crates/store", "crates/runtime", "crates/providers", "fixtures/cli", "crates/daemon", "crates/cli", "crates/git"]
 resolver = "3"
 
 [workspace.package]
@@ -29,6 +29,8 @@ branchraft-store = { path = "crates/store" }
 branchraft-wire = { path = "crates/wire" }
 base64 = "0.22"
 getrandom = "0.4"
+unicode-normalization = "0.1.25"
+caseless = "0.2.2"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

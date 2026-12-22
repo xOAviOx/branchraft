@@ -32,7 +32,7 @@ For example, the cart and checkout disagree for a $100 order with a one-cent cou
 
 The [BR-01 foundation](docs/FOUNDATION.md) merged in PR #1. The workspace pins Rust 1.100.1 and Node 24.24.0. With warm caches run `npm run check:foundation`. Use `npm run generate` to derive JSON Schema and TypeScript definitions from Rust. The original `npm run --silent fixture` exercises the in-memory protocol.
 
-The [SQLite store](docs/STORE.md) and [terminal runtime](docs/RUNTIME-GUIDE.md) were integrated at `3304a53`. The [BR-04 daemon and CLI](docs/DAEMON.md) run one built-in project, `p1`, per private home. Build with `cargo build --workspace --bins --locked --offline`, select a fresh short `BRANCHRAFT_HOME` outside the checkout and use `target/debug/branchraft pair` before `target/debug/branchraft doctor`. No external provider, editor or Git automation is enabled. Pairing files are private to disposable fixture homes. The editor still needs Workspace Trust and OS-backed credential storage.
+The [SQLite store](docs/STORE.md) and [terminal runtime](docs/RUNTIME-GUIDE.md) were integrated at `3304a53`. The [BR-04 daemon and CLI](docs/DAEMON.md) run one built-in project, `p1`, per private home. Build with `cargo build --workspace --bins --locked --offline`, select a fresh short `BRANCHRAFT_HOME` outside the checkout and use `target/debug/branchraft pair` before `target/debug/branchraft doctor`. The editor uses a separate verifier, Workspace Trust and VS Code SecretStorage. Live providers and Git promotion stay disabled.
 
 For client work use the [v1 examples](fixtures/protocol/daemon.jsonl) and [protocol](docs/PROTOCOL.md). Snapshot first, watch from its cursor on a second connection and resync on gaps. Only a foreground viewer may type or resize. Detach preserves the session. Reconnect with a partial redraw and never replay input. Preserve operation keys on retries. Dispatch only fresh admissions after recording lock identity. A missing or substituted lock after arming must keep recovery blocked. Exit never grants approval.
 
@@ -41,6 +41,8 @@ Run `cargo test --locked --offline -p branchraft-cli --test ipc` for the socket 
 For BR-05, snapshots order runs oldest first. Query `run.output` with the exact managed run and generation for normalized read-only records, including after restart. Editor pairing uses a SecretStorage capability over a private pipe. Migration 006 retains only managed facts.
 
 Use `npm run build:editor` to bundle the host, sidebar and the three fingerprinted Rust binaries. The BR-05 editor targets VS Code 1.105+ on macOS. See the [visual spec](docs/UI.md), [pinned Facade study](docs/FACADE.md) and [test obligations](docs/TESTING.md). Use only trusted local fixture workspaces. Keep secrets, process control, terminal input and raw protocol frames out of the webview.
+
+The BR-06 library uses a detached Git worktree per attempt. Read [the Git protocol](docs/GIT.md) and [data contract](docs/DATA.md) before changing ownership, claims or snapshot behavior. Keep changes in the source checkout untouched.
 
 ## Continue safely
 
