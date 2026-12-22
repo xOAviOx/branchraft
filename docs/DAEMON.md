@@ -54,6 +54,10 @@ A stop acknowledges `stopping`. Wait until `active` reaches zero before launchin
 
 A completed job appears once as `exited`. A stopped session becomes `cancelled`. The task ends `blocked` because the fixture provides no verified candidate. Failures also leave the task blocked. Once there are no active or uncertain writers, use `"$br" shutdown`. An idle instance without clients exits after 60 seconds. The private home persists. Do not commit, share or reuse its pairing file for another build.
 
+## Read managed usage
+
+Use `"$br" usage "$run_id" 1` with the **managed** run ID and generation from the snapshot. The example above first assigned `run_id` to an interactive session. For a self-contained example, follow the [BR-08 walkthrough](PROVIDERS.md#inspect-a-durable-run). Results survive a completed shutdown. Wait for the old daemon to exit before reconnecting. A null price means no estimate is available.
+
 ## Connect an editor client
 
 Use the [33 example frames](../fixtures/protocol/daemon.jsonl) as post-authentication examples. They combine two connections, substitute stable sample identifiers and include replies and events. They are not an input script. The [Rust tests](../crates/wire/tests/codec.rs) and [TypeScript tests](../protocol/test/codec.test.mjs) check the same bytes. The original in-memory BR-01 example uses a different synthetic plan and snapshot.

@@ -26,6 +26,8 @@ Index tasks by project/state/ready time, runs by task and generation, active cla
 
 [Migration 008](../crates/store/migrations/008_plans.sql) records the immutable plan definition, approval time, pause flag, parent requests, stop reason, last heartbeat, scoped message target and delivery status, and result reports. The [coordination store](../crates/store/src/plans.rs) binds each approved task to a revision, its dependencies and its checked base. The CLI fixture permits one approved plan per private project.
 
+[Migration 009](../crates/store/migrations/009_measurements.sql) adds a bounded `measurement` JSON column to `usage_events`. The [typed observation](../crates/domain/src/meter.rs) preserves raw counts, basis and optional estimate for each source and event ID. The session baseline is local. The client receives only [aggregate usage](PROVIDERS.md). Missing evidence stays unknown and the charges table is independent.
+
 ## Atomic changes and restart
 
 Every durable mutation follows a transaction. Validate principal, idempotency key and expected revision. Update the record, write any pending side-effect operation and append the new event. Commit, then notify subscribers. Record operation completion in a second transaction after observing its external effect. Never launch Git or a provider inside a SQL transaction.

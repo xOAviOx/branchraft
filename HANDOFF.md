@@ -1,19 +1,24 @@
-# Handoff · BR-08 provider integration
+# Handoff · BR-08 ready for review
 
 ## Next session focus
 
-Repeat the offline checkout after updating the board and preserving the measured prefix on bad input. Use the [runtime](docs/RUNTIME.md) and [cost contract](docs/ROUTING.md).
+Review [BR-08](plan/COORDINATED-WORK.md#br-08) against [T05 and the T11 ingestion cases](plan/REVIEW-BR-08.md). Start with `cargo test --locked --offline -p branchraft-providers --test adapters`. Expect ten tests. Verify that missing baselines stay unknown and invalid final records cannot report success.
 
 ## Context
 
-The owner asked to continue from `80da29f` on `work/br-07-orchestration`. Provider integration owns `work/br-08-providers`. Keep both main branches unchanged and check the feature branch offline before publishing. The original Mac uses `source ../../work/br-tools/env.sh` in Bash.
+- The integration branch is `work/br-08-providers` from `80da29f` on `work/br-07-orchestration`. Verified implementation `bbbaaf4` is followed by documentation. Resolve the final commit with `git rev-parse HEAD`. The provider integrator inherited a clean tree and left no pending implementation edits.
+- Keep local and GitHub main unchanged. Use [warm caches](docs/FOUNDATION.md). The original Mac can run `source ../../work/br-tools/env.sh` in Bash. No live providers, credentials or paid calls are needed.
 
 ## Progress
 
-The tree was clean. All ten inherited scheduler cases passed. The BR-07 acceptance review found early inbox delivery receipts. The corrected delivery order passed 11 coordination tests and 13 daemon IPC tests. See [BR-07 evidence](plan/REVIEW-BR-07.md). After `5ba3bcc` the managed stdin and normalized counter changes passed 19 domain, runtime and fixture tests. From `bd12b4c`, migration 009 and the read-only usage command passed 18 store tests, one doctest and the IPC restart check. From `d04a3ce` the new adapter tests passed all nine cases and strict workspace Clippy passed. The interruption case now keeps partial usage separately from final session totals.
+- [BR-07 review](plan/REVIEW-BR-07.md#br-08-takeover-review) corrected inbox delivery at `5ba3bcc`. A recipient must retrieve a complete verified page before acknowledging it.
+- The [provider walkthrough](docs/PROVIDERS.md) covers argument and capability checks, bounded stdin, structured output, interrupted sessions and usage. The daemon and editor continue to launch only the built-in fixture.
+- [Decision D14](docs/DECISIONS.md) and [migration 009](crates/store/migrations/009_measurements.sql) cover per-attempt counters, cumulative baselines and estimates. `branchraft usage RUN GENERATION` reads the paired daemon’s stored facts over [v1](docs/PROTOCOL.md). A crash before exit accounting can lose measurements. Estimates never create charges.
 
-At `f1534b6` all 95 Rust tests and one doctest passed in isolation. The documentation check caught BR-11 still marked Waiting after BR-07 completion. Its prerequisites are met. The first editor pass closed during the viewport checks. Repeat with a fresh profile.
+## Verification
 
-## Limits
+`bash scripts/check-offline-macos.sh` passed on the implementation with 96 Rust tests, one doctest, 14 Node tests and two clean regenerations. The initial board failure was corrected. `npm run test:host` passed on a fresh profile after an earlier window closed. See [the review record](plan/REVIEW-BR-08.md) for limitations and reproduction. Live CLI compatibility and production Keychain reload remain unverified.
 
-No real CLI invocations, credentials, paid inference, promotion or changes to the editor workflow. Use only local executable shims. Keep live compatibility explicitly unverified.
+## Board
+
+[BR-09](plan/COORDINATED-WORK.md#br-09) is the next ready packet in sequence. Its scope is approved project memory and redacted handoff export. BR-11 also has its prerequisites. BR-10 waits for BR-08 acceptance. No second writer is active.

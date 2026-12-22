@@ -1,6 +1,6 @@
 # Agent runtime and provider integration
 
-See the [BR-03 runtime guide](RUNTIME-GUIDE.md) for the implemented fixture, exact limits and integration instructions. The broader provider matrix below describes later targets.
+See the [BR-03 runtime guide](RUNTIME-GUIDE.md) for the implemented fixture, exact limits and integration instructions. The [BR-08 guide](PROVIDERS.md) covers synthetic adapter profiles, structured output and resume. The matrix also includes live targets that remain disabled.
 
 ## Two execution modes
 

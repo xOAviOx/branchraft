@@ -8,6 +8,8 @@ The [BR-06 Git library](docs/WORKTREES.md) reserves paths, isolates writers in w
 
 **Try [BR-07 coordination](docs/PLANS.md).** Propose a shipping plan, approve its exact revision and dispatch independent tasks into isolated worktrees. Use the local CLI or run `cargo test --offline --locked -p branchraft-cli --test ipc planning_bridges` to verify that two fixture agents exchange a message over MCP.
 
+**Replay [BR-08 provider usage](docs/PROVIDERS.md).** Run `cargo run --offline --locked -p branchraft-providers --example provider_replay` to see how synthetic Codex and Claude results are counted across retries and resume. The paired CLI can also read a stored fixture run with `branchraft usage RUN GENERATION`.
+
 ## Run the foundation
 
 Use Rust 1.100.1 and Node 24.24.0. See [setup, pinned tools and cache instructions](docs/FOUNDATION.md) before the first run. From a checkout with warm caches, run the following.

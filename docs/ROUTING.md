@@ -26,6 +26,8 @@ Rank by weighted sum, then higher Q, then stable profile ID. Sample normalized i
 
 ## Cost ledger
 
+[BR-08](PROVIDERS.md) implements ingestion and per-attempt observations. Routing, policy ranking and confirmed charge reconciliation remain [BR-10](../plan/COORDINATED-WORK.md#br-10).
+
 - Store measured usage events once per run/source/event ID. A cumulative report replaces the previous total or contributes the verified positive delta. Never sum repeated snapshots. Persist partial usage on failure. An interrupted request can have unknown residual cost.
 - Codex [non-interactive output](https://developers.openai.com/codex/noninteractive/) can provide input, cached input, output and reasoning breakdowns. Treat cached input as a subset when that schema defines it so. Never double count reasoning tokens included in output. A token count alone is not a bill.
 - Claude Code's [cost documentation](https://code.claude.com/docs/en/agent-sdk/cost-tracking) identifies client estimates and cumulative totals across resumed sessions. Keep the session baseline. If the baseline is unavailable, mark the attempt allocation unknown. Never label `total_cost_usd` as a confirmed debit.

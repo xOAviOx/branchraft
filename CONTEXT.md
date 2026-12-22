@@ -42,7 +42,7 @@ For BR-05, snapshots order runs oldest first. Query `run.output` with the exact 
 
 Use `npm run build:editor` to bundle the host, sidebar and the three fingerprinted Rust binaries. The BR-05 editor targets VS Code 1.105+ on macOS. See the [visual spec](docs/UI.md), [pinned Facade study](docs/FACADE.md) and [test obligations](docs/TESTING.md). Use only trusted local fixture workspaces. Keep secrets, process control, terminal input and raw protocol frames out of the webview.
 
-The [BR-06 library](docs/WORKTREES.md) uses a detached Git worktree per attempt. It is currently limited to synchronous local fixtures and has no editor or provider entry point. Read [the Git protocol](docs/GIT.md) and [data contract](docs/DATA.md) before changing ownership, claims or snapshot behavior. Migration 007 binds each managed Git run to an ownership token, path, directory identity and phase. Run \`cargo test --locked --offline -p branchraft-git\` against disposable repositories. Only a fresh admission returns a writer. Inspect both rename endpoints before freeze. A held writer keeps its claims, and reconciliation never retries a Git write. A frozen snapshot enters checking. No integration branch is moved. Keep changes in the source checkout untouched.
+The [BR-06 library](docs/WORKTREES.md) uses a detached Git worktree per attempt. It is currently limited to synchronous local fixtures and has no editor or provider entry point. Read [the Git protocol](docs/GIT.md) and [data contract](docs/DATA.md) before changing ownership, claims or snapshot behavior. Migration 007 binds each managed Git run to an ownership token, path, directory identity and phase. Run `cargo test --locked --offline -p branchraft-git` against disposable repositories. Only a fresh admission returns a writer. Inspect both rename endpoints before freeze. A held writer keeps its claims, and reconciliation never retries a Git write. A frozen snapshot enters checking. No integration branch is moved. Keep changes in the source checkout untouched.
 
 BR-06 review added protections for hidden source edits, managed roots inside linked checkouts and changed dirty observations on retry. BR-07 builds on this corrected Git admission path.
 
@@ -52,11 +52,13 @@ Use a separate paired CLI fixture home for [BR-07 planning](docs/PLANS.md). Run 
 
 Compatible frozen dependencies are combined in a temporary Git index before admission. Only matching parent OIDs can spend a plan attempt. Keep the writer bridge initialized during work. Four missed five-second heartbeats fence the run. A suspect run keeps its claims until explicitly frozen. A frozen result never approves a candidate.
 
-BR-08 is developing the provider adapters on top of the BR-07 fixture stack. No live CLI is enabled. Inbox delivery requires retrieving the full page of verified message bodies before acknowledgment.
+The [BR-07 review](plan/REVIEW-BR-07.md#br-08-takeover-review) tightened inbox delivery. A recipient must retrieve the full page of verified message bodies before acknowledgment.
+
+The [BR-08 provider library](docs/PROVIDERS.md) supports synthetic Codex and Claude profiles. The daemon and editor use only the built-in fixture. All live versions stay disabled and unverified. See [BR-08 checks](plan/REVIEW-BR-08.md) and [D14](docs/DECISIONS.md).
 
 For provider work use the [measurement types](crates/domain/src/meter.rs). Input includes both cache buckets and output includes any reported reasoning. A missing resumed baseline leaves the attempt allocation unknown. Managed prompt bytes go through the bounded stdin pipe.
 
-Migration 009 stores normalized observations. The paired CLI exposes `branchraft usage RUN GENERATION` through the read-only `run.usage` method. Integers travel as decimal strings. No measurement creates a confirmed charge.
+Migration 009 stores normalized observations. The paired CLI exposes `branchraft usage RUN GENERATION` through the read-only `run.usage` method. Token counts and estimated micro-USD travel as nullable decimal strings. No measurement creates a confirmed charge.
 
 The offline profiles accept only [the checked-in executable shim](fixtures/providers/shim.sh). Use `cargo run --locked --offline -p branchraft-providers --example provider_replay` for a synthetic usage walkthrough. No installed provider is invoked.
 

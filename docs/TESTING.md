@@ -6,6 +6,8 @@ Run `cargo test --locked --offline -p branchraft-git --test worktrees` for T06 a
 
 For T07 and T10 run the [coordination tests](../tests/plans/coordination.rs) and [real daemon cases](../tests/ipc/daemon.rs). The [BR-07 evidence](../plan/REVIEW-BR-07.md) records the scope and remaining limits.
 
+For T05 and the ingestion portion of T11, run `cargo test --locked --offline -p branchraft-providers --test adapters` and follow the [BR-08 evidence](../plan/REVIEW-BR-08.md). The [offline demo](PROVIDERS.md) shows a cumulative session across attempts.
+
 ## Test matrix
 
 | ID | Exercise | Required observation |

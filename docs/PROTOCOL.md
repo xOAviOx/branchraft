@@ -8,6 +8,8 @@ For BR-04, `project.open` accepts `p1` with empty parameters. No caller-supplied
 
 [BR-07 coordination](PLANS.md) adds `plan.action` on paired CLI connections and `tool.call` only on run connections. The latter negotiate `reader` or `writer` through a single-use ticket. A run connection cannot switch to another method family. These v1 extensions use the `p1` fixture envelope and a separate internal project for Git-backed plans. Use plan status for their state. The original terminal snapshot and event stream remain separate. See the [closed action and response types](../crates/wire/src/coordination.rs), [shared valid frames](../fixtures/protocol/plans.jsonl) and [negative corpus](../fixtures/protocol/rejected.txt).
 
+The BR-08 v1 capability `run.usage` is read-only and available to paired clients on `p1`. Supply the exact run and generation. The [shared frames](../fixtures/protocol/measured.jsonl) use a numeric record count and nullable decimal strings for token amounts and estimated USD micros. `incomplete` means the token allocation is missing or the run has not reached `exited` or `frozen`. A complete token allocation may still have an unknown estimate. Session IDs and raw observations stay private. MCP grants cannot call this method.
+
 ## Transport and identity
 
 - Unix domain stream socket inside a short user-private runtime directory, mode 0600, parent 0700. Check directory ownership, socket type, symlinks, path length and peer UID. Fail safely if another server owns the address. No TCP listener.
