@@ -1,0 +1,6 @@
+{"method":"plan.action","v":1,"id":"draft","project":"p1","key":"p","params":{"action":"shipping"}}
+{"method":"plan.action","v":1,"id":"ok","project":"p1","key":"a","params":{"action":"approve","plan":"shipping-v1","revision":1}}
+{"method":"plan.action","v":1,"id":"launch","project":"p1","key":"d","params":{"action":"dispatch"}}
+{"method":"tool.call","v":1,"id":"msg","project":"p1","params":{"name":"send_message","arguments":{"recipient":"quote","text":"Compare totals","key":"send1"}}}
+{"v":1,"id":"ack","result":{"coordination":"changed","receipt":"7"}}
+{"v":1,"id":"read","result":{"coordination":"inbox","messages":[{"id":"m1","sender":"cart","text":"Compare totals"}]}}

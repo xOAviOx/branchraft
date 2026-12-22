@@ -46,7 +46,7 @@ The [BR-06 library](docs/WORKTREES.md) uses a detached Git worktree per attempt.
 
 BR-06 review added protections for hidden source edits, managed roots inside linked checkouts and changed dirty observations on retry. BR-07 builds on this corrected Git admission path.
 
-Migration 008 adds durable plan revisions, child proposals, stop reasons, heartbeats and inbox delivery. The generated v1 contract adds closed `plan.action` and `tool.call` envelopes. Enable them only through the corresponding authenticated principal.
+Migration 008 adds durable plan revisions, child proposals, stop reasons, heartbeats and inbox delivery. The [shared plan frames](fixtures/protocol/plans.jsonl) exercise both Rust and TypeScript. The generated v1 contract adds closed `plan.action` and `tool.call` envelopes. Enable them only through the corresponding authenticated principal.
 
 Use a separate paired CLI fixture home for planning. The shipping fixture is in [shipping.json](fixtures/plans/shipping.json). The daemon owns the queue and a synthetic repository. The MCP bridge exchanges a short-lived ticket for a run identity.
 

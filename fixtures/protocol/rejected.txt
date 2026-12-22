@@ -25,3 +25,7 @@
 {"method":"term.input","v":1,"id":"q2","project":"p1","params":{"viewer":"viewer1","seq":"1","bytes":"aGkK"}}
 {"method":"term.attach","v":1,"id":"q3","project":"p1","params":{"run":"run1","generation":0}}
 {"method":"project.watch","v":1,"id":"q4","project":"p1","params":{"after":0}}
+{"v":1,"id":"m","method":"tool.call","project":"p1","params":{"name":"read_inbox","arguments":{"run":"other"}}}
+{"v":1,"id":"m","method":"tool.call","project":"p1","params":{"name":"approve","arguments":{}}}
+{"v":1,"id":"m","method":"tool.call","project":"p1","params":{"name":"send_message","arguments":{"recipient":"quote","text":"hi","key":"a","sender":"owner"}}}
+{"v":1,"id":"d","method":"plan.action","project":"p1","key":"x","params":{"action":"propose","plan":{"id":"p","revision":1,"tasks":[],"maxParallel":1,"combinedChecks":[],"limits":{"maxRepairs":1,"maxWallSeconds":4294967296,"maxAttempts":2,"externalInference":false}}}}
