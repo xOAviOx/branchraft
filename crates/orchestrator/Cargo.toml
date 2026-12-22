@@ -1,0 +1,20 @@
+[package]
+name = "branchraft-orchestrator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+branchraft-domain.workspace = true
+branchraft-wire.workspace = true
+branchraft-store.workspace = true
+branchraft-git.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

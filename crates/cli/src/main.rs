@@ -22,6 +22,9 @@ const HELP: &str = "Set BRANCHRAFT_HOME to a private fixture directory. Commands
   branchraft pair | doctor | snapshot | watch AFTER | shutdown
   branchraft agent list | agent create ID NAME KEY
   branchraft agent rename ID REV NAME KEY | agent pin ID REV true|false KEY
+  branchraft plan shipping|status|dispatch|pause|resume KEY
+  branchraft plan approve PLAN REV KEY | plan cancel|freeze|approve_child|revoke TASK KEY
+  branchraft mcp TASK [reader]  (MCP over stdio, running task only)
   branchraft submit TASK KEY
   branchraft run TASK AGENT managed|interactive KEY [REV]
   branchraft stop RUN GENERATION KEY | console RUN GENERATION
@@ -395,6 +398,64 @@ fn console(client: &mut Client, target: w::Target) -> io::Result<()> {
     Ok(())
 }
 
+fn plan(home: &Path, args: &[&str]) -> io::Result<bool> {
+    use w::PlanAction::*;
+    let (key, parts) = args.split_last().ok_or_else(invalid)?;
+    let action = match parts {
+        ["shipping"] => Shipping,
+        ["status"] => Status,
+        ["dispatch"] => Dispatch,
+        ["pause"] => Pause,
+        ["resume"] => Resume,
+        ["approve", p, rev] => Approve {
+            plan: id(p)?,
+            revision: Revision::new(rev.parse().map_err(|_| invalid())?).ok_or_else(invalid)?,
+        },
+        ["cancel", t] => Cancel { task: id(t)? },
+        ["freeze", t] => Freeze { task: id(t)? },
+        ["approve_child", t] => ApproveChild { task: id(t)? },
+        ["revoke", t] => Revoke { task: id(t)? },
+        _ => return Err(invalid()),
+    };
+    client(home)?.print(
+        Req::Plan {
+            v: V1,
+            id: id("plan")?,
+            project: id("p1")?,
+            key: id(key)?,
+            params: Box::new(action),
+        },
+        false,
+    )
+}
+
+fn bridge(home: &Path, task: &str, reader: bool) -> io::Result<bool> {
+    use std::os::unix::process::CommandExt;
+    let request = Req::Plan {
+        v: V1,
+        id: id("bridge")?,
+        project: id("p1")?,
+        key: id(&local::random_id()?)?,
+        params: Box::new(w::PlanAction::Grant {
+            task: id(task)?,
+            reader,
+        }),
+    };
+    let Frame::Success(w::Success {
+        result: Body::Coordination(w::Coordination::Grant { credential }),
+        ..
+    }) = client(home)?.call(request)?
+    else {
+        return Err(invalid());
+    };
+    Err(Command::new(local::sibling("branchraft-mcp")?)
+        .env_clear()
+        .current_dir(home)
+        .env("BRANCHRAFT_HOME", home)
+        .env("BRANCHRAFT_GRANT", credential)
+        .exec())
+}
+
 fn run() -> io::Result<bool> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
@@ -421,6 +482,9 @@ fn run() -> io::Result<bool> {
     }
     let home = local::home(false)?;
     match args.as_slice() {
+        ["plan", rest @ ..] => plan(&home, rest),
+        ["mcp", task] => bridge(&home, task, false),
+        ["mcp", task, "reader"] => bridge(&home, task, true),
         ["rpc"] | ["editor-rpc"] => {
             let mut c = connect_host(&home, secret)?;
             let mut stdin = io::stdin().lock();

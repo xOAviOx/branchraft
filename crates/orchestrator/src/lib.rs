@@ -1,0 +1,267 @@
+//! Serialized coordination for a single local Git fixture. An active writer
+//! has no subprocess. Only the daemon owner may consume the handle to freeze it.
+mod graph;
+mod peer;
+pub use graph::validate;
+pub use peer::{Grant, Tickets};
+
+use branchraft_domain::{Authority, MutationKey, RunId, RunState, TaskId, TaskState, Work};
+use branchraft_git::{Admission, Assignment, Repository, Writer};
+use branchraft_store::{Actor, Change, Commit, Control, Error, Progress, Result, Schedule, Store};
+use branchraft_wire::{Coordination as Reply, PlanAction, QueueRow, QueueView, local};
+use sha2::{Digest, Sha256};
+use std::{collections::HashMap, path::Path};
+
+pub struct Coordinator {
+    store: Store,
+    repo: Repository,
+    writers: HashMap<TaskId, Writer>,
+    tickets: Tickets,
+    epochs: HashMap<RunId, u64>,
+}
+
+fn token(s: &str) -> String {
+    local::hex(&Sha256::digest(s.as_bytes()))[..48].to_owned()
+}
+
+fn changed(receipt: String) -> Reply {
+    Reply::Changed { receipt }
+}
+
+fn work<'a>(s: &'a Schedule, id: &TaskId) -> Result<&'a Work> {
+    s.plan
+        .tasks
+        .iter()
+        .chain(s.children.iter().filter_map(|(w, ok)| ok.then_some(w)))
+        .find(|w| &w.id == id)
+        .ok_or(Error::Missing)
+}
+fn run<'a>(s: &'a Schedule, id: &TaskId) -> Result<&'a Progress> {
+    s.runs
+        .iter()
+        .rev()
+        .find(|r| &r.job.task == id)
+        .ok_or(Error::Missing)
+}
+
+fn failure(e: branchraft_git::Error) -> Error {
+    use branchraft_git::Error as G;
+    match e {
+        G::Store(e) => e,
+        G::Scope | G::Invalid | G::Unsupported => Error::Invalid,
+        _ => Error::Recovery,
+    }
+}
+
+impl Coordinator {
+    pub fn open(store: Store, home: &Path, tickets: Tickets) -> Result<Self> {
+        let repo = Repository::fixture(store.clone(), home).map_err(failure)?;
+        for item in repo.inventory().map_err(failure)? {
+            if item.phase == branchraft_store::Phase::Sealing {
+                // No ref write on restart. An absent publication stays held.
+                let _ = repo.reconcile(&item.job.run);
+            }
+        }
+        Ok(Self {
+            store,
+            repo,
+            writers: HashMap::new(),
+            tickets,
+            epochs: HashMap::new(),
+        })
+    }
+    pub fn busy(&self) -> bool {
+        !self.writers.is_empty()
+    }
+    fn schedule(&self) -> Result<Schedule> {
+        self.store.schedule(self.repo.project())
+    }
+    fn apply(
+        &self,
+        principal: &str,
+        authority: Authority,
+        key: &MutationKey,
+        action: Control,
+    ) -> Result<Reply> {
+        let c = self.store.apply(
+            self.repo.project(),
+            &Actor {
+                principal: principal.into(),
+                authority,
+            },
+            key,
+            Change::Plan(action),
+        )?;
+        let receipt = match c {
+            Commit::Applied(r) | Commit::Replayed(r) => r,
+        };
+        Ok(changed(receipt.seq.get().to_string()))
+    }
+
+    /// Fencing revokes grants but never assumes that a lost worker has exited.
+    pub fn tick(&mut self) -> Result<()> {
+        if !self.busy() {
+            return Ok(());
+        }
+        let s = self.schedule()?;
+        for r in &s.runs {
+            if r.job.state == RunState::Running && (r.missed || s.expired) {
+                let reason = if s.expired { "wall_limit" } else { "suspect" };
+                let key = format!("f_{}", token(r.job.run.as_str()))
+                    .try_into()
+                    .map_err(|_| Error::Invalid)?;
+                self.apply(
+                    "clock",
+                    Authority::Scheduler,
+                    &key,
+                    Control::Fence {
+                        run: r.job.run.clone(),
+                        generation: r.job.generation,
+                        reason: reason.into(),
+                    },
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    pub fn host(&mut self, key: &MutationKey, request: PlanAction) -> Result<Reply> {
+        self.tick()?;
+        use PlanAction::*;
+        let action = match request {
+            Shipping => Control::Propose(validate(graph::shipping())?),
+            Propose { plan } => Control::Propose(validate(plan)?),
+            Approve { plan, revision } => Control::Approve(plan, revision),
+            ApproveChild { task } => Control::ApproveChild(task),
+            Status => return self.view(),
+            Dispatch => return self.dispatch(key),
+            Pause => Control::Pause(true),
+            Resume => Control::Pause(false),
+            Cancel { task } => Control::Cancel(task),
+            Freeze { task } => {
+                let state = self.schedule()?;
+                let r = run(&state, &task)?;
+                if let Some(writer) = self.writers.remove(&task) {
+                    return Ok(changed(writer.freeze().map_err(failure)?.oid));
+                }
+                return Ok(changed(
+                    self.repo.reconcile(&r.job.run).map_err(failure)?.oid,
+                ));
+            }
+            Grant { task, reader } => return self.grant(&task, reader),
+            Revoke { task } => {
+                let state = self.schedule()?;
+                let r = run(&state, &task)?;
+                *self.epochs.entry(r.job.run.clone()).or_default() += 1;
+                return Ok(changed("revoked".into()));
+            }
+        };
+        self.apply("owner", Authority::Human, key, action)
+    }
+
+    fn dependencies(&self, s: &Schedule, task: &Work) -> Result<bool> {
+        let mut base = None;
+        for need in &task.needs {
+            let Ok(dep) = run(s, need) else {
+                return Ok(false);
+            };
+            if dep.job.state != RunState::Frozen || dep.reason.is_some() {
+                return Ok(false);
+            }
+            let snap = self.repo.reconcile(&dep.job.run).map_err(failure)?;
+            if base.as_ref().is_some_and(|prior| *prior != snap.oid) {
+                return Ok(false);
+            }
+            base = Some(snap.oid);
+        }
+        Ok(true)
+    }
+
+    fn dispatch(&mut self, key: &MutationKey) -> Result<Reply> {
+        let s = self.schedule()?;
+        let run_id: RunId = format!("r_{}", token(key.as_str()))
+            .try_into()
+            .map_err(|_| Error::Invalid)?;
+        if let Some(r) = s.runs.iter().find(|r| r.job.run == run_id) {
+            return Ok(changed(r.job.task.as_str().to_owned()));
+        }
+        if !s.approved || s.paused {
+            return Err(Error::Denied);
+        }
+        if s.expired || s.runs.len() >= s.plan.limits.max_attempts as usize {
+            return Err(Error::Limit);
+        }
+        for row in s.tasks.iter().filter(|t| t.state == TaskState::Queued) {
+            let task = work(&s, &row.id)?;
+            if !self.dependencies(&s, task)? {
+                continue;
+            }
+            let a = Assignment {
+                key: key.clone(),
+                task: row.id.clone(),
+                expected: row.revision,
+                agent: task.agent.clone(),
+                run: run_id.clone(),
+                scopes: task.writes.clone(),
+            };
+            match self.repo.admit(a).map_err(failure) {
+                Err(Error::ScopeBusy | Error::Busy) => continue,
+                Err(e) => return Err(e),
+                Ok(Admission::Fresh(writer)) => {
+                    self.writers.insert(row.id.clone(), writer);
+                }
+                Ok(Admission::Replayed(_)) => {}
+            }
+            return Ok(changed(row.id.as_str().to_owned()));
+        }
+        Err(Error::ScopeBusy)
+    }
+
+    fn view(&self) -> Result<Reply> {
+        let s = self.schedule()?;
+        let mut tasks = vec![];
+        for row in &s.tasks {
+            let spec = work(&s, &row.id)?;
+            let r = run(&s, &row.id).ok();
+            let mut reason = r.and_then(|r| r.reason.clone());
+            if row.state == TaskState::Queued {
+                reason = if s.expired || s.runs.len() >= s.plan.limits.max_attempts as usize {
+                    Some("limit_reached".into())
+                } else if s.paused {
+                    Some("paused".into())
+                } else if !self.dependencies(&s, spec)? {
+                    Some("awaiting_dependency_base".into())
+                } else {
+                    s.runs
+                        .iter()
+                        .find(|r| r.job.agent == spec.agent && !r.job.released)
+                        .map(|holder| format!("agent_busy {}", holder.job.task.as_str()))
+                };
+            }
+            let state = match r {
+                Some(r) if row.state == TaskState::Assigned => format!("{:?}", r.job.state),
+                _ => format!("{:?}", row.state),
+            }
+            .to_ascii_lowercase();
+            tasks.push(QueueRow {
+                task: row.id.clone(),
+                agent: spec.agent.clone(),
+                state,
+                reason,
+                base: r.map(|r| r.base.clone()),
+                frozen: r.and_then(|r| r.frozen.clone()),
+            });
+        }
+        Ok(Reply::Queue {
+            view: Box::new(QueueView {
+                plan: s.plan,
+                approved: s.approved,
+                paused: s.paused || s.expired,
+                attempts: s.runs.len() as u16,
+                tasks,
+                proposals: s.children.into_iter().map(|(w, _)| w).collect(),
+                reports: s.reports,
+            }),
+        })
+    }
+}

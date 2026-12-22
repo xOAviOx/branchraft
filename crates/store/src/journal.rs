@@ -266,7 +266,7 @@ impl Store {
                     // BR-06 v1 receipts include an observation of the source.
                     // Accept either historical flag only for an otherwise exact retry.
                     let Change::ReserveTree(mut observed) = change else {return Err(Error::KeyConflict);};
-                    observed.dirty=!observed.dirty;
+                    observed.dirty = !observed.dirty;
                     let prior=Sha256::digest(serde_json::to_vec(&(1,role,Change::ReserveTree(observed)))?);
                     if old != prior.as_slice(){return Err(Error::KeyConflict);}
                 }

@@ -1,0 +1,11 @@
+{
+  "id": "shipping-v1",
+  "revision": 1,
+  "maxParallel": 2,
+  "tasks": [
+    {"id":"cart","agent":"cart","kind":"ui","needs":[],"writes":["src/cart.ts"],"checks":["cart-unit"],"goal":"Show shipping eligibility"},
+    {"id":"quote","agent":"quote","kind":"logic","needs":[],"writes":["src/quote.ts"],"checks":["quote-unit"],"goal":"Return the shipping price"}
+  ],
+  "combinedChecks":["shipping-parity","shipping-policy"],
+  "limits":{"maxRepairs":1,"maxWallSeconds":900,"maxAttempts":4,"externalInference":false}
+}

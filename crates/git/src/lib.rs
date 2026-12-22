@@ -389,3 +389,33 @@ fn scopes(record: &Ownership) -> Result<Vec<Scope>> {
         .map(|s| Scope::parse(s).ok_or(Error::Invalid))
         .collect()
 }
+
+pub use repo::confidential as sensitive;
+
+impl Repository {
+    /// The fixture planner never receives a project path from an agent.
+    pub fn fixture(store: Store, private_home: &Path) -> Result<Self> {
+        private_id(private_home)?;
+        let source = private_home.join("planning-fixture");
+        if !source.try_exists()? {
+            fs::DirBuilder::new().mode(0o700).create(&source)?;
+            repo::output(repo::git(&source, &["init", "-b", "main"]))?;
+            repo::output(repo::git(
+                &source,
+                &[
+                    "commit",
+                    "--allow-empty",
+                    "-m",
+                    "Branchraft fixture baseline",
+                ],
+            ))?;
+        }
+        private_id(&source)?;
+        Self::open(
+            store,
+            &source,
+            &private_home.join("planning-trees"),
+            DirtyPolicy::Refuse,
+        )
+    }
+}

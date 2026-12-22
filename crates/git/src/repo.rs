@@ -172,7 +172,7 @@ pub(crate) fn preflight(root: &Path) -> Result<PathBuf> {
 }
 
 /// Never import local credentials or special entries into a private commit.
-pub(crate) fn confidential(path: &str) -> bool {
+pub fn confidential(path: &str) -> bool {
     path.split('/').any(|part| {
         let name = part.to_lowercase();
         matches!(

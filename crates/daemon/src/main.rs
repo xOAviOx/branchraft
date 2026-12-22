@@ -2,6 +2,7 @@
 //! bounded independent client workers. No listener on an IP interface.
 mod engine;
 mod terminal;
+use branchraft_orchestrator::{Coordinator, Grant, Tickets};
 
 use crate::engine::{Engine, Reply, error, project, storage};
 use branchraft_domain::{Failure, RequestId, Sequence};
@@ -114,7 +115,11 @@ fn reply(socket: &mut UnixStream, id: RequestId, result: Reply) -> io::Result<()
     local::send(socket, &frame)
 }
 
-fn authenticate(io: &mut BufReader<UnixStream>, pair: &Pairing) -> io::Result<()> {
+fn authenticate(
+    io: &mut BufReader<UnixStream>,
+    pair: &Pairing,
+    tickets: &Tickets,
+) -> io::Result<Option<Grant>> {
     local::verify_peer(io.get_ref())?;
     let Frame::Request(req) = local::receive(io)? else {
         return Err(local::invalid());
@@ -130,6 +135,7 @@ fn authenticate(io: &mut BufReader<UnixStream>, pair: &Pairing) -> io::Result<()
                         version: w::V1,
                         capabilities: [
                             "fixture",
+                            "plan.action",
                             "project.open",
                             "project.snapshot",
                             "project.watch",
@@ -154,9 +160,25 @@ fn authenticate(io: &mut BufReader<UnixStream>, pair: &Pairing) -> io::Result<()
                         .map(str::to_owned)
                         .to_vec(),
                     })),
-                );
+                )
+                .map(|_| None);
             }
             Failure::VersionMismatch
+        }
+        Request::Hello { params, .. } if params.versions.contains(&1) => {
+            if let Some(grant) = tickets.take(&params.credential) {
+                let mode = if grant.reader { "reader" } else { "writer" };
+                reply(
+                    io.get_mut(),
+                    id,
+                    Ok(ResultBody::Negotiated(w::Negotiated {
+                        version: w::V1,
+                        capabilities: vec!["tool.call".into(), mode.into()],
+                    })),
+                )?;
+                return Ok(Some(grant));
+            }
+            Failure::Unauthorized
         }
         _ => Failure::Unauthorized,
     };
@@ -210,6 +232,7 @@ enum Answer {
 }
 
 struct Call {
+    grant: Option<Grant>,
     request: Request,
     answer: SyncSender<Answer>,
 }
@@ -219,11 +242,12 @@ fn serve(
     pair: &Pairing,
     store: &Store,
     queue: SyncSender<Call>,
+    tickets: Tickets,
 ) -> io::Result<()> {
     socket.set_read_timeout(Some(Duration::from_secs(5)))?;
     socket.set_write_timeout(Some(Duration::from_secs(3)))?;
     let mut io = BufReader::new(socket);
-    authenticate(&mut io, pair)?;
+    let grant = authenticate(&mut io, pair, &tickets)?;
     io.get_ref()
         .set_read_timeout(Some(Duration::from_secs(65)))?;
     let mut console = None;
@@ -232,7 +256,9 @@ fn serve(
             return Err(local::invalid());
         };
         let id = req.id().clone();
-        if req.project() != Some(&project()) {
+        if req.project() != Some(&project())
+            || matches!(&req, Request::Tool { .. }) != grant.is_some()
+        {
             return reply(io.get_mut(), id, Err(error(Failure::Unauthorized)));
         }
         let result = match req {
@@ -250,6 +276,7 @@ fn serve(
                 let (answer, rx) = mpsc::sync_channel(1);
                 if queue
                     .try_send(Call {
+                        grant: grant.clone(),
                         request: req,
                         answer,
                     })
@@ -295,6 +322,9 @@ fn run() -> io::Result<()> {
     let (queue, rx) = mpsc::sync_channel::<Call>(32);
     let mut clients: Vec<thread::JoinHandle<()>> = vec![];
     let mut idle = Instant::now();
+    let tickets = Tickets::default();
+    let mut plans: Option<Coordinator> = None;
+    let mut next_tick = Instant::now();
     let mut shutdown = None;
     loop {
         clients.retain(|t| !t.is_finished());
@@ -305,7 +335,7 @@ fn run() -> io::Result<()> {
             thread::sleep(Duration::from_millis(10));
             continue;
         }
-        if clients.is_empty() && !owner.busy() {
+        if clients.is_empty() && !owner.busy() && !plans.as_ref().is_some_and(Coordinator::busy) {
             if idle.elapsed() >= Duration::from_secs(60) {
                 return Ok(());
             }
@@ -317,8 +347,9 @@ fn run() -> io::Result<()> {
                 Ok((stream, _)) if clients.len() < 24 => {
                     stream.set_nonblocking(false)?;
                     let (token, store, tx) = (pair.clone(), owner.store.clone(), queue.clone());
+                    let credentials = tickets.clone();
                     clients.push(thread::spawn(move || {
-                        let _ = serve(stream, &token, &store, tx);
+                        let _ = serve(stream, &token, &store, tx, credentials);
                     }));
                 }
                 Ok(_) => {}
@@ -328,8 +359,40 @@ fn run() -> io::Result<()> {
             }
         }
         owner.tick();
+        if Instant::now() >= next_tick {
+            if let Some(c) = plans.as_mut() {
+                let _ = c.tick();
+            }
+            next_tick = Instant::now() + Duration::from_secs(1);
+        }
         if let Ok(call) = rx.recv_timeout(Duration::from_millis(10)) {
             let answer = match call.request {
+                Request::Plan { key, params, .. } if !pair.editor => {
+                    let response = (|| {
+                        if plans.is_none() {
+                            plans = Some(Coordinator::open(
+                                owner.store.clone(),
+                                &home,
+                                tickets.clone(),
+                            )?);
+                        }
+                        plans
+                            .as_mut()
+                            .ok_or(branchraft_store::Error::Closed)?
+                            .host(&key, *params)
+                    })();
+                    Answer::Body(response.map(ResultBody::Coordination).map_err(storage))
+                }
+                Request::Tool { params, .. } => {
+                    let response = match (plans.as_mut(), call.grant) {
+                        (Some(c), Some(g)) => c.tool(&g, *params),
+                        _ => Err(branchraft_store::Error::Denied),
+                    };
+                    Answer::Body(response.map(ResultBody::Coordination).map_err(storage))
+                }
+                Request::Shutdown { .. } if plans.as_ref().is_some_and(Coordinator::busy) => {
+                    Answer::Body(Err(error(Failure::ScopeBusy)))
+                }
                 Request::Attach { params, .. } => match owner.attach(params) {
                     Ok(view) => Answer::Attached(view),
                     Err(e) => Answer::Body(Err(e)),
