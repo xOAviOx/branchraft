@@ -305,6 +305,27 @@ impl Changes {
     }
 }
 
+/// Git status may silently skip tracked files under these index flags.
+pub(crate) fn dirty(root: &Path) -> Result<bool> {
+    let files = output(git(root, &["ls-files", "-v", "-z"]))?;
+    Ok(records(&files)?.any(|s| !s.starts_with("H ")) || !status(root)?.clean())
+}
+
+pub(crate) fn check_root(source: &Path, root: &Path) -> Result<()> {
+    let list = output(git(source, &["worktree", "list", "--porcelain", "-z"]))?;
+    for line in records(&list)? {
+        if let Some(path) = line.strip_prefix("worktree ") {
+            let checkout = Path::new(path);
+            if root.starts_with(checkout)
+                || (checkout.try_exists()? && root.starts_with(checkout.canonicalize()?))
+            {
+                return Err(Error::Invalid);
+            }
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn status(root: &Path) -> Result<Changes> {
     let raw = output(git(
         root,

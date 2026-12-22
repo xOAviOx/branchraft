@@ -1,6 +1,6 @@
 # BR-06 · Worktrees, claims and snapshots
 
-Implementation `7e5b531` on `work/br-06-worktrees` builds on `2e6dfb2` from `work/br-05-editor`. The [packet](COORDINATED-WORK.md#br-06) is ready for an independent review. The [guide](../docs/WORKTREES.md) covers the API, constraints, dependency choices and recovery.
+Implementation `7e5b531` on `work/br-06-worktrees` builds on `2e6dfb2` from `work/br-05-editor`. The [packet](COORDINATED-WORK.md#br-06) was reviewed at `1fa1143`. The [guide](../docs/WORKTREES.md) covers the API, constraints, dependency choices and recovery.
 
 ## Reproduced on 2026-12-22
 
@@ -21,4 +21,8 @@ During parallel tests an immediate reopen once encountered a transient lock. The
 
 ## Remaining limits
 
-This is the library boundary for synchronous fixtures. No live agent dispatch, filesystem watcher, editor integration, promotion, cleanup or automatic recovery of held work. A separate store cannot coordinate with another store. External process termination and full T15 power-loss, daemon-kill and disk-full tests remain future hardening work. See [security](../SECURITY.md) for the trust boundary. No independent BR-06 sign-off or main integration is recorded.
+This is the library boundary for synchronous fixtures. No live agent dispatch, filesystem watcher, editor integration, promotion, cleanup or automatic recovery of held work. A separate store cannot coordinate with another store. External process termination and full T15 power-loss, daemon-kill and disk-full tests remain future hardening work. See [security](../SECURITY.md) for the trust boundary. GitHub main remains unchanged.
+
+## BR-07 prerequisite review
+
+Bugbot reproduced three issues at `1fa1143`. The owner authorized fixes on `work/br-07-orchestration`. Git now treats hidden index entries as potentially dirty, checks the managed root against every registered checkout and preserves the original dirty observation on a matching replay. A changed scope still conflicts. The 16 original Git cases passed before the fixes. Afterward all 19 Git cases, 17 store tests and one doctest passed with `cargo test --locked --offline -p branchraft-git -p branchraft-store`.

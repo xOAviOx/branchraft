@@ -470,3 +470,75 @@ fn a_redirected_worktree_registry_is_rejected_before_writing() {
     assert!(repo.inventory().unwrap().is_empty());
     assert_eq!(fs::read_dir(&external).unwrap().count(), 0);
 }
+
+#[test]
+fn hidden_source_changes_require_committed_only_consent() {
+    for flag in ["--assume-unchanged", "--skip-worktree"] {
+        let f = Fixture::new();
+        let (store, repo) = f.open();
+        let a = queue(&store, &repo, "hidden", &["src/"]);
+        git(&f.source, &["update-index", flag, "unrelated"]);
+        fs::write(f.source.join("unrelated"), "local").unwrap();
+        assert!(matches!(repo.admit(a.clone()), Err(Error::Dirty)));
+        assert!(matches!(
+            Repository::open(store.clone(), &f.source, &f.trees, DirtyPolicy::Refuse),
+            Err(Error::Dirty)
+        ));
+        let committed =
+            Repository::open(store, &f.source, &f.trees, DirtyPolicy::CommittedOnly).unwrap();
+        let w = writer(&committed, &a);
+        assert!(committed.inventory().unwrap()[0].source_dirty);
+        assert_eq!(fs::read(w.path().join("unrelated")).unwrap(), b"stable");
+    }
+}
+
+#[test]
+fn managed_root_cannot_nest_inside_another_checkout() {
+    let f = Fixture::new();
+    let (store, _repo) = f.open();
+    let linked = f.source.with_file_name("linked");
+    git(
+        &f.source,
+        &[
+            "worktree",
+            "add",
+            "--detach",
+            linked.to_str().unwrap(),
+            "HEAD",
+        ],
+    );
+    for (src, other) in [(&linked, &f.source), (&f.source, &linked)] {
+        let nested = other.join("nested");
+        assert!(matches!(
+            Repository::open(store.clone(), src, &nested, DirtyPolicy::Refuse),
+            Err(Error::Invalid)
+        ));
+        assert!(!nested.exists());
+    }
+}
+
+#[test]
+fn committed_only_replay_keeps_the_original_observation() {
+    let f = Fixture::new();
+    let store = Store::open(&f.home).unwrap();
+    let repo = Repository::open(
+        store.clone(),
+        &f.source,
+        &f.trees,
+        DirtyPolicy::CommittedOnly,
+    )
+    .unwrap();
+    let mut a = queue(&store, &repo, "replay", &["src/"]);
+    let _writer = writer(&repo, &a);
+    fs::write(f.source.join("unrelated"), "local").unwrap();
+    let Ok(Admission::Replayed(record)) = repo.admit(a.clone()) else {
+        panic!("expected replay")
+    };
+    assert!(!record.source_dirty);
+    a.scopes = vec!["unrelated".into()];
+    assert!(matches!(
+        repo.admit(a),
+        Err(Error::Store(StoreError::KeyConflict))
+    ));
+    assert_eq!(repo.inventory().unwrap().len(), 1);
+}

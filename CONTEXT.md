@@ -44,6 +44,8 @@ Use `npm run build:editor` to bundle the host, sidebar and the three fingerprint
 
 The [BR-06 library](docs/WORKTREES.md) uses a detached Git worktree per attempt. It is currently limited to synchronous local fixtures and has no editor or provider entry point. Read [the Git protocol](docs/GIT.md) and [data contract](docs/DATA.md) before changing ownership, claims or snapshot behavior. Migration 007 binds each managed Git run to an ownership token, path, directory identity and phase. Run \`cargo test --locked --offline -p branchraft-git\` against disposable repositories. Only a fresh admission returns a writer. Inspect both rename endpoints before freeze. A held writer keeps its claims, and reconciliation never retries a Git write. A frozen snapshot enters checking. No integration branch is moved. Keep changes in the source checkout untouched.
 
+BR-06 review added protections for hidden source edits, managed roots inside linked checkouts and changed dirty observations on retry. BR-07 builds on this corrected Git admission path.
+
 ## Continue safely
 
 Implementation has been requested starting at BR-01. Work in task-sized increments, keep development offline and update this file when the build entry points or contracts change. Check the handoff for the current implementation branch. At takeover, first inspect Git and the board. Reconcile stale claims with commits and checks, then follow [AGENTS.md](AGENTS.md). If the source repository is unavailable, ask for a source archive before making incompatible design choices. Never paste provider credentials, private prompts or raw terminal logs into handoffs.

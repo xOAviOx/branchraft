@@ -154,10 +154,11 @@ impl Repository {
         {
             return Err(Error::Invalid);
         }
+        repo::check_root(source, root)?;
         let device = repo::id(&common)?;
         let base = repo::head(source)?;
         repo::check_tree(source, &base)?;
-        if policy == DirtyPolicy::Refuse && !repo::status(source)?.clean() {
+        if policy == DirtyPolicy::Refuse && repo::dirty(source)? {
             return Err(Error::Dirty);
         }
         if !root.try_exists()? {
@@ -226,7 +227,8 @@ impl Repository {
         if repo::head(&self.source)? != self.base {
             return Err(Error::Stale);
         }
-        let dirty = !repo::status(&self.source)?.clean();
+        repo::check_root(&self.source, &self.root)?;
+        let dirty = repo::dirty(&self.source)?;
         if dirty && self.policy == DirtyPolicy::Refuse {
             return Err(Error::Dirty);
         }
