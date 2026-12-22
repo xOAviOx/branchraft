@@ -60,6 +60,8 @@ pub struct Capabilities {
 pub struct Launch {
     pub executable: PathBuf,
     pub args: Vec<String>,
+    /// Bounded managed input, never placed in arguments or the environment.
+    pub stdin: Option<Vec<u8>>,
     pub parser: Option<Box<dyn Parser>>,
 }
 
@@ -207,6 +209,10 @@ impl Runtime {
             || !plan.executable.is_file()
             || plan.executable.is_symlink()
             || plan.executable.starts_with(&dir)
+            || plan
+                .stdin
+                .as_ref()
+                .is_some_and(|b| mode != Mode::Managed || b.len() > 64 * 1024)
             || plan.parser.is_some() != (mode == Mode::Managed)
         {
             return Err(Error::Profile);

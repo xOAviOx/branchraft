@@ -10,7 +10,7 @@ use nix::{
 use portable_pty::{Child, CommandBuilder, ExitStatus, native_pty_system};
 use rustix::process::{WaitIdOptions, waitid};
 use std::{
-    io::{self, Read},
+    io::{self, Read, Write},
     os::{
         fd::{AsRawFd, RawFd},
         unix::process::CommandExt,
@@ -152,6 +152,7 @@ impl<R: Read> Read for Drain<R> {
 }
 
 struct Spawned {
+    stdin: Option<std::process::ChildStdin>,
     group: Group,
     stdout: Box<dyn Read + Send>,
     stderr: Option<std::process::ChildStderr>,
@@ -172,18 +173,27 @@ fn spawn(plan: &Launch, dir: &std::path::Path, mode: Mode) -> Result<Spawned> {
                 .current_dir(dir)
                 .env_clear()
                 .envs(env)
-                .stdin(Stdio::null())
+                .stdin(if plan.stdin.is_some() {
+                    Stdio::piped()
+                } else {
+                    Stdio::null()
+                })
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped())
                 .process_group(0)
                 .spawn()
                 .map_err(|_| Error::Process)?;
+            let stdin = child.stdin.take();
             let stdout = Box::new(child.stdout.take().expect("piped output"));
             let stderr = child.stderr.take().expect("piped diagnostics");
             let group = Group::own(Box::new(child))?;
             nonblocking(stdout.as_raw_fd())?;
             nonblocking(stderr.as_raw_fd())?;
+            if let Some(pipe) = &stdin {
+                nonblocking(pipe.as_raw_fd())?;
+            }
             Ok(Spawned {
+                stdin,
                 group,
                 stdout,
                 stderr: Some(stderr),
@@ -214,6 +224,7 @@ fn spawn(plan: &Launch, dir: &std::path::Path, mode: Mode) -> Result<Spawned> {
                 .map_err(|_| Error::Process)?;
             drop(pair.slave);
             Ok(Spawned {
+                stdin: None,
                 group: Group::own(child)?,
                 stdout,
                 stderr: None,
@@ -226,6 +237,7 @@ fn spawn(plan: &Launch, dir: &std::path::Path, mode: Mode) -> Result<Spawned> {
 pub(super) fn launch(key: Key, dir: PathBuf, plan: Launch, mode: Mode) -> Result<Session> {
     let start = Instant::now();
     let Spawned {
+        stdin,
         mut group,
         stdout,
         stderr,
@@ -251,6 +263,30 @@ pub(super) fn launch(key: Key, dir: PathBuf, plan: Launch, mode: Mode) -> Result
             let stderr = stderr.map(|source| Drain {
                 source,
                 deadline: drain.clone(),
+            });
+            // Feed the prompt independently of output and cancellation. A
+            // stalled child cannot retain the supervisor past the drain deadline.
+            let input = stdin.zip(plan.stdin).map(|(mut pipe, bytes)| {
+                let end = drain.clone();
+                thread::spawn(move || -> io::Result<()> {
+                    let mut rest = &bytes[..];
+                    while !rest.is_empty() {
+                        if end
+                            .get()
+                            .is_some_and(|deadline| Instant::now() >= *deadline)
+                        {
+                            return Err(io::ErrorKind::TimedOut.into());
+                        }
+                        match pipe.write(rest) {
+                            Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+                            Ok(n) => rest = &rest[n..],
+                            Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+                            Err(e) if e.kind() == io::ErrorKind::WouldBlock => thread::sleep(TICK),
+                            Err(e) => return Err(e),
+                        }
+                    }
+                    Ok(())
+                })
             });
             let reader = session.clone();
             let output = thread::spawn(move || match plan.parser {
@@ -295,6 +331,9 @@ pub(super) fn launch(key: Key, dir: PathBuf, plan: Launch, mode: Mode) -> Result
                 Err(_) => (None, false),
             };
             let _ = drain.set(Instant::now() + Duration::from_secs(1));
+            if input.is_some_and(|t| !matches!(t.join(), Ok(Ok(())))) {
+                failed = true;
+            }
             if !matches!(output.join(), Ok(Ok(()))) {
                 failed = true;
             }
@@ -314,6 +353,8 @@ pub(super) fn launch(key: Key, dir: PathBuf, plan: Launch, mode: Mode) -> Result
                 Outcome::Interrupted
             } else if failed || !closed {
                 Outcome::Inconclusive
+            } else if let Outcome::Held(reason) = state.stream.outcome() {
+                Outcome::Held(reason)
             } else if !status.as_ref().is_some_and(ExitStatus::success) {
                 Outcome::Failed
             } else if mode == Mode::Managed {

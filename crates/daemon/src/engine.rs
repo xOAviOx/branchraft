@@ -208,10 +208,13 @@ fn facts(session: &rt::Session) -> Vec<String> {
             Activity => "Working".into(),
             Message => "Message received".into(),
             Waiting(reason) => format!("Waiting for {reason:?}"),
-            Usage(u) => format!(
-                "Fixture tokens · {} input · {} cached · {} output",
-                u.input, u.cached, u.output
-            ),
+            Usage(u) => match u.reading.tokens {
+                Some(t) => format!(
+                    "Fixture tokens · {} input · {} cached · {} output",
+                    t.input, t.cached, t.output
+                ),
+                None => "Token usage unknown".into(),
+            },
             Result(true) => "Fixture reported success".into(),
             Result(false) | Failure => "Fixture reported failure".into(),
         })

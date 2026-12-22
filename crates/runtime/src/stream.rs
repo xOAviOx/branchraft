@@ -1,5 +1,5 @@
 use crate::Shared;
-use branchraft_domain::UsageId;
+pub use branchraft_domain::meter::Usage;
 use std::io::{self, Read};
 
 const MAX_LINE: usize = 64 * 1024;
@@ -10,14 +10,6 @@ pub enum Hold {
     Permission,
     Quota,
     Authentication,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Usage {
-    pub id: UsageId,
-    pub input: u64,
-    pub cached: u64,
-    pub output: u64,
 }
 
 /// Only normalized facts may enter this history. Never keep raw messages.
@@ -129,7 +121,7 @@ pub(super) fn read(
                 let records = parser.parse(&line);
                 let mut state = shared.lock();
                 match records {
-                    Ok(events) if !events.is_empty() => {
+                    Ok(events) => {
                         for event in events {
                             state.stream.accept(event)
                         }
@@ -193,15 +185,22 @@ mod tests {
         s.accept(Event::Started);
         let mut usage = Usage {
             id: "u".to_owned().try_into().unwrap(),
-            input: 2,
-            cached: 0,
-            output: 1,
+            source: branchraft_domain::meter::Source::Fixture,
+            basis: branchraft_domain::meter::Basis::Delta,
+            reading: branchraft_domain::meter::Reading {
+                tokens: Some(branchraft_domain::meter::Tokens {
+                    input: 2,
+                    output: 1,
+                    ..Default::default()
+                }),
+                estimate_usd_micros: None,
+            },
         };
         for _ in 0..2 {
             s.accept(Event::Usage(usage.clone()))
         }
         assert_eq!(s.events.len(), 2);
-        usage.output = 7;
+        usage.reading.tokens.as_mut().unwrap().output = 7;
         s.accept(Event::Usage(usage));
         s.accept(Event::Result(true));
         assert_eq!(s.outcome(), Outcome::Inconclusive);

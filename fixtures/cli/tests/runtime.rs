@@ -145,8 +145,8 @@ fn managed_evidence_and_exit_must_agree() {
         assert_eq!(exit.code, Some(if scenario == Nonzero { 7 } else { 0 }));
         assert!(exit.group_closed);
         match scenario {
-            Normal | Split => assert_eq!(run.usage()[0].output, 3),
-            Codex => assert_eq!(run.usage()[0].cached, 4),
+            Normal | Split => assert_eq!(run.usage()[0].reading.tokens.unwrap().output, 3),
+            Codex => assert_eq!(run.usage()[0].reading.tokens.unwrap().cached, 4),
             Claude => assert_eq!(run.usage()[0].id.as_str(), "resp_2"),
             Diagnostics => {
                 assert!(exit.stderr_bytes > 128 * 1024);

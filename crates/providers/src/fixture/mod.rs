@@ -108,6 +108,7 @@ impl Adapter for Fixture {
             Mode::Interactive(_) if self.capabilities().interactive => Ok(Launch {
                 executable,
                 args: vec![if self.guarded { "owned-tty" } else { "tty" }.into()],
+                stdin: None,
                 parser: None,
             }),
             Mode::Interactive(_) => Err(Error::Profile),
@@ -117,6 +118,7 @@ impl Adapter for Fixture {
                     if self.guarded { "owned-job" } else { "job" }.into(),
                     self.scenario.arg().into(),
                 ],
+                stdin: None,
                 parser: Some(Box::new(Decoder(self.scenario))),
             }),
         }
@@ -172,9 +174,17 @@ fn usage(id: String, t: Totals) -> std::result::Result<Event, InvalidRecord> {
     }
     Ok(Event::Usage(Usage {
         id: id.try_into().map_err(|_| InvalidRecord)?,
-        input: t.input_tokens,
-        cached: t.cached_input_tokens,
-        output: t.output_tokens,
+        source: branchraft_domain::meter::Source::Fixture,
+        basis: branchraft_domain::meter::Basis::Delta,
+        reading: branchraft_domain::meter::Reading {
+            tokens: Some(branchraft_domain::meter::Tokens {
+                input: t.input_tokens,
+                cached: t.cached_input_tokens,
+                output: t.output_tokens,
+                ..Default::default()
+            }),
+            estimate_usd_micros: None,
+        },
     }))
 }
 

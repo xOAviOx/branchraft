@@ -2,7 +2,7 @@
 
 ## Next session focus
 
-Implement [BR-08](plan/COORDINATED-WORK.md#br-08) starting with normalized usage and managed stdin. Use the [runtime](docs/RUNTIME.md) and [cost contract](docs/ROUTING.md).
+Connect normalized measurements to durable ingestion and implement the two shim adapters. Use the [runtime](docs/RUNTIME.md) and [cost contract](docs/ROUTING.md).
 
 ## Context
 
@@ -10,7 +10,7 @@ The owner asked to continue from `80da29f` on `work/br-07-orchestration`. Provid
 
 ## Progress
 
-The tree was clean. All ten inherited scheduler cases passed. The BR-07 acceptance review found early inbox delivery receipts. The corrected delivery order passed 11 coordination tests and 13 daemon IPC tests. See [BR-07 evidence](plan/REVIEW-BR-07.md).
+The tree was clean. All ten inherited scheduler cases passed. The BR-07 acceptance review found early inbox delivery receipts. The corrected delivery order passed 11 coordination tests and 13 daemon IPC tests. See [BR-07 evidence](plan/REVIEW-BR-07.md). After `5ba3bcc` the managed stdin and normalized counter changes passed 19 domain, runtime and fixture tests.
 
 ## Limits
 
