@@ -2,7 +2,7 @@
 
 ## Next session focus
 
-Implement the [BR-07 packet](plan/COORDINATED-WORK.md#br-07) starting with approval, queue state and admission at the Git and store boundary.
+Connect the [BR-07 packet](plan/COORDINATED-WORK.md#br-07) to the orchestrator and scoped daemon sessions.
 
 ## Context
 
@@ -10,7 +10,7 @@ The owner requested BR-06 review and fixes, followed by BR-07 on `work/br-07-orc
 
 ## Progress
 
-BR-06 passed 16 original Git cases. Bugbot identified hidden edits, nested checkout roots and changed observations on replay. The fixes passed 19 Git tests, 17 store tests and one doctest. See [review](plan/REVIEW-BR-06.md). No unrelated edits were present at takeover. Run the clean offline check before publishing. On the original Mac load pinned tools in Bash with `source ../../work/br-tools/env.sh`.
+BR-06 passed 16 original Git cases. Bugbot identified hidden edits, nested checkout roots and changed observations on replay. The fixes passed 19 Git tests, 17 store tests and one doctest. See [review](plan/REVIEW-BR-06.md). The fixes landed at `17eb228`. Migration 008 and generated v1 types passed 19 Git, 17 store and five wire tests plus the store doctest. Daemon dispatch and agent tools are still pending. Run the clean offline check before publishing. On the original Mac load pinned tools in Bash with `source ../../work/br-tools/env.sh`.
 
 ## Boundaries
 

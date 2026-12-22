@@ -7,6 +7,7 @@ pub mod fixture;
 mod journal;
 mod read;
 
+pub use journal::plans::{Control, Mail, Peer, Progress, Schedule};
 pub use journal::trees::{Ownership, Phase, Reservation, TreeStep};
 pub use journal::{Actor, Change, Commit, Event, Project, Receipt};
 pub use read::{Agent, Decision, Job, Page, Snapshot, Task};

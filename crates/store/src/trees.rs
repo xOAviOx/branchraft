@@ -84,6 +84,7 @@ pub(super) fn allocate(
     {
         return Err(Error::KeyConflict);
     }
+    plans::reserve(tx, p, r)?;
     // Assignment and every claim share this transaction with the receipt.
     let receipt = mutate(
         tx,
@@ -97,6 +98,7 @@ pub(super) fn allocate(
             scope: r.scopes[0].clone(),
         },
     )?;
+    plans::bind(tx, p, r)?;
     for scope in &r.scopes[1..] {
         available(tx, p, scope)?;
         tx.execute(
@@ -153,9 +155,13 @@ pub(super) fn advance(
             )?;
         }
         TreeStep::Seal { oid }
-            if phase == "ready" && job.state == RunState::Running && valid_oid(oid) =>
+            if phase == "ready"
+                && matches!(job.state, RunState::Running | RunState::Stopping)
+                && valid_oid(oid) =>
         {
-            run_state(tx, p, &job, RunState::Stopping)?;
+            if job.state == RunState::Running {
+                run_state(tx, p, &job, RunState::Stopping)?;
+            }
             tx.execute(
                 "UPDATE worktrees SET phase='sealing' WHERE project=? AND run=?",
                 params![p, id],
@@ -188,14 +194,17 @@ pub(super) fn advance(
                 params![oid,p,id,generation.get()])?==0{return Err(Error::Integrity);}
             let mut task = read::task(tx, p, &job.task)?;
             let expected = task.revision;
-            transition(
-                tx,
-                p,
-                &mut task,
-                Authority::Scheduler,
-                expected,
-                TaskState::Checking,
+            let reason: Option<String> = tx.query_row(
+                "SELECT stop_reason FROM runs WHERE project=? AND id=?",
+                params![p, id],
+                |row| row.get(0),
             )?;
+            let next = match reason.as_deref() {
+                Some("cancelled") => TaskState::Cancelled,
+                Some(_) => TaskState::Blocked,
+                None => TaskState::Checking,
+            };
+            transition(tx, p, &mut task, Authority::Scheduler, expected, next)?;
         }
         _ => return Err(Error::Denied),
     }

@@ -308,7 +308,7 @@ impl Repository {
     fn verify(&self, record: &Ownership) -> Result<String> {
         let path = Path::new(&record.path);
         if self.destination(&record.job.run) != path
-            || record.base != self.base
+            || repo::oid(record.base.clone()).is_err()
             || path.canonicalize()? != path
             || !path.join(".git").symlink_metadata()?.is_file()
         {

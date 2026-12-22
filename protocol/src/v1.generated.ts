@@ -27,6 +27,26 @@ export type CandidateView = {
   readonly "state": CandidateState;
 };
 
+export type Coordination = {
+  readonly "coordination": "changed";
+  readonly "receipt": string;
+} | {
+  readonly "coordination": "queue";
+  readonly "view": QueueView;
+} | {
+  readonly "coordination": "grant";
+  readonly "credential": string;
+} | {
+  readonly "coordination": "team";
+  readonly "members": ReadonlyArray<string>;
+} | {
+  readonly "coordination": "inbox";
+  readonly "messages": ReadonlyArray<Letter>;
+} | {
+  readonly "coordination": "memory";
+  readonly "facts": ReadonlyArray<string>;
+};
+
 export type Cost = {
   readonly "amountMicros": MicroUnits;
   readonly "basis": CostBasis;
@@ -115,6 +135,19 @@ export type Launch = {
   readonly "task": TaskId;
 };
 
+export type Letter = {
+  readonly "id": string;
+  readonly "sender": AgentId;
+  readonly "text": string;
+};
+
+export type Limits = {
+  readonly "externalInference": boolean;
+  readonly "maxAttempts": number;
+  readonly "maxRepairs": number;
+  readonly "maxWallSeconds": number;
+};
+
 export type LiveRun = {
   readonly "agent": AgentId;
   readonly "generation": Generation;
@@ -152,7 +185,51 @@ export type PinAgent = {
   readonly "revision": Revision;
 };
 
+export type PlanAction = {
+  readonly "action": "shipping";
+} | {
+  readonly "action": "propose";
+  readonly "plan": PlanSpec;
+} | {
+  readonly "action": "approve";
+  readonly "plan": PlanId;
+  readonly "revision": Revision;
+} | {
+  readonly "action": "status";
+} | {
+  readonly "action": "dispatch";
+} | {
+  readonly "action": "pause";
+} | {
+  readonly "action": "resume";
+} | {
+  readonly "action": "cancel";
+  readonly "task": TaskId;
+} | {
+  readonly "action": "approve_child";
+  readonly "task": TaskId;
+} | {
+  readonly "action": "freeze";
+  readonly "task": TaskId;
+} | {
+  readonly "action": "grant";
+  readonly "reader": boolean;
+  readonly "task": TaskId;
+} | {
+  readonly "action": "revoke";
+  readonly "task": TaskId;
+};
+
 export type PlanId = string;
+
+export type PlanSpec = {
+  readonly "combinedChecks": ReadonlyArray<string>;
+  readonly "id": PlanId;
+  readonly "limits": Limits;
+  readonly "maxParallel": number;
+  readonly "revision": Revision;
+  readonly "tasks": ReadonlyArray<Work>;
+};
 
 export type ProjectId = string;
 
@@ -165,6 +242,25 @@ export type ProjectState = {
   readonly "tasks": ReadonlyArray<TaskView>;
 };
 
+export type QueueRow = {
+  readonly "agent": AgentId;
+  readonly "base"?: string | null;
+  readonly "frozen"?: string | null;
+  readonly "reason"?: string | null;
+  readonly "state": string;
+  readonly "task": TaskId;
+};
+
+export type QueueView = {
+  readonly "approved": boolean;
+  readonly "attempts": number;
+  readonly "paused": boolean;
+  readonly "plan": PlanSpec;
+  readonly "proposals": ReadonlyArray<Work>;
+  readonly "reports": ReadonlyArray<string>;
+  readonly "tasks": ReadonlyArray<QueueRow>;
+};
+
 export type RenameAgent = {
   readonly "agent": AgentId;
   readonly "name": string;
@@ -172,6 +268,19 @@ export type RenameAgent = {
 };
 
 export type Request = {
+  readonly "id": RequestId;
+  readonly "key": MutationKey;
+  readonly "method": "plan.action";
+  readonly "params": PlanAction;
+  readonly "project": ProjectId;
+  readonly "v": V1;
+} | {
+  readonly "id": RequestId;
+  readonly "method": "tool.call";
+  readonly "params": Tool;
+  readonly "project": ProjectId;
+  readonly "v": V1;
+} | {
   readonly "id": RequestId;
   readonly "method": "hello";
   readonly "params": Hello;
@@ -313,7 +422,7 @@ export type Resize = {
   readonly "viewer": RequestId;
 };
 
-export type ResultBody = Negotiated | ProjectState | AgentView | AgentList | Watching | Diagnostics | ManagedOutput | Terminal | Shutdown | Snapshot | TaskView | RunView;
+export type ResultBody = Coordination | Negotiated | ProjectState | AgentView | AgentList | Watching | Diagnostics | ManagedOutput | Terminal | Shutdown | Snapshot | TaskView | RunView;
 
 export type Revision = number;
 
@@ -400,6 +509,59 @@ export type Terminal = {
 
 export type TokenCount = string;
 
+export type Tool = {
+  readonly "arguments": Record<string, never>;
+  readonly "name": "list_teammates";
+} | {
+  readonly "arguments": Record<string, never>;
+  readonly "name": "read_inbox";
+} | {
+  readonly "arguments": {
+  readonly "key": MutationKey;
+  readonly "recipient": AgentId;
+  readonly "text": string;
+};
+  readonly "name": "send_message";
+} | {
+  readonly "arguments": {
+  readonly "key": MutationKey;
+  readonly "message": string;
+};
+  readonly "name": "ack_message";
+} | {
+  readonly "arguments": {
+  readonly "key": MutationKey;
+  readonly "task": Work;
+};
+  readonly "name": "request_task";
+} | {
+  readonly "arguments": {
+  readonly "query": string;
+};
+  readonly "name": "search_memory";
+} | {
+  readonly "arguments": {
+  readonly "content": string;
+  readonly "key": MutationKey;
+};
+  readonly "name": "propose_memory";
+} | {
+  readonly "arguments": {
+  readonly "evidence": ReadonlyArray<string>;
+  readonly "key": MutationKey;
+  readonly "summary": string;
+};
+  readonly "name": "report_result";
+} | {
+  readonly "arguments": Record<string, never>;
+  readonly "name": "heartbeat";
+} | {
+  readonly "arguments": {
+  readonly "key": MutationKey;
+};
+  readonly "name": "quota";
+};
+
 export type Usage = {
   readonly "cost"?: Cost | null;
   readonly "generation": Generation;
@@ -423,6 +585,16 @@ export type Watch = {
 
 export type Watching = {
   readonly "watching": Sequence;
+};
+
+export type Work = {
+  readonly "agent": AgentId;
+  readonly "checks": ReadonlyArray<string>;
+  readonly "goal": string;
+  readonly "id": TaskId;
+  readonly "kind": string;
+  readonly "needs": ReadonlyArray<TaskId>;
+  readonly "writes": ReadonlyArray<string>;
 };
 
 export type Frame = Request | Success | ErrorReply | Event;

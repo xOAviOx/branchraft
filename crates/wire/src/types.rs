@@ -42,6 +42,21 @@ pub enum Frame {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
 #[serde(deny_unknown_fields, tag = "method")]
 pub enum Request {
+    #[serde(rename = "plan.action")]
+    Plan {
+        v: V1,
+        id: RequestId,
+        project: ProjectId,
+        key: MutationKey,
+        params: Box<crate::PlanAction>,
+    },
+    #[serde(rename = "tool.call")]
+    Tool {
+        v: V1,
+        id: RequestId,
+        project: ProjectId,
+        params: Box<crate::Tool>,
+    },
     #[serde(rename = "hello")]
     Hello { v: V1, id: RequestId, params: Hello },
     #[serde(rename = "project.snapshot")]
@@ -246,6 +261,7 @@ pub struct Success {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
 #[serde(untagged)]
 pub enum ResultBody {
+    Coordination(crate::Coordination),
     Negotiated(Negotiated),
     Project(ProjectState),
     Agent(AgentView),
@@ -375,7 +391,9 @@ pub struct Assignment {
 impl Request {
     pub fn id(&self) -> &RequestId {
         match self {
-            Self::Hello { id, .. }
+            Self::Plan { id, .. }
+            | Self::Tool { id, .. }
+            | Self::Hello { id, .. }
             | Self::Snapshot { id, .. }
             | Self::Submit { id, .. }
             | Self::Launch { id, .. }
@@ -401,7 +419,9 @@ impl Request {
     pub fn project(&self) -> Option<&ProjectId> {
         match self {
             Self::Hello { .. } => None,
-            Self::Snapshot { project, .. }
+            Self::Plan { project, .. }
+            | Self::Tool { project, .. }
+            | Self::Snapshot { project, .. }
             | Self::Submit { project, .. }
             | Self::Launch { project, .. }
             | Self::Open { project, .. }

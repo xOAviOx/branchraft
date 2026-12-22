@@ -1,3 +1,5 @@
+#[path = "plans.rs"]
+pub mod plans;
 #[path = "trees.rs"]
 pub mod trees;
 use crate::{
@@ -33,6 +35,7 @@ pub struct Actor {
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Change {
+    Plan(plans::Control),
     ReserveTree(trees::Reservation),
     Worktree {
         run: RunId,
@@ -125,6 +128,9 @@ pub enum Change {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Event {
+    Plan {
+        plan: branchraft_domain::PlanId,
+    },
     Agent {
         agent: AgentId,
         name: String,
@@ -312,6 +318,7 @@ pub(super) fn append(
     event: Event,
 ) -> Result<Receipt> {
     let subject = match &event {
+        Event::Plan { plan } => plan.as_str(),
         Event::Agent { agent, .. } => agent.as_str(),
         Event::EvidenceMissing { candidate } => candidate.as_str(),
         Event::Decision { fact } => fact.as_str(),
@@ -374,6 +381,7 @@ fn mutate(
         return Err(Error::Denied);
     }
     match change {
+        Plan(cmd) => plans::mutate_plan(tx, p, actor, cmd),
         ReserveTree(reservation) => trees::allocate(tx, p, actor, reservation),
         Worktree {
             run,
@@ -498,9 +506,10 @@ fn mutate(
                 return Err(Error::Missing);
             }
             let (total, managed): (u32, u32) = tx.query_row(
-                "SELECT count(*),count(*) FILTER (WHERE mode='managed') FROM runs
-                 WHERE project=? AND state IN ('preparing','starting','running','waiting','stopping')",
-                [p], |r| Ok((r.get(0)?,r.get(1)?)),
+                "SELECT count(*),count(*) FILTER (WHERE project=? AND mode='managed') FROM runs
+                 WHERE state IN ('preparing','starting','running','waiting','stopping')",
+                [p],
+                |r| Ok((r.get(0)?, r.get(1)?)),
             )?;
             if total >= 4 || (!interactive && managed >= 2) {
                 return Err(Error::Busy);

@@ -1,7 +1,9 @@
 //! Version-one foundation slice. Decode a complete, bounded frame at a time.
+mod coordination;
 pub mod fixture;
 pub mod local;
 mod types;
+pub use coordination::*;
 
 pub use types::*;
 

@@ -109,6 +109,121 @@
         "state"
       ]
     },
+    "Coordination": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "coordination": {
+              "type": "string",
+              "const": "changed"
+            },
+            "receipt": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "coordination",
+            "receipt"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "coordination": {
+              "type": "string",
+              "const": "queue"
+            },
+            "view": {
+              "$ref": "#/$defs/QueueView"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "coordination",
+            "view"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "coordination": {
+              "type": "string",
+              "const": "grant"
+            },
+            "credential": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "coordination",
+            "credential"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "coordination": {
+              "type": "string",
+              "const": "team"
+            },
+            "members": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "coordination",
+            "members"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "coordination": {
+              "type": "string",
+              "const": "inbox"
+            },
+            "messages": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Letter"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "coordination",
+            "messages"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "coordination": {
+              "type": "string",
+              "const": "memory"
+            },
+            "facts": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "coordination",
+            "facts"
+          ]
+        }
+      ]
+    },
     "Cost": {
       "type": "object",
       "properties": {
@@ -467,6 +582,58 @@
         "mode"
       ]
     },
+    "Letter": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "sender": {
+          "$ref": "#/$defs/AgentId"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "sender",
+        "text"
+      ]
+    },
+    "Limits": {
+      "type": "object",
+      "properties": {
+        "externalInference": {
+          "type": "boolean"
+        },
+        "maxAttempts": {
+          "type": "integer",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0
+        },
+        "maxRepairs": {
+          "type": "integer",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        },
+        "maxWallSeconds": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "maxWallSeconds",
+        "maxRepairs",
+        "externalInference",
+        "maxAttempts"
+      ]
+    },
     "LiveRun": {
       "type": "object",
       "properties": {
@@ -592,9 +759,246 @@
         "revision"
       ]
     },
+    "PlanAction": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "shipping"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "propose"
+            },
+            "plan": {
+              "$ref": "#/$defs/PlanSpec"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "plan"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "approve"
+            },
+            "plan": {
+              "$ref": "#/$defs/PlanId"
+            },
+            "revision": {
+              "$ref": "#/$defs/Revision"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "plan",
+            "revision"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "status"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "dispatch"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "pause"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "resume"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "cancel"
+            },
+            "task": {
+              "$ref": "#/$defs/TaskId"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "task"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "approve_child"
+            },
+            "task": {
+              "$ref": "#/$defs/TaskId"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "task"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "freeze"
+            },
+            "task": {
+              "$ref": "#/$defs/TaskId"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "task"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "grant"
+            },
+            "reader": {
+              "type": "boolean"
+            },
+            "task": {
+              "$ref": "#/$defs/TaskId"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "task",
+            "reader"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "revoke"
+            },
+            "task": {
+              "$ref": "#/$defs/TaskId"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "task"
+          ]
+        }
+      ]
+    },
     "PlanId": {
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+    },
+    "PlanSpec": {
+      "type": "object",
+      "properties": {
+        "combinedChecks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "$ref": "#/$defs/PlanId"
+        },
+        "limits": {
+          "$ref": "#/$defs/Limits"
+        },
+        "maxParallel": {
+          "type": "integer",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        },
+        "revision": {
+          "$ref": "#/$defs/Revision"
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Work"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "revision",
+        "tasks",
+        "maxParallel",
+        "combinedChecks",
+        "limits"
+      ]
     },
     "ProjectId": {
       "type": "string",
@@ -641,6 +1045,92 @@
         "needsRecovery"
       ]
     },
+    "QueueRow": {
+      "type": "object",
+      "properties": {
+        "agent": {
+          "$ref": "#/$defs/AgentId"
+        },
+        "base": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "frozen": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "state": {
+          "type": "string"
+        },
+        "task": {
+          "$ref": "#/$defs/TaskId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "task",
+        "agent",
+        "state"
+      ]
+    },
+    "QueueView": {
+      "type": "object",
+      "properties": {
+        "approved": {
+          "type": "boolean"
+        },
+        "attempts": {
+          "type": "integer",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0
+        },
+        "paused": {
+          "type": "boolean"
+        },
+        "plan": {
+          "$ref": "#/$defs/PlanSpec"
+        },
+        "proposals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Work"
+          }
+        },
+        "reports": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/QueueRow"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "plan",
+        "approved",
+        "paused",
+        "attempts",
+        "tasks",
+        "proposals",
+        "reports"
+      ]
+    },
     "RenameAgent": {
       "type": "object",
       "properties": {
@@ -663,6 +1153,68 @@
     },
     "Request": {
       "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/RequestId"
+            },
+            "key": {
+              "$ref": "#/$defs/MutationKey"
+            },
+            "method": {
+              "type": "string",
+              "const": "plan.action"
+            },
+            "params": {
+              "$ref": "#/$defs/PlanAction"
+            },
+            "project": {
+              "$ref": "#/$defs/ProjectId"
+            },
+            "v": {
+              "$ref": "#/$defs/V1"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "v",
+            "id",
+            "project",
+            "key",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/RequestId"
+            },
+            "method": {
+              "type": "string",
+              "const": "tool.call"
+            },
+            "params": {
+              "$ref": "#/$defs/Tool"
+            },
+            "project": {
+              "$ref": "#/$defs/ProjectId"
+            },
+            "v": {
+              "$ref": "#/$defs/V1"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "v",
+            "id",
+            "project",
+            "params"
+          ]
+        },
         {
           "type": "object",
           "properties": {
@@ -1331,6 +1883,9 @@
     "ResultBody": {
       "anyOf": [
         {
+          "$ref": "#/$defs/Coordination"
+        },
+        {
           "$ref": "#/$defs/Negotiated"
         },
         {
@@ -1733,6 +2288,277 @@
       "type": "string",
       "pattern": "^(0|[1-9][0-9]{0,18})$"
     },
+    "Tool": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "arguments": {
+              "type": "object",
+              "additionalProperties": false
+            },
+            "name": {
+              "type": "string",
+              "const": "list_teammates"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "arguments"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "arguments": {
+              "type": "object",
+              "additionalProperties": false
+            },
+            "name": {
+              "type": "string",
+              "const": "read_inbox"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "arguments"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "arguments": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "$ref": "#/$defs/MutationKey"
+                },
+                "recipient": {
+                  "$ref": "#/$defs/AgentId"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "recipient",
+                "text",
+                "key"
+              ]
+            },
+            "name": {
+              "type": "string",
+              "const": "send_message"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "arguments"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "arguments": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "$ref": "#/$defs/MutationKey"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "message",
+                "key"
+              ]
+            },
+            "name": {
+              "type": "string",
+              "const": "ack_message"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "arguments"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "arguments": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "$ref": "#/$defs/MutationKey"
+                },
+                "task": {
+                  "$ref": "#/$defs/Work"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "task",
+                "key"
+              ]
+            },
+            "name": {
+              "type": "string",
+              "const": "request_task"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "arguments"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "arguments": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "query"
+              ]
+            },
+            "name": {
+              "type": "string",
+              "const": "search_memory"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "arguments"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "arguments": {
+              "type": "object",
+              "properties": {
+                "content": {
+                  "type": "string"
+                },
+                "key": {
+                  "$ref": "#/$defs/MutationKey"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "content",
+                "key"
+              ]
+            },
+            "name": {
+              "type": "string",
+              "const": "propose_memory"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "arguments"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "arguments": {
+              "type": "object",
+              "properties": {
+                "evidence": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "key": {
+                  "$ref": "#/$defs/MutationKey"
+                },
+                "summary": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "summary",
+                "evidence",
+                "key"
+              ]
+            },
+            "name": {
+              "type": "string",
+              "const": "report_result"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "arguments"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "arguments": {
+              "type": "object",
+              "additionalProperties": false
+            },
+            "name": {
+              "type": "string",
+              "const": "heartbeat"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "arguments"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "arguments": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "$ref": "#/$defs/MutationKey"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "key"
+              ]
+            },
+            "name": {
+              "type": "string",
+              "const": "quota"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "arguments"
+          ]
+        }
+      ]
+    },
     "Usage": {
       "type": "object",
       "properties": {
@@ -1824,6 +2650,51 @@
       "additionalProperties": false,
       "required": [
         "watching"
+      ]
+    },
+    "Work": {
+      "type": "object",
+      "properties": {
+        "agent": {
+          "$ref": "#/$defs/AgentId"
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "goal": {
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/$defs/TaskId"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TaskId"
+          }
+        },
+        "writes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "agent",
+        "kind",
+        "goal",
+        "needs",
+        "writes",
+        "checks"
       ]
     }
   }

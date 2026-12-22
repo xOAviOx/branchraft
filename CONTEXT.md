@@ -46,6 +46,8 @@ The [BR-06 library](docs/WORKTREES.md) uses a detached Git worktree per attempt.
 
 BR-06 review added protections for hidden source edits, managed roots inside linked checkouts and changed dirty observations on retry. BR-07 builds on this corrected Git admission path.
 
+Migration 008 adds durable plan revisions, child proposals, stop reasons, heartbeats and inbox delivery. The generated v1 contract adds closed `plan.action` and `tool.call` envelopes. Enable them only through the corresponding authenticated principal.
+
 ## Continue safely
 
 Implementation has been requested starting at BR-01. Work in task-sized increments, keep development offline and update this file when the build entry points or contracts change. Check the handoff for the current implementation branch. At takeover, first inspect Git and the board. Reconcile stale claims with commits and checks, then follow [AGENTS.md](AGENTS.md). If the source repository is unavailable, ask for a source archive before making incompatible design choices. Never paste provider credentials, private prompts or raw terminal logs into handoffs.
