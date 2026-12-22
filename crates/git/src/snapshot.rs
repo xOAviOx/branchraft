@@ -163,3 +163,67 @@ impl Repository {
         })
     }
 }
+
+impl Repository {
+    /// A dependency base is private, unpromoted and immutable. Merge only
+    /// file-level changes Git can resolve without a driver or checkout.
+    pub(super) fn dependency_base(
+        &self,
+        runs: &[RunId],
+    ) -> Result<Option<branchraft_store::DependencyBase>> {
+        if runs.is_empty() {
+            return Ok(None);
+        }
+        if runs.len() > 32 {
+            return Err(Error::Limit);
+        }
+        let parents = runs
+            .iter()
+            .map(|run| self.reconcile(run).map(|s| s.oid))
+            .collect::<Result<Vec<_>>>()?;
+        let mut oid = parents[0].clone();
+        for right in &parents[1..] {
+            if &oid == right {
+                continue;
+            }
+            let base = repo::oid(repo::line(repo::git(
+                &self.source,
+                &["merge-base", "--all", &oid, right],
+            ))?)?;
+            if &base == right {
+                continue;
+            }
+            if base == oid {
+                oid = right.clone();
+                continue;
+            }
+            let dir = tempfile::tempdir_in(&self.root)?;
+            let scratch = |args: &[&str]| {
+                let mut c = repo::git(&self.source, args);
+                c.env("GIT_INDEX_FILE", dir.path().join("index"));
+                c
+            };
+            repo::output(scratch(&["read-tree", "-i", "-m", &base, &oid, right]))?;
+            let tree = repo::oid(repo::line(scratch(&["write-tree"])).map_err(|_| Error::Scope)?)?;
+            repo::check_tree(&self.source, &tree)?;
+            let mut join = repo::git(
+                &self.source,
+                &[
+                    "commit-tree",
+                    &tree,
+                    "-p",
+                    &oid,
+                    "-p",
+                    right,
+                    "-m",
+                    "Branchraft dependency base",
+                ],
+            );
+            // Keep a retry deterministic even across second boundaries.
+            join.env("GIT_AUTHOR_DATE", "@946684800 +0000")
+                .env("GIT_COMMITTER_DATE", "@946684800 +0000");
+            oid = repo::oid(repo::line(join)?)?;
+        }
+        Ok(Some(branchraft_store::DependencyBase { parents, oid }))
+    }
+}

@@ -18,6 +18,7 @@ pub struct Coordinator {
     writers: HashMap<TaskId, Writer>,
     tickets: Tickets,
     epochs: HashMap<RunId, u64>,
+    next_expiry: std::time::Instant,
 }
 
 fn token(s: &str) -> String {
@@ -56,6 +57,7 @@ fn failure(e: branchraft_git::Error) -> Error {
 impl Coordinator {
     pub fn open(store: Store, home: &Path, tickets: Tickets) -> Result<Self> {
         let repo = Repository::fixture(store.clone(), home).map_err(failure)?;
+        store.expire(repo.project())?;
         for item in repo.inventory().map_err(failure)? {
             if item.phase == branchraft_store::Phase::Sealing {
                 // No ref write on restart. An absent publication stays held.
@@ -68,6 +70,7 @@ impl Coordinator {
             writers: HashMap::new(),
             tickets,
             epochs: HashMap::new(),
+            next_expiry: std::time::Instant::now() + std::time::Duration::from_secs(3600),
         })
     }
     pub fn busy(&self) -> bool {
@@ -100,6 +103,10 @@ impl Coordinator {
 
     /// Fencing revokes grants but never assumes that a lost worker has exited.
     pub fn tick(&mut self) -> Result<()> {
+        if std::time::Instant::now() >= self.next_expiry {
+            self.store.expire(self.repo.project())?;
+            self.next_expiry = std::time::Instant::now() + std::time::Duration::from_secs(3600);
+        }
         if !self.busy() {
             return Ok(());
         }
@@ -159,22 +166,15 @@ impl Coordinator {
         self.apply("owner", Authority::Human, key, action)
     }
 
-    fn dependencies(&self, s: &Schedule, task: &Work) -> Result<bool> {
-        let mut base = None;
-        for need in &task.needs {
-            let Ok(dep) = run(s, need) else {
-                return Ok(false);
-            };
-            if dep.job.state != RunState::Frozen || dep.reason.is_some() {
-                return Ok(false);
-            }
-            let snap = self.repo.reconcile(&dep.job.run).map_err(failure)?;
-            if base.as_ref().is_some_and(|prior| *prior != snap.oid) {
-                return Ok(false);
-            }
-            base = Some(snap.oid);
-        }
-        Ok(true)
+    fn dependencies(s: &Schedule, task: &Work) -> Option<Vec<RunId>> {
+        task.needs
+            .iter()
+            .map(|id| {
+                let dep = run(s, id).ok()?;
+                (dep.job.state == RunState::Frozen && dep.reason.is_none())
+                    .then(|| dep.job.run.clone())
+            })
+            .collect()
     }
 
     fn dispatch(&mut self, key: &MutationKey) -> Result<Reply> {
@@ -193,9 +193,9 @@ impl Coordinator {
         }
         for row in s.tasks.iter().filter(|t| t.state == TaskState::Queued) {
             let task = work(&s, &row.id)?;
-            if !self.dependencies(&s, task)? {
+            let Some(dependencies) = Self::dependencies(&s, task) else {
                 continue;
-            }
+            };
             let a = Assignment {
                 key: key.clone(),
                 task: row.id.clone(),
@@ -204,7 +204,7 @@ impl Coordinator {
                 run: run_id.clone(),
                 scopes: task.writes.clone(),
             };
-            match self.repo.admit(a).map_err(failure) {
+            match self.repo.admit_after(a, &dependencies).map_err(failure) {
                 Err(Error::ScopeBusy | Error::Busy) => continue,
                 Err(e) => return Err(e),
                 Ok(Admission::Fresh(writer)) => {
@@ -229,8 +229,33 @@ impl Coordinator {
                     Some("limit_reached".into())
                 } else if s.paused {
                     Some("paused".into())
-                } else if !self.dependencies(&s, spec)? {
-                    Some("awaiting_dependency_base".into())
+                } else if Self::dependencies(&s, spec).is_none() {
+                    let dep = spec
+                        .needs
+                        .iter()
+                        .find(|d| {
+                            run(&s, d).ok().is_none_or(|r| {
+                                r.job.state != RunState::Frozen || r.reason.is_some()
+                            })
+                        })
+                        .ok_or(Error::Integrity)?;
+                    let holder = work(&s, dep)?;
+                    let path = spec.writes.iter().find(|raw| {
+                        branchraft_domain::Scope::parse(raw).is_some_and(|scope| {
+                            holder
+                                .writes
+                                .iter()
+                                .filter_map(|w| branchraft_domain::Scope::parse(w))
+                                .any(|s| s.conflicts(&scope))
+                        })
+                    });
+                    Some(match path {
+                        Some(p) => format!(
+                            "scope_busy {p} held by {} until its snapshot is ready",
+                            dep.as_str()
+                        ),
+                        None => format!("awaiting_dependency_base {}", dep.as_str()),
+                    })
                 } else {
                     s.runs
                         .iter()

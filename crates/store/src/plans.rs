@@ -107,7 +107,13 @@ pub(super) fn reserve(tx: &Transaction<'_>, p: &str, r: &trees::Reservation) -> 
             |row| row.get(0),
         )
         .optional()?;
-    let Some(spec) = spec else { return Ok(()) };
+    let Some(spec) = spec else {
+        return if r.dependency.is_none() {
+            Ok(())
+        } else {
+            Err(Error::Denied)
+        };
+    };
     let work: Work = serde_json::from_str(&spec)?;
     let (plan, approved, paused, expired) = latest(tx, p)?;
     if !approved || paused || expired || work.agent != r.agent || work.writes != r.scopes {
@@ -120,7 +126,7 @@ pub(super) fn reserve(tx: &Transaction<'_>, p: &str, r: &trees::Reservation) -> 
     if count >= plan.limits.max_attempts || live >= plan.max_parallel.into() || total >= 4 {
         return Err(Error::Limit);
     }
-    let mut base = None;
+    let mut parents = vec![];
     for dep in &work.needs {
         let frozen: String = tx
             .query_row(
@@ -131,10 +137,17 @@ pub(super) fn reserve(tx: &Transaction<'_>, p: &str, r: &trees::Reservation) -> 
             )
             .optional()?
             .ok_or(Error::Denied)?;
-        if base.as_ref().is_some_and(|old| old != &frozen) {
-            return Err(Error::Denied);
-        }
-        base = Some(frozen);
+        parents.push(frozen);
+    }
+    match &r.dependency {
+        None if parents.is_empty() => {}
+        Some(d)
+            if !parents.is_empty()
+                && parents == d.parents
+                && d.oid.len() == r.base.len()
+                && d.oid.bytes().all(|b| b.is_ascii_hexdigit())
+                && (parents.len() > 1 || parents[0] == d.oid) => {}
+        _ => return Err(Error::Denied),
     }
     // Pending integration scopes cannot be inherited without a dependency.
     let mut stmt = tx.prepare(
@@ -163,10 +176,9 @@ pub(super) fn reserve(tx: &Transaction<'_>, p: &str, r: &trees::Reservation) -> 
 pub(super) fn bind(tx: &Transaction<'_>, p: &str, r: &trees::Reservation) -> Result<()> {
     tx.execute("UPDATE runs SET last_beat=unixepoch(),
       parent=(SELECT parent FROM child_requests WHERE project=?1 AND id=?2 AND status='approved'),
-      base_oid=coalesce((SELECT d.frozen_oid FROM task_edges e JOIN runs d ON d.project=e.project AND d.task=e.needs
-      WHERE e.project=?1 AND e.task=?2 AND d.state='frozen' ORDER BY d.attempt DESC LIMIT 1),base_oid)
+      base_oid=coalesce(?4,base_oid)
       WHERE project=?1 AND id=?3 AND EXISTS(SELECT 1 FROM tasks WHERE project=?1 AND id=?2 AND plan IS NOT NULL)",
-      params![p,r.task.as_str(),r.run.as_str()])?;
+      params![p,r.task.as_str(),r.run.as_str(),r.dependency.as_ref().map(|d|&d.oid)])?;
     Ok(())
 }
 
@@ -295,12 +307,39 @@ pub(super) fn mutate_plan(
         ApproveChild(task) => {
             let raw:String=tx.query_row("SELECT c.proposal FROM child_requests c JOIN runs r ON c.project=r.project AND c.parent=r.id
               WHERE c.project=? AND c.id=? AND c.status='pending' AND r.stop_reason IS NULL",params![p,task.as_str()],|r|r.get(0)).optional()?.ok_or(Error::Denied)?;
-            let child: Work = serde_json::from_str(&raw)?;
+            let mut child: Work = serde_json::from_str(&raw)?;
+            // Two children may inherit overlapping subsets. Serialize only
+            // overlapping siblings in explicit human approval order.
+            let sibling: Option<String> = tx
+                .query_row(
+                    "SELECT proposal FROM child_requests WHERE project=?1 AND status='approved' AND
+                 parent=(SELECT parent FROM child_requests WHERE project=?1 AND id=?2)",
+                    params![p, task.as_str()],
+                    |row| row.get(0),
+                )
+                .optional()?;
+            if let Some(sibling) = sibling {
+                let other: Work = serde_json::from_str(&sibling)?;
+                if other
+                    .writes
+                    .iter()
+                    .filter_map(|w| branchraft_domain::Scope::parse(w))
+                    .any(|s| {
+                        child
+                            .writes
+                            .iter()
+                            .filter_map(|w| branchraft_domain::Scope::parse(w))
+                            .any(|w| w.conflicts(&s))
+                    })
+                {
+                    child.needs.push(other.id);
+                }
+            }
             enqueue(tx, p, &plan, &child)?;
             edges(tx, p, &child)?;
             tx.execute(
-                "UPDATE child_requests SET status='approved' WHERE project=? AND id=?",
-                params![p, task.as_str()],
+                "UPDATE child_requests SET status='approved',proposal=? WHERE project=? AND id=?",
+                params![serde_json::to_string(&child)?, p, task.as_str()],
             )?;
         }
         Fence {

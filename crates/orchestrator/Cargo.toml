@@ -18,3 +18,7 @@ tempfile.workspace = true
 
 [lints]
 workspace = true
+
+[[test]]
+name="coordination"
+path="../../tests/plans/coordination.rs"

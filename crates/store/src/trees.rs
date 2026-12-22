@@ -3,7 +3,15 @@ use super::*;
 use branchraft_domain::Scope;
 
 #[derive(Clone, Debug, Serialize)]
+pub struct DependencyBase {
+    pub parents: Vec<String>,
+    pub oid: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
 pub struct Reservation {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dependency: Option<DependencyBase>,
     pub task: TaskId,
     pub expected: Revision,
     pub agent: AgentId,

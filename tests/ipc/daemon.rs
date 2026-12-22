@@ -32,6 +32,8 @@ fn prepare() {
                 "-p",
                 "branchraft-daemon",
                 "-p",
+                "branchraft-mcp",
+                "-p",
                 "branchraft-fixture-cli",
             ])
             .status()
@@ -637,4 +639,142 @@ fn cli_console_forwards_unicode_and_restores_the_tty_on_detach() {
     assert_eq!(ok(home.path(), "snapshot")["runs"][0]["state"], "running");
     ok(home.path(), &format!("stop {id} 1 stop_console"));
     until(|| ok(home.path(), "doctor")["active"] == 0);
+}
+
+fn bridge_calls(home: &Home, task: &str, tools: &[V]) -> Vec<V> {
+    let mut child = cmd(home.path(), Path::new(CLI))
+        .args(["mcp", task])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut input = child.stdin.take().unwrap();
+    for request in [
+        json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","clientInfo":{"name":"fixture","version":"1"},"capabilities":{}}}),
+        json!({"jsonrpc":"2.0","method":"notifications/initialized"}),
+        json!({"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}),
+    ] {
+        writeln!(input, "{request}").unwrap();
+    }
+    for (i, t) in tools.iter().enumerate() {
+        let frame = json!({"jsonrpc":"2.0","id":i+3,"method":"tools/call","params":t});
+        writeln!(input, "{frame}").unwrap();
+    }
+    drop(input);
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success());
+    let rows: Vec<V> = String::from_utf8(output.stdout)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(rows.len(), tools.len() + 2);
+    assert_eq!(rows[0]["result"]["serverInfo"]["name"], "branchraft-mcp");
+    assert!(
+        rows[1]["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|t| t["name"] == "send_message")
+    );
+    rows.into_iter().skip(2).collect()
+}
+
+#[test]
+fn planning_bridges_deliver_once_over_stdio_and_deny_host_commands() {
+    let h = Home::new();
+    for args in [
+        "plan shipping p",
+        "plan approve shipping-v1 1 a",
+        "plan dispatch d1",
+        "plan dispatch d2",
+    ] {
+        ok(h.path(), args);
+    }
+    let send = json!({"name":"send_message","arguments":{"recipient":"quote","text":"compare totals","key":"same"}});
+    let replies = bridge_calls(
+        &h,
+        "cart",
+        &[
+            send.clone(),
+            send,
+            json!({"name":"plan.approve","arguments":{}}),
+            json!({"name":"read_inbox","arguments":{"run":"quote"}}),
+            json!({"name":"term.input","arguments":{"data":"untrusted"}}),
+        ],
+    );
+    assert_eq!(replies[0]["result"], replies[1]["result"]);
+    assert_eq!(replies[0]["result"]["isError"], false);
+    for rejected in &replies[2..] {
+        assert_eq!(rejected["error"]["code"], -32602);
+    }
+    let read = json!({"name":"read_inbox","arguments":{}});
+    let received = bridge_calls(&h, "quote", std::slice::from_ref(&read));
+    let data = |v: &V| {
+        serde_json::from_str::<V>(v["result"]["content"][0]["text"].as_str().unwrap()).unwrap()
+    };
+    let inbox = data(&received[0]);
+    assert_eq!(inbox["messages"].as_array().unwrap().len(), 1);
+    assert_eq!(inbox["messages"][0]["text"], "compare totals");
+    let ack = json!({"name":"ack_message","arguments":{"message":inbox["messages"][0]["id"],"key":"again"}});
+    let replies = bridge_calls(&h, "quote", &[ack.clone(), ack, read]);
+    assert_eq!(replies[0]["result"], replies[1]["result"]);
+    assert_eq!(data(&replies[2])["messages"], json!([]));
+    ok(h.path(), "plan freeze cart f1");
+    ok(h.path(), "plan freeze quote f2");
+}
+
+#[test]
+fn raw_run_credential_cannot_read_host_snapshot_and_is_single_use() {
+    let h = Home::new();
+    for args in [
+        "plan shipping p",
+        "plan approve shipping-v1 1 a",
+        "plan dispatch d1",
+    ] {
+        ok(h.path(), args);
+    }
+    let mut host = h.peer();
+    let grant=host.request(json!({"v":1,"id":"g","key":"issue","project":"p1","method":"plan.action","params":{"action":"grant","task":"cart","reader":true}}));
+    let mut hello = h.hello();
+    hello["params"]["credential"] = grant["result"]["credential"].clone();
+    let mut run = h.raw();
+    assert_eq!(
+        run.request(hello.clone())["result"]["capabilities"],
+        json!(["tool.call", "reader"])
+    );
+    assert_eq!(h.raw().request(hello)["error"]["code"], "unauthorized");
+    assert_eq!(
+        run.call("tool.call", json!({"name":"quota","arguments":{"key":"x"}}))["error"]["code"],
+        "unauthorized"
+    );
+    assert_eq!(
+        run.call("project.snapshot", json!({}))["error"]["code"],
+        "unauthorized"
+    );
+    ok(h.path(), "plan freeze cart f");
+}
+
+#[test]
+fn coordination_crash_recovers_the_old_writer_without_dispatching_again() {
+    let mut h = Home::new();
+    for args in [
+        "plan shipping p",
+        "plan approve shipping-v1 1 a",
+        "plan dispatch d1",
+    ] {
+        ok(h.path(), args);
+    }
+    h.crash();
+    h.start();
+    let state = ok(h.path(), "plan status check");
+    assert_eq!(state["view"]["tasks"][0]["state"], "interrupted");
+    assert_eq!(state["view"]["attempts"], 1);
+    assert!(!cli(h.path(), "plan dispatch d2").status.success());
+    assert_eq!(
+        fs::read_dir(h.path().join("planning-trees"))
+            .unwrap()
+            .count(),
+        1
+    );
 }

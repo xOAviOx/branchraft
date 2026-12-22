@@ -223,6 +223,10 @@ impl Repository {
     }
 
     pub fn admit(&self, assignment: Assignment) -> Result<Admission> {
+        self.admit_after(assignment, &[])
+    }
+
+    pub fn admit_after(&self, assignment: Assignment, dependencies: &[RunId]) -> Result<Admission> {
         self.verify_location(&self.source)?;
         if repo::head(&self.source)? != self.base {
             return Err(Error::Stale);
@@ -245,11 +249,13 @@ impl Repository {
             principal: "git-scheduler".into(),
             authority: Authority::Scheduler,
         };
+        let dependency = self.dependency_base(dependencies)?;
         let result = self.store.apply(
             &self.project,
             &actor,
             &assignment.key,
             Change::ReserveTree(Reservation {
+                dependency,
                 task: assignment.task,
                 expected: assignment.expected,
                 agent: assignment.agent,

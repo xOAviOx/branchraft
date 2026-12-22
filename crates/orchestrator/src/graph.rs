@@ -8,6 +8,7 @@ pub(crate) fn shipping() -> PlanSpec {
 }
 
 pub(crate) fn text(s: &str, limit: usize) -> Result<()> {
+    let lower = s.to_ascii_lowercase();
     if s.trim().is_empty()
         || s.len() > limit
         || s.chars().any(|c| c.is_control() && c != '\n' && c != '\t')
@@ -23,7 +24,7 @@ pub(crate) fn text(s: &str, limit: usize) -> Result<()> {
             "authorization:",
         ]
         .iter()
-        .any(|marker| s.to_ascii_lowercase().contains(marker))
+        .any(|marker| lower.contains(marker))
         || s.split(|c: char| !c.is_ascii_hexdigit())
             .any(|word| word.len() >= 64)
     {
@@ -135,7 +136,6 @@ pub fn validate(mut plan: PlanSpec) -> Result<PlanSpec> {
                 if !task.needs.contains(before) {
                     task.needs.push(before.clone());
                 }
-                break;
             }
         }
         groups.push((plan.tasks.len(), paths));

@@ -14,7 +14,13 @@ pub struct Grant {
     generation: Generation,
     epoch: u64,
     expires: Instant,
-    pub reader: bool,
+    reader: bool,
+}
+
+impl Grant {
+    pub fn is_reader(&self) -> bool {
+        self.reader
+    }
 }
 
 /// A short-lived, single-use ticket is exchanged for a connection identity.
@@ -120,6 +126,14 @@ impl Coordinator {
                 text,
             } => {
                 graph::text(&text, 8192)?;
+                if !s.runs.iter().any(|m| {
+                    m.job.agent == recipient
+                        && m.job.run != g.run
+                        && m.job.state == RunState::Running
+                        && !m.missed
+                }) {
+                    return Err(Error::Denied);
+                }
                 let artifact = id(&key);
                 let digest = token(&text);
                 let bytes = text.into_bytes();

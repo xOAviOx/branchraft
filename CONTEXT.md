@@ -50,6 +50,8 @@ Migration 008 adds durable plan revisions, child proposals, stop reasons, heartb
 
 Use a separate paired CLI fixture home for planning. The shipping fixture is in [shipping.json](fixtures/plans/shipping.json). The daemon owns the queue and a synthetic repository. The MCP bridge exchanges a short-lived ticket for a run identity.
 
+Compatible frozen dependencies are combined in a temporary Git index before admission. Only matching parent OIDs can spend a plan attempt. A suspect run keeps its claims until explicitly frozen.
+
 ## Continue safely
 
 Implementation has been requested starting at BR-01. Work in task-sized increments, keep development offline and update this file when the build entry points or contracts change. Check the handoff for the current implementation branch. At takeover, first inspect Git and the board. Reconcile stale claims with commits and checks, then follow [AGENTS.md](AGENTS.md). If the source repository is unavailable, ask for a source archive before making incompatible design choices. Never paste provider credentials, private prompts or raw terminal logs into handoffs.

@@ -157,8 +157,10 @@ fn authenticate(
                             "doctor",
                             "daemon.shutdown",
                         ]
+                        .into_iter()
+                        .filter(|method| !pair.editor || *method != "plan.action")
                         .map(str::to_owned)
-                        .to_vec(),
+                        .collect(),
                     })),
                 )
                 .map(|_| None);
@@ -167,7 +169,11 @@ fn authenticate(
         }
         Request::Hello { params, .. } if params.versions.contains(&1) => {
             if let Some(grant) = tickets.take(&params.credential) {
-                let mode = if grant.reader { "reader" } else { "writer" };
+                let mode = if grant.is_reader() {
+                    "reader"
+                } else {
+                    "writer"
+                };
                 reply(
                     io.get_mut(),
                     id,
