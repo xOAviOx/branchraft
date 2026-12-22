@@ -792,3 +792,72 @@ fn coordination_crash_recovers_the_old_writer_without_dispatching_again() {
         1
     );
 }
+
+#[test]
+fn paired_memory_review_reaches_a_real_bridge_and_a_redacted_markdown_preview() {
+    let h = Home::new();
+    ok(h.path(), "plan shipping draft");
+    ok(h.path(), "plan approve shipping-v1 1 approve");
+    let mut child = cmd(h.path(), Path::new(CLI))
+        .args(["plan", "suggest", "cart", "new_rule"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(include_bytes!("../../fixtures/plans/shipping-rule.json"))
+        .unwrap();
+    assert!(child.wait_with_output().unwrap().status.success());
+    let pending = ok(h.path(), "plan review 0 read");
+    assert_eq!(pending["revisions"][0]["status"], "proposed");
+    ok(h.path(), "plan decide shipping.threshold 1 approve accept");
+    ok(h.path(), "plan dispatch first");
+    let brief = ok(h.path(), "plan briefing cart 1 inspect");
+    let initial = &brief["briefing"];
+    let data = |v: &V| {
+        serde_json::from_str::<V>(v["result"]["content"][0]["text"].as_str().unwrap()).unwrap()
+    };
+    let calls = bridge_calls(
+        &h,
+        "cart",
+        &[
+            json!({"name":"read_briefing","arguments":{"page":1}}),
+            json!({"name":"search_memory","arguments":{"query":"COUPONS"}}),
+            json!({"name":"decide","arguments":{"name":"shipping.threshold","revision":1,"verdict":"forget","key":"fake"}}),
+            json!({"name":"ack_briefing","arguments":{"page":1,"digest":initial["digest"],"key":"read"}}),
+            json!({"name":"report_result","arguments":{"summary":"see /Users/private/dev","evidence":["case7"],"key":"report"}}),
+            json!({"name":"quota","arguments":{"key":"limit"}}),
+        ],
+    );
+    assert_eq!(data(&calls[0])["briefing"], *initial);
+    assert!(
+        data(&calls[1])["facts"][0]
+            .as_str()
+            .unwrap()
+            .contains("shipping.threshold r1")
+    );
+    assert_eq!(calls[2]["error"]["code"], -32602);
+    for c in &calls[3..] {
+        assert_eq!(c["result"]["isError"], false, "{c}");
+    }
+    ok(h.path(), "plan freeze cart preserve");
+    let preview = cli(h.path(), "plan handoff cart review");
+    assert!(preview.status.success());
+    let packet = String::from_utf8(preview.stdout).unwrap();
+    for item in [
+        "Task cart",
+        "shipping.threshold r1",
+        "quota",
+        "[redacted]",
+        "cart-unit pending",
+        "case7",
+        "branchraft plan status",
+    ] {
+        assert!(packet.contains(item), "{packet}");
+    }
+    assert!(!packet.contains("private/dev"));
+    assert_eq!(ok(h.path(), "plan status after")["view"]["attempts"], 1);
+}

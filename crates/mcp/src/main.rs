@@ -120,7 +120,18 @@ fn tools(reader: bool) -> V {
         "Search approved facts scoped to this task.",
         json!({"query":string}),
     );
+    let page = json!({"type":"integer","minimum":1,"maximum":65535});
+    add(
+        "read_briefing",
+        "Read a numbered page of approved data for this attempt.",
+        json!({"page":page}),
+    );
     if !reader {
+        add(
+            "ack_briefing",
+            "Acknowledge the exact page digest after reading it.",
+            json!({"page":page,"digest":string,"key":string}),
+        );
         add(
             "send_message",
             "Deliver up to 8192 bytes to one teammate. Reuse the key on retry.",

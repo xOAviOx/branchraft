@@ -29,3 +29,6 @@
 {"v":1,"id":"m","method":"tool.call","project":"p1","params":{"name":"approve","arguments":{}}}
 {"v":1,"id":"m","method":"tool.call","project":"p1","params":{"name":"send_message","arguments":{"recipient":"quote","text":"hi","key":"a","sender":"owner"}}}
 {"v":1,"id":"d","method":"plan.action","project":"p1","key":"x","params":{"action":"propose","plan":{"id":"p","revision":1,"tasks":[],"maxParallel":1,"combinedChecks":[],"limits":{"maxRepairs":1,"maxWallSeconds":4294967296,"maxAttempts":2,"externalInference":false}}}}
+{"method":"plan.action","v":1,"id":"f","project":"p1","key":"bad","params":{"action":"decide","name":"a","revision":0,"verdict":"approve"}}
+{"method":"tool.call","v":1,"id":"b","project":"p1","params":{"name":"read_briefing","arguments":{"page":1,"run":"another"}}}
+{"method":"tool.call","v":1,"id":"bad","project":"p1","params":{"name":"decide","arguments":{"key":"k","name":"n","revision":1,"verdict":"approve"}}}

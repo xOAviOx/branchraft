@@ -76,6 +76,81 @@
         "run"
       ]
     },
+    "Briefing": {
+      "type": "object",
+      "properties": {
+        "acknowledged": {
+          "type": "boolean"
+        },
+        "base": {
+          "type": "string"
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "digest": {
+          "type": "string"
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Fact"
+          }
+        },
+        "goal": {
+          "type": "string"
+        },
+        "page": {
+          "type": "integer",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0
+        },
+        "pages": {
+          "type": "integer",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "restrictions": {
+          "type": "string"
+        },
+        "run": {
+          "$ref": "#/$defs/RunId"
+        },
+        "stale": {
+          "type": "boolean"
+        },
+        "task": {
+          "$ref": "#/$defs/TaskId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "run",
+        "task",
+        "base",
+        "goal",
+        "paths",
+        "checks",
+        "restrictions",
+        "facts",
+        "page",
+        "pages",
+        "digest",
+        "stale",
+        "acknowledged"
+      ]
+    },
     "CandidateId": {
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
@@ -221,6 +296,60 @@
             "coordination",
             "facts"
           ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "coordination": {
+              "type": "string",
+              "const": "review"
+            },
+            "revisions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Fact"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "coordination",
+            "revisions"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "briefing": {
+              "$ref": "#/$defs/Briefing"
+            },
+            "coordination": {
+              "type": "string",
+              "const": "briefing"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "coordination",
+            "briefing"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "coordination": {
+              "type": "string",
+              "const": "handoff"
+            },
+            "markdown": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "coordination",
+            "markdown"
+          ]
         }
       ]
     },
@@ -311,6 +440,63 @@
         "needsRecovery",
         "active",
         "liveProviders"
+      ]
+    },
+    "Draft": {
+      "type": "object",
+      "properties": {
+        "check": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "content": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "kind": {
+          "$ref": "#/$defs/Kind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "replaces": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Revision"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "symbol": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "paths",
+        "content"
       ]
     },
     "Empty": {
@@ -487,6 +673,64 @@
         }
       ]
     },
+    "Fact": {
+      "type": "object",
+      "properties": {
+        "author": {
+          "type": "string"
+        },
+        "base": {
+          "type": "string"
+        },
+        "class": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "draft": {
+          "$ref": "#/$defs/Draft"
+        },
+        "reviewer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "revision": {
+          "$ref": "#/$defs/Revision"
+        },
+        "source": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "task": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TaskId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "draft",
+        "revision",
+        "status",
+        "class",
+        "author",
+        "source",
+        "base",
+        "createdAt"
+      ]
+    },
     "Failure": {
       "type": "string",
       "enum": [
@@ -556,6 +800,17 @@
         "lease",
         "seq",
         "bytes"
+      ]
+    },
+    "Kind": {
+      "type": "string",
+      "enum": [
+        "decision",
+        "business_rule",
+        "convention",
+        "architecture",
+        "question",
+        "evidence"
       ]
     },
     "Launch": {
@@ -854,6 +1109,112 @@
     },
     "PlanAction": {
       "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "suggest"
+            },
+            "draft": {
+              "$ref": "#/$defs/Draft"
+            },
+            "task": {
+              "$ref": "#/$defs/TaskId"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "task",
+            "draft"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "decide"
+            },
+            "name": {
+              "type": "string"
+            },
+            "revision": {
+              "$ref": "#/$defs/Revision"
+            },
+            "verdict": {
+              "$ref": "#/$defs/Verdict"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "name",
+            "revision",
+            "verdict"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "review_memory"
+            },
+            "offset": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "offset"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "briefing"
+            },
+            "page": {
+              "type": "integer",
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0
+            },
+            "task": {
+              "$ref": "#/$defs/TaskId"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "task",
+            "page"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "handoff"
+            },
+            "task": {
+              "$ref": "#/$defs/TaskId"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "task"
+          ]
+        },
         {
           "type": "object",
           "properties": {
@@ -2551,6 +2912,72 @@
             "arguments": {
               "type": "object",
               "properties": {
+                "page": {
+                  "type": "integer",
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "page"
+              ]
+            },
+            "name": {
+              "type": "string",
+              "const": "read_briefing"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "arguments"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "arguments": {
+              "type": "object",
+              "properties": {
+                "digest": {
+                  "type": "string"
+                },
+                "key": {
+                  "$ref": "#/$defs/MutationKey"
+                },
+                "page": {
+                  "type": "integer",
+                  "format": "uint16",
+                  "maximum": 65535,
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "page",
+                "digest",
+                "key"
+              ]
+            },
+            "name": {
+              "type": "string",
+              "const": "ack_briefing"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "arguments"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "arguments": {
+              "type": "object",
+              "properties": {
                 "query": {
                   "type": "string"
                 }
@@ -2740,6 +3167,15 @@
     },
     "V1": {
       "const": 1
+    },
+    "Verdict": {
+      "type": "string",
+      "enum": [
+        "approve",
+        "reject",
+        "supersede",
+        "forget"
+      ]
     },
     "View": {
       "type": "object",

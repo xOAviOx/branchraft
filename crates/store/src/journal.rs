@@ -1,5 +1,5 @@
 #[path = "memory.rs"]
-mod memory;
+pub mod memory;
 #[path = "plans.rs"]
 pub mod plans;
 #[path = "trees.rs"]

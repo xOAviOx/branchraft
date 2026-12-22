@@ -1,6 +1,7 @@
 //! Serialized coordination for a single local Git fixture. An active writer
 //! has no subprocess. Only the daemon owner may consume the handle to freeze it.
 mod graph;
+mod memory;
 mod peer;
 pub use graph::validate;
 pub use peer::{Grant, Tickets};
@@ -103,6 +104,7 @@ impl Coordinator {
 
     /// Fencing revokes grants but never assumes that a lost worker has exited.
     pub fn tick(&mut self) -> Result<()> {
+        self.store.expire_memory(self.repo.project())?;
         if std::time::Instant::now() >= self.next_expiry {
             self.store.expire(self.repo.project())?;
             self.next_expiry = std::time::Instant::now() + std::time::Duration::from_secs(3600);
@@ -136,6 +138,25 @@ impl Coordinator {
         self.tick()?;
         use PlanAction::*;
         let action = match request {
+            Suggest { task, draft } => Control::Suggest { task, draft },
+            Decide {
+                name,
+                revision,
+                verdict,
+            } => Control::Decide {
+                name,
+                revision,
+                verdict,
+            },
+            ReviewMemory { offset } => {
+                return Ok(Reply::Review {
+                    revisions: self.store.review_memory(self.repo.project(), offset)?,
+                });
+            }
+            Briefing { task, page } => {
+                return self.page(&run(&self.schedule()?, &task)?.job.run, page);
+            }
+            Handoff { task } => return self.handoff(&task),
             Shipping => Control::Propose(validate(graph::shipping())?),
             Propose { plan } => Control::Propose(validate(plan)?),
             Approve { plan, revision } => Control::Approve(plan, revision),
@@ -171,7 +192,7 @@ impl Coordinator {
             .iter()
             .map(|id| {
                 let dep = run(s, id).ok()?;
-                (dep.job.state == RunState::Frozen && dep.reason.is_none())
+                (dep.job.state == RunState::Frozen && dep.reason.is_none() && !dep.context_pending)
                     .then(|| dep.job.run.clone())
             })
             .collect()
@@ -223,7 +244,11 @@ impl Coordinator {
         for row in &s.tasks {
             let spec = work(&s, &row.id)?;
             let r = run(&s, &row.id).ok();
-            let mut reason = r.and_then(|r| r.reason.clone());
+            let mut reason = r.and_then(|r| {
+                r.reason
+                    .clone()
+                    .or_else(|| r.context_pending.then(|| "briefing_required".into()))
+            });
             if row.state == TaskState::Queued {
                 reason = if s.expired || s.runs.len() >= s.plan.limits.max_attempts as usize {
                     Some("limit_reached".into())
@@ -235,7 +260,9 @@ impl Coordinator {
                         .iter()
                         .find(|d| {
                             run(&s, d).ok().is_none_or(|r| {
-                                r.job.state != RunState::Frozen || r.reason.is_some()
+                                r.job.state != RunState::Frozen
+                                    || r.reason.is_some()
+                                    || r.context_pending
                             })
                         })
                         .ok_or(Error::Integrity)?;

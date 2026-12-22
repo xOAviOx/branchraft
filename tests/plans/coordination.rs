@@ -535,3 +535,6 @@ fn failed_retrieval_does_not_grant_acknowledgement() {
         Err(Error::Denied)
     ));
 }
+
+#[path = "../memory/flow.rs"]
+mod memory;

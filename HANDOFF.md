@@ -2,7 +2,7 @@
 
 ## Next session focus
 
-Implement the [memory contract](docs/MEMORY.md) on the existing planning fixture. Expose reviewed memory, briefing pages and handoff previews through the paired CLI and scoped MCP tools.
+Implement the [memory contract](docs/MEMORY.md) on the existing planning fixture. Check expiry, upgrade behavior and the final offline walkthrough.
 
 ## Context
 
@@ -10,4 +10,4 @@ The owner requested review and push of BR-08 and development on a BR-09 feature 
 
 ## Progress
 
-The [BR-08 correction](plan/REVIEW-BR-08.md#br-09-takeover-review) passed all 96 Rust tests, one doctest, 14 Node tests and two clean protocol regenerations in a network-denied checkout. The reviewed branch was pushed and verified. The new policy crate passed three offline tests for scoping, required pages and redacted previews. After `c4f4126` migration 010 and dependency invalidation passed all 19 storage tests and one fixture doctest. The schema 1 backup check initially failed on the new metadata column and now reads the original schema. The original Mac can use `source ../../work/br-tools/env.sh` in Bash. Run only executable shims. See [BR-09](plan/COORDINATED-WORK.md#br-09) for T12 and T18.
+The [BR-08 correction](plan/REVIEW-BR-08.md#br-09-takeover-review) passed all 96 Rust tests, one doctest, 14 Node tests and two clean protocol regenerations in a network-denied checkout. The reviewed branch was pushed and verified. The new policy crate passed three offline tests for scoping, required pages and redacted previews. After `c4f4126` migration 010 and dependency invalidation passed all 19 storage tests and one fixture doctest. The schema 1 backup check initially failed on the new metadata column and now reads the original schema. After `0855c87` all four cross-provider memory cases, the paired CLI and stdio bridge integration, five Rust codec tests and nine Node tests passed. The original Mac can use `source ../../work/br-tools/env.sh` in Bash. Run only executable shims. See [BR-09](plan/COORDINATED-WORK.md#br-09) for T12 and T18.

@@ -18,6 +18,22 @@ export type Assignment = {
   readonly "task": TaskView;
 };
 
+export type Briefing = {
+  readonly "acknowledged": boolean;
+  readonly "base": string;
+  readonly "checks": ReadonlyArray<string>;
+  readonly "digest": string;
+  readonly "facts": ReadonlyArray<Fact>;
+  readonly "goal": string;
+  readonly "page": number;
+  readonly "pages": number;
+  readonly "paths": ReadonlyArray<string>;
+  readonly "restrictions": string;
+  readonly "run": RunId;
+  readonly "stale": boolean;
+  readonly "task": TaskId;
+};
+
 export type CandidateId = string;
 
 export type CandidateState = "building" | "checking" | "eligible" | "approved" | "promoted" | "rejected" | "stale" | "inconclusive";
@@ -45,6 +61,15 @@ export type Coordination = {
 } | {
   readonly "coordination": "memory";
   readonly "facts": ReadonlyArray<string>;
+} | {
+  readonly "coordination": "review";
+  readonly "revisions": ReadonlyArray<Fact>;
+} | {
+  readonly "briefing": Briefing;
+  readonly "coordination": "briefing";
+} | {
+  readonly "coordination": "handoff";
+  readonly "markdown": string;
 };
 
 export type Cost = {
@@ -69,6 +94,17 @@ export type Diagnostics = {
   readonly "projectTrusted": boolean;
   readonly "schema": number;
   readonly "version": string;
+};
+
+export type Draft = {
+  readonly "check"?: string | null;
+  readonly "content": string;
+  readonly "expiresAt"?: number | null;
+  readonly "kind": Kind;
+  readonly "name": string;
+  readonly "paths": ReadonlyArray<string>;
+  readonly "replaces"?: Revision | null;
+  readonly "symbol"?: string | null;
 };
 
 export type Empty = Record<string, never>;
@@ -112,6 +148,19 @@ export type Event = {
   readonly "v": V1;
 };
 
+export type Fact = {
+  readonly "author": string;
+  readonly "base": string;
+  readonly "class": string;
+  readonly "createdAt": number;
+  readonly "draft": Draft;
+  readonly "reviewer"?: string | null;
+  readonly "revision": Revision;
+  readonly "source": string;
+  readonly "status": string;
+  readonly "task"?: TaskId | null;
+};
+
 export type Failure = "version_mismatch" | "unauthorized" | "invalid_params" | "stale_revision" | "scope_busy" | "budget_unknown" | "limit_reached" | "provider_unavailable" | "check_inconclusive" | "candidate_stale" | "key_conflict" | "resync_required" | "interrupted" | "timeout" | "internal";
 
 export type Generation = number;
@@ -127,6 +176,8 @@ export type Input = {
   readonly "seq": Sequence;
   readonly "viewer": RequestId;
 };
+
+export type Kind = "decision" | "business_rule" | "convention" | "architecture" | "question" | "evidence";
 
 export type Launch = {
   readonly "agent": AgentId;
@@ -200,6 +251,25 @@ export type PinAgent = {
 };
 
 export type PlanAction = {
+  readonly "action": "suggest";
+  readonly "draft": Draft;
+  readonly "task": TaskId;
+} | {
+  readonly "action": "decide";
+  readonly "name": string;
+  readonly "revision": Revision;
+  readonly "verdict": Verdict;
+} | {
+  readonly "action": "review_memory";
+  readonly "offset": number;
+} | {
+  readonly "action": "briefing";
+  readonly "page": number;
+  readonly "task": TaskId;
+} | {
+  readonly "action": "handoff";
+  readonly "task": TaskId;
+} | {
   readonly "action": "shipping";
 } | {
   readonly "action": "propose";
@@ -556,6 +626,18 @@ export type Tool = {
   readonly "name": "request_task";
 } | {
   readonly "arguments": {
+  readonly "page": number;
+};
+  readonly "name": "read_briefing";
+} | {
+  readonly "arguments": {
+  readonly "digest": string;
+  readonly "key": MutationKey;
+  readonly "page": number;
+};
+  readonly "name": "ack_briefing";
+} | {
+  readonly "arguments": {
   readonly "query": string;
 };
   readonly "name": "search_memory";
@@ -594,6 +676,8 @@ export type Usage = {
 export type UsageId = string;
 
 export type V1 = 1;
+
+export type Verdict = "approve" | "reject" | "supersede" | "forget";
 
 export type View = {
   readonly "viewer": RequestId;

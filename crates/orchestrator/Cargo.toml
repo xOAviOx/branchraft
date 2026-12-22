@@ -15,6 +15,8 @@ serde_json.workspace = true
 sha2.workspace = true
 
 [dev-dependencies]
+branchraft-providers.workspace = true
+branchraft-runtime.workspace = true
 tempfile.workspace = true
 
 [lints]

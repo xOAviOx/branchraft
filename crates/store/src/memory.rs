@@ -368,3 +368,33 @@ impl Store {
         })
     }
 }
+
+pub struct HandoffEvidence {
+    pub report: Option<String>,
+    pub evidence: Vec<String>,
+    pub checks: Vec<(String, String)>,
+}
+
+impl Store {
+    pub fn handoff_evidence(&self, project: &ProjectId, run: &RunId) -> Result<HandoffEvidence> {
+        let (p, id) = (project.as_str().to_owned(), run.as_str().to_owned());
+        self.call(move |db|{
+            let tx=db.conn.transaction()?;
+            let report:Option<(String,String)>=tx.query_row(
+                "SELECT summary,evidence FROM run_reports WHERE project=? AND run=?",
+                params![p,id],|r|Ok((r.get(0)?,r.get(1)?))).optional()?;
+            let (report,evidence)=match report{
+                Some((text,ids))=>(Some(text),serde_json::from_str(&ids)?),
+                None=>(None,vec![])
+            };
+            // Until BR-11 links a check to an exact context version, never
+            // reuse historical passes after any memory revision change.
+            let checks=tx.prepare("SELECT command_id,CASE WHEN memory_version>1 THEN 'repeat required' ELSE status END
+                FROM checks c JOIN runs r ON c.project=r.project AND c.run=r.id
+                WHERE c.project=? AND c.run=? ORDER BY c.rowid DESC LIMIT 64")?
+                .query_map(params![p,id],|r| Ok((r.get(0)?,r.get(1)?)))?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(HandoffEvidence{report,evidence,checks})
+        })
+    }
+}

@@ -37,6 +37,8 @@ else
   final='{"type":"result","subtype":"success","is_error":false,"uuid":"resp_1","session_id":"session_1","usage":{"input_tokens":10,"cache_read_input_tokens":4,"cache_creation_input_tokens":3,"output_tokens":6},"total_cost_usd":0.012345}'
 fi
 case "$scenario" in
+  # Both profiles accept the approved task briefing over stdin.
+  '{"run":'*'"name":"shipping.threshold"'*'"content":"After coupons in cents."'*) echo "$final" ;;
   ok) echo "$final" ;;
   duplicate) echo "$final"; echo "$final" ;;
   mismatch) echo "$final"; echo '{"type":"turn.completed","id":"turn_1","usage":{"input_tokens":11,"output_tokens":1}}' ;;

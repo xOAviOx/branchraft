@@ -66,6 +66,8 @@ BR-09 is adding [runtime memory](docs/MEMORY.md) to the CLI planning fixture. Ke
 
 [Migration 010](crates/store/migrations/010_memory.sql) binds private fact revisions, per-page acknowledgments and historical dependencies to a planned run. A human must explicitly supersede an approved revision. A change invalidates affected candidates without granting new authority. Legacy snapshots keep their own decision view.
 
+For planning CLI homes, use `branchraft plan suggest TASK KEY` with a JSON draft on stdin, then `plan review 0 KEY` and `plan decide NAME REV approve KEY`. The agent can read and acknowledge exact page digests with `read_briefing` and `ack_briefing`. The owner can render a local Markdown preview with `branchraft plan handoff TASK KEY`. A preview never launches a replacement. See the [shared frames](fixtures/protocol/memory.jsonl) and [memory tests](tests/memory/flow.rs).
+
 ## Continue safely
 
 Implementation has been requested starting at BR-01. Work in task-sized increments, keep development offline and update this file when the build entry points or contracts change. Check the handoff for the current implementation branch. At takeover, first inspect Git and the board. Reconcile stale claims with commits and checks, then follow [AGENTS.md](AGENTS.md). If the source repository is unavailable, ask for a source archive before making incompatible design choices. Never paste provider credentials, private prompts or raw terminal logs into handoffs.

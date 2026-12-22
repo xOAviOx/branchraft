@@ -105,7 +105,14 @@ impl Coordinator {
             }
             Tool::Heartbeat {} => {
                 self.store.heartbeat(&g.project, &g.run, g.generation)?;
-                return Ok(changed("alive".into()));
+                return Ok(changed(
+                    if r.context_pending {
+                        "briefing_required"
+                    } else {
+                        "alive"
+                    }
+                    .into(),
+                ));
             }
             Tool::ReadInbox {} => {
                 let mut messages = vec![];
@@ -172,16 +179,20 @@ impl Coordinator {
                 let child = graph::child(task, work(&s, &r.job.task)?)?;
                 (key, Peer::Child(child))
             }
+            Tool::ReadBriefing { page } => return self.page(&g.run, page),
+            Tool::AckBriefing { page, digest, key } => {
+                if digest.len() != 64 || !digest.bytes().all(|c| c.is_ascii_hexdigit()) {
+                    return Err(Error::Invalid);
+                }
+                (key, Peer::Acknowledge { page, digest })
+            }
             Tool::SearchMemory { query } => {
                 graph::text(&query, 128)?;
                 let facts = self
                     .store
-                    .snapshot(&g.project)?
-                    .decisions
+                    .scoped_search(&g.project, &g.run, &query)?
                     .into_iter()
-                    .filter(|d| d.scope == r.job.task.as_str() && d.content.contains(&query))
-                    .take(8)
-                    .map(|d| format!("{} {}", d.fact, d.content))
+                    .map(|d| format!("{} r{} {}", d.draft.name, d.revision.get(), d.draft.content))
                     .collect();
                 return Ok(Reply::Memory { facts });
             }

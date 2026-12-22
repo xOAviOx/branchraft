@@ -24,6 +24,10 @@ const HELP: &str = "Set BRANCHRAFT_HOME to a private fixture directory. Commands
   branchraft agent rename ID REV NAME KEY | agent pin ID REV true|false KEY
   branchraft plan shipping|status|dispatch|pause|resume KEY
   branchraft plan approve PLAN REV KEY | plan cancel|freeze|approve_child|revoke TASK KEY
+  branchraft plan suggest TASK KEY  (one draft JSON on stdin)
+  branchraft plan review OFFSET KEY | plan briefing TASK PAGE KEY
+  branchraft plan decide NAME REV approve|reject|supersede|forget KEY
+  branchraft plan handoff TASK KEY  (local Markdown preview)
   branchraft mcp TASK [reader]  (MCP over stdio, running task only)
   branchraft submit TASK KEY
   branchraft run TASK AGENT managed|interactive KEY [REV]
@@ -409,6 +413,36 @@ fn plan(home: &Path, args: &[&str]) -> io::Result<bool> {
     use w::PlanAction::*;
     let (key, parts) = args.split_last().ok_or_else(invalid)?;
     let action = match parts {
+        ["suggest", t] => {
+            let mut bytes = vec![];
+            io::stdin().take(16385).read_to_end(&mut bytes)?;
+            if bytes.len() > 16384 {
+                return Err(invalid());
+            }
+            Suggest {
+                task: id(t)?,
+                draft: serde_json::from_slice(&bytes).map_err(|_| invalid())?,
+            }
+        }
+        ["review", n] => ReviewMemory {
+            offset: n.parse().map_err(|_| invalid())?,
+        },
+        ["decide", name, n, v] => Decide {
+            name: (*name).into(),
+            revision: Revision::new(n.parse().map_err(|_| invalid())?).ok_or_else(invalid)?,
+            verdict: match *v {
+                "approve" => branchraft_domain::memory::Verdict::Approve,
+                "reject" => branchraft_domain::memory::Verdict::Reject,
+                "supersede" => branchraft_domain::memory::Verdict::Supersede,
+                "forget" => branchraft_domain::memory::Verdict::Forget,
+                _ => return Err(invalid()),
+            },
+        },
+        ["briefing", t, n] => Briefing {
+            task: id(t)?,
+            page: n.parse().map_err(|_| invalid())?,
+        },
+        ["handoff", t] => Handoff { task: id(t)? },
         ["shipping"] => Shipping,
         ["status"] => Status,
         ["dispatch"] => Dispatch,
@@ -424,16 +458,29 @@ fn plan(home: &Path, args: &[&str]) -> io::Result<bool> {
         ["revoke", t] => Revoke { task: id(t)? },
         _ => return Err(invalid()),
     };
-    client(home)?.print(
-        Req::Plan {
-            v: V1,
-            id: id("plan")?,
-            project: id("p1")?,
-            key: id(key)?,
-            params: Box::new(action),
-        },
-        false,
-    )
+    let preview = matches!(action, Handoff { .. });
+    let request = Req::Plan {
+        v: V1,
+        id: id("plan")?,
+        project: id("p1")?,
+        key: id(key)?,
+        params: Box::new(action),
+    };
+    let mut client = client(home)?;
+    if preview {
+        match client.call(request)? {
+            Frame::Success(w::Success {
+                result: Body::Coordination(w::Coordination::Handoff { markdown }),
+                ..
+            }) => {
+                io::stdout().lock().write_all(markdown.as_bytes())?;
+                Ok(true)
+            }
+            _ => Err(invalid()),
+        }
+    } else {
+        client.print(request, false)
+    }
 }
 
 fn bridge(home: &Path, task: &str, reader: bool) -> io::Result<bool> {

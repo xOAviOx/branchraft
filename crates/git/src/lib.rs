@@ -376,6 +376,38 @@ impl Repository {
         )
     }
 
+    /// Compare immutable objects from the journal, never the post-freeze checkout.
+    pub fn frozen_paths(&self, run: &RunId) -> Result<Vec<String>> {
+        let record = self.record(run)?;
+        self.verify(&record)?;
+        if record.phase != branchraft_store::Phase::Frozen {
+            return Err(Error::Stale);
+        }
+        let oid = repo::oid(record.proposed.ok_or(Error::Stale)?)?;
+        let bytes = repo::output(repo::git(
+            &self.source,
+            &[
+                "diff",
+                "--no-ext-diff",
+                "--no-textconv",
+                "--no-renames",
+                "--name-only",
+                "-z",
+                &record.base,
+                &oid,
+                "--",
+            ],
+        ))?;
+        repo::records(&bytes)?
+            .map(|s| {
+                if Scope::parse(s).is_none() || sensitive(s) {
+                    return Err(Error::Scope);
+                }
+                Ok(s.to_string())
+            })
+            .collect()
+    }
+
     pub fn inspect(&self, run: &RunId) -> Result<Changes> {
         let record = self.record(run)?;
         self.verify(&record)?;

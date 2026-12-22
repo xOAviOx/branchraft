@@ -5,18 +5,53 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, tag = "action", rename_all = "snake_case")]
 pub enum PlanAction {
+    Suggest {
+        task: TaskId,
+        draft: Box<memory::Draft>,
+    },
+    Decide {
+        name: String,
+        revision: Revision,
+        verdict: memory::Verdict,
+    },
+    ReviewMemory {
+        offset: u32,
+    },
+    Briefing {
+        task: TaskId,
+        page: u16,
+    },
+    Handoff {
+        task: TaskId,
+    },
     Shipping,
-    Propose { plan: PlanSpec },
-    Approve { plan: PlanId, revision: Revision },
+    Propose {
+        plan: PlanSpec,
+    },
+    Approve {
+        plan: PlanId,
+        revision: Revision,
+    },
     Status,
     Dispatch,
     Pause,
     Resume,
-    Cancel { task: TaskId },
-    ApproveChild { task: TaskId },
-    Freeze { task: TaskId },
-    Grant { task: TaskId, reader: bool },
-    Revoke { task: TaskId },
+    Cancel {
+        task: TaskId,
+    },
+    ApproveChild {
+        task: TaskId,
+    },
+    Freeze {
+        task: TaskId,
+    },
+    Grant {
+        task: TaskId,
+        reader: bool,
+    },
+    Revoke {
+        task: TaskId,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -42,6 +77,14 @@ pub enum Tool {
         task: Work,
         key: MutationKey,
     },
+    ReadBriefing {
+        page: u16,
+    },
+    AckBriefing {
+        page: u16,
+        digest: String,
+        key: MutationKey,
+    },
     SearchMemory {
         query: String,
     },
@@ -64,7 +107,10 @@ impl Tool {
     pub fn reader(&self) -> bool {
         matches!(
             self,
-            Self::ListTeammates {} | Self::ReadInbox {} | Self::SearchMemory { .. }
+            Self::ListTeammates {}
+                | Self::ReadInbox {}
+                | Self::SearchMemory { .. }
+                | Self::ReadBriefing { .. }
         )
     }
 }
@@ -109,4 +155,7 @@ pub enum Coordination {
     Team { members: Vec<String> },
     Inbox { messages: Vec<Letter> },
     Memory { facts: Vec<String> },
+    Review { revisions: Vec<memory::Fact> },
+    Briefing { briefing: Box<memory::Briefing> },
+    Handoff { markdown: String },
 }
