@@ -28,6 +28,8 @@ Index tasks by project/state/ready time, runs by task and generation, active cla
 
 [Migration 009](../crates/store/migrations/009_measurements.sql) adds a bounded `measurement` JSON column to `usage_events`. The [typed observation](../crates/domain/src/meter.rs) preserves raw counts, basis and optional estimate for each source and event ID. The session baseline is local. The client receives only [aggregate usage](PROVIDERS.md). Missing evidence stays unknown and the charges table is independent.
 
+[Migration 010](../crates/store/migrations/010_memory.sql) adds private metadata, reviewer and expiry to fact revisions. `run_context` pins the current set, `context_history` retains the per-version dependencies and `briefing_pages` records exact acknowledgements. A changed page resets the acknowledgement gate and invalidates linked candidates in the same transaction. The [memory store](../crates/store/src/memory.rs) excludes older untyped facts from the reviewed index. On first planning open, earlier runs receive one initial briefing. Forgetting clears revision content and leaves audit metadata. Backups remain separate.
+
 ## Atomic changes and restart
 
 Every durable mutation follows a transaction. Validate principal, idempotency key and expected revision. Update the record, write any pending side-effect operation and append the new event. Commit, then notify subscribers. Record operation completion in a second transaction after observing its external effect. Never launch Git or a provider inside a SQL transaction.

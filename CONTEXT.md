@@ -62,11 +62,11 @@ Migration 009 stores normalized observations. The paired CLI exposes `branchraft
 
 The offline profiles accept only [the checked-in executable shim](fixtures/providers/shim.sh). Use `cargo run --locked --offline -p branchraft-providers --example provider_replay` for a synthetic usage walkthrough. No installed provider is invoked.
 
-BR-09 is adding [runtime memory](docs/MEMORY.md) to the CLI planning fixture. Keep agent suggestions separate from accepted policy. Bind each attempt to exact fact revisions. Treat exported context as untrusted data. Never import repository Markdown or private session logs automatically.
+The [BR-09 walkthrough](docs/MEMORY-GUIDE.md) exercises [runtime memory](docs/MEMORY.md) on the CLI planning fixture. Keep agent suggestions separate from accepted policy. Bind each attempt to exact fact revisions. Treat exported context as untrusted data. Never import repository Markdown or private session logs automatically.
 
 [Migration 010](crates/store/migrations/010_memory.sql) binds private fact revisions, per-page acknowledgments and historical dependencies to a planned run. A human must explicitly supersede an approved revision. A change invalidates affected candidates without granting new authority. Legacy snapshots keep their own decision view.
 
-For planning CLI homes, use `branchraft plan suggest TASK KEY` with a JSON draft on stdin, then `plan review 0 KEY` and `plan decide NAME REV approve KEY`. The agent can read and acknowledge exact page digests with `read_briefing` and `ack_briefing`. The owner can render a local Markdown preview with `branchraft plan handoff TASK KEY`. A preview never launches a replacement. `plan purge_preview KEY` lists the local counts and retained run IDs without deletion. A writer heartbeat signals `briefing_required` after an effective change. See the [shared frames](fixtures/protocol/memory.jsonl) and [memory tests](tests/memory/flow.rs).
+For planning CLI homes, use `branchraft plan suggest TASK KEY` with a JSON draft on stdin, then `plan review 0 KEY` and `plan decide NAME REV approve KEY`. The agent can read and acknowledge exact page digests with `read_briefing` and `ack_briefing`. The owner can render a local Markdown preview with `branchraft plan handoff TASK KEY`. A preview never launches a replacement. `plan purge_preview KEY` lists the local counts and retained run IDs without deletion. A writer heartbeat signals `briefing_required` after an effective change. See [BR-09 evidence](plan/REVIEW-BR-09.md) and [D15](docs/DECISIONS.md). See the [shared frames](fixtures/protocol/memory.jsonl) and [memory tests](tests/memory/flow.rs).
 
 ## Continue safely
 

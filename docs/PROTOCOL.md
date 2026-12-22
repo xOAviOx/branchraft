@@ -10,6 +10,8 @@ For BR-04, `project.open` accepts `p1` with empty parameters. No caller-supplied
 
 The BR-08 v1 capability `run.usage` is read-only and available to paired clients on `p1`. Supply the exact run and generation. The [shared frames](../fixtures/protocol/measured.jsonl) use a numeric record count and nullable decimal strings for token amounts and estimated USD micros. `incomplete` means the token allocation is missing or the run has not reached `exited` or `frozen`. A complete token allocation may still have an unknown estimate. Session IDs and raw observations stay private. MCP grants cannot call this method.
 
+[BR-09 memory](MEMORY-GUIDE.md) extends the existing `plan.action` and `tool.call` v1 envelopes. The paired CLI owns `suggest`, `review_memory`, `decide`, `briefing`, `handoff` and `purge_preview`. The last two return a local Markdown string and inventory respectively. They accept no destination. MCP grants use `read_briefing` and `search_memory`. Only writers may also call `ack_briefing` and `propose_memory`. Page numbers start at one. Acknowledgement takes the run-bound digest and a mutation key. A writer heartbeat can return `briefing_required`. The stdio bridge can forward a warning via `notifications/message`. See [valid frames](../fixtures/protocol/memory.jsonl) and [denied shapes](../fixtures/protocol/rejected.txt).
+
 ## Transport and identity
 
 - Unix domain stream socket inside a short user-private runtime directory, mode 0600, parent 0700. Check directory ownership, socket type, symlinks, path length and peer UID. Fail safely if another server owns the address. No TCP listener.

@@ -8,6 +8,8 @@ For T07 and T10 run the [coordination tests](../tests/plans/coordination.rs) and
 
 For T05 and the ingestion portion of T11, run `cargo test --locked --offline -p branchraft-providers --test adapters` and follow the [BR-08 evidence](../plan/REVIEW-BR-08.md). The [offline demo](PROVIDERS.md) shows a cumulative session across attempts.
 
+For T12 and T18 use `cargo test --locked --offline -p branchraft-orchestrator --test coordination memory::`, `cargo test --locked --offline -p branchraft-cli --test ipc paired_memory` and the [BR-09 acceptance evidence](../plan/REVIEW-BR-09.md).
+
 ## Test matrix
 
 | ID | Exercise | Required observation |

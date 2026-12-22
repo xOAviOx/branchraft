@@ -10,6 +10,8 @@ The [BR-06 Git library](docs/WORKTREES.md) reserves paths, isolates writers in w
 
 **Replay [BR-08 provider usage](docs/PROVIDERS.md).** Run `cargo run --offline --locked -p branchraft-providers --example provider_replay` to see how synthetic Codex and Claude results are counted across retries and resume. The paired CLI can also read a stored fixture run with `branchraft usage RUN GENERATION`.
 
+**Try [BR-09 shared project memory](docs/MEMORY-GUIDE.md).** Review a proposed shipping rule, share the approved revision with two fixture agents and generate a private Markdown handoff after a quota stop. The [memory tests](tests/memory/flow.rs) also cover stale briefings and restart.
+
 ## Run the foundation
 
 Use Rust 1.100.1 and Node 24.24.0. See [setup, pinned tools and cache instructions](docs/FOUNDATION.md) before the first run. From a checkout with warm caches, run the following.

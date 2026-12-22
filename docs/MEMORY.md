@@ -1,5 +1,7 @@
 # Shared project memory and portable handoffs
 
+See the [BR-09 walkthrough](MEMORY-GUIDE.md) and [review record](../plan/REVIEW-BR-09.md) for implemented behavior and limits. This document also describes later verification and recovery work.
+
 Two separate systems matter. The Markdown files in this repository let contributors continue building Branchraft. Runtime memory is a local database for the projects that future users open in Branchraft. Never copy one into the other automatically.
 
 ## Runtime facts
