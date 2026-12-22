@@ -66,6 +66,9 @@ pub struct Launch {
 }
 
 pub trait Adapter {
+    fn authorize(&self, _key: &Key) -> Result<()> {
+        Ok(())
+    }
     fn probe(&self) -> Result<()>;
     fn capabilities(&self) -> Capabilities;
     fn prepare(&self, mode: Mode) -> Result<Launch>;
@@ -203,6 +206,7 @@ impl Runtime {
             return Err(Error::Profile);
         }
         let dir = workdir.canonicalize().map_err(|_| Error::Profile)?;
+        adapter.authorize(&key)?;
         adapter.probe()?;
         let plan = adapter.prepare(mode)?;
         if !plan.executable.is_absolute()

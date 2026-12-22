@@ -205,6 +205,7 @@ fn facts(session: &rt::Session) -> Vec<String> {
         .into_iter()
         .map(|event| match event {
             Started => "Fixture started".into(),
+            ProviderSession { .. } => "Session identified".into(),
             Activity => "Working".into(),
             Message => "Message received".into(),
             Waiting(reason) => format!("Waiting for {reason:?}"),

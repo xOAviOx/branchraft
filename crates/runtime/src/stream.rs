@@ -15,6 +15,10 @@ pub enum Hold {
 /// Only normalized facts may enter this history. Never keep raw messages.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {
+    ProviderSession {
+        source: branchraft_domain::meter::Source,
+        id: branchraft_domain::UsageId,
+    },
     Started,
     Activity,
     Waiting(Hold),
@@ -39,6 +43,10 @@ pub enum Outcome {
 pub struct InvalidRecord;
 
 pub trait Parser: Send {
+    /// Optional measured fragments when EOF arrives without a final report.
+    fn unfinished_usage(&mut self) -> Vec<Usage> {
+        vec![]
+    }
     fn parse(&mut self, line: &[u8]) -> Result<Vec<Event>, InvalidRecord>;
 }
 
@@ -141,8 +149,14 @@ pub(super) fn read(
             }
         }
     }
+    let mut state = shared.lock();
+    if state.stream.terminal.is_none() {
+        for usage in parser.unfinished_usage() {
+            state.stream.accept(Event::Usage(usage));
+        }
+    }
     if invalid || !line.is_empty() {
-        shared.lock().stream.invalid = true;
+        state.stream.invalid = true;
     }
     Ok(())
 }
