@@ -23,6 +23,7 @@ pub(super) const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/007_worktree_ownership.sql"),
     include_str!("../migrations/008_plans.sql"),
     include_str!("../migrations/009_measurements.sql"),
+    include_str!("../migrations/010_memory.sql"),
 ];
 
 pub(super) struct Database {

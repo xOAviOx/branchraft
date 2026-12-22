@@ -190,7 +190,7 @@ impl Coordinator {
                 (
                     key.clone(),
                     Peer::Memory {
-                        fact: id(&key),
+                        fact: id(&key)[..34].to_owned(),
                         content,
                     },
                 )

@@ -923,3 +923,132 @@ fn cumulative_snapshots_retry_and_rollback_without_double_billing() {
         0
     );
 }
+
+#[test]
+fn replacing_memory_invalidates_only_dependent_proofs_in_the_same_project() {
+    use branchraft_domain::{
+        PlanSpec,
+        memory::{Draft, Kind, Verdict},
+    };
+    let dir = tempdir().unwrap();
+    let s = open(&dir.path().join("memory"));
+    let plan: PlanSpec =
+        serde_json::from_str(include_str!("../../../fixtures/plans/shipping.json")).unwrap();
+    s.register(project("p2")).unwrap();
+    let submit = |key, cmd| apply(&s, Human, key, Change::Plan(cmd));
+    submit("draft", Control::Propose(plan.clone())).unwrap();
+    submit("ok", Control::Approve(plan.id, rev(1))).unwrap();
+    let proposal = |replaces: Option<Revision>| Control::Suggest {
+        task: id("cart"),
+        draft: Box::new(Draft {
+            name: "shipping.basis".into(),
+            kind: Kind::BusinessRule,
+            paths: vec!["src/cart.ts".into()],
+            content: if replaces.is_none() {
+                "Before coupon"
+            } else {
+                "After coupon"
+            }
+            .into(),
+            replaces,
+            check: Some("shipping-policy".into()),
+            symbol: None,
+            expires_at: None,
+        }),
+    };
+    let decide = |n, v| Control::Decide {
+        name: "shipping.basis".into(),
+        revision: rev(n),
+        verdict: v,
+    };
+    submit("first", proposal(None)).unwrap();
+    assert!(matches!(
+        apply(
+            &s,
+            Agent,
+            "forged",
+            Change::Plan(decide(1, Verdict::Approve))
+        ),
+        Err(Error::Denied)
+    ));
+    submit("accept", decide(1, Verdict::Approve)).unwrap();
+    for name in ["cart", "quote"] {
+        apply(
+            &s,
+            Scheduler,
+            name,
+            Change::ReserveTree(Reservation {
+                dependency: None,
+                task: id(name),
+                expected: rev(3),
+                agent: id(name),
+                run: id(name),
+                path: format!("/fixture/{name}"),
+                base: "a".repeat(40),
+                scopes: vec![format!("src/{name}.ts")],
+                dirty: false,
+            }),
+        )
+        .unwrap();
+    }
+    assert!(s.review_memory(&id("p2"), 0).unwrap().is_empty());
+    assert!(s.briefing(&id("p2"), &id("cart")).is_err());
+    assert!(s.briefing(&p(), &id("quote")).unwrap()[0].facts.is_empty());
+    s.call(|db|{
+        db.conn.execute_batch("INSERT INTO candidates(project,id,head_oid,candidate_oid,check_digest,policy_digest,manifest_digest,state)
+            SELECT project,id,'base','oid','check','policy','manifest','building' FROM runs;
+            INSERT INTO candidate_runs(project,candidate,run,position) SELECT project,id,id,0 FROM runs;
+            UPDATE candidates SET state='checking';")?;
+        Ok(())
+    }).unwrap();
+    submit("second", proposal(Some(rev(1)))).unwrap();
+    assert!(submit("wrong", decide(2, Verdict::Approve)).is_err());
+    submit("change", decide(2, Verdict::Supersede)).unwrap();
+    assert!(matches!(
+        submit("change", decide(2, Verdict::Supersede)),
+        Ok(Commit::Replayed(_))
+    ));
+    let pages = s.briefing(&p(), &id("cart")).unwrap();
+    assert!(pages[0].stale && !pages[0].acknowledged);
+    assert_eq!(pages[0].facts[0].revision, rev(2));
+    s.call(|db| {
+        let conn = &db.conn;
+        assert_eq!(
+            conn.query_row("SELECT id FROM candidates WHERE state='stale'", [], |r| {
+                r.get::<_, String>(0)
+            })?,
+            "cart"
+        );
+        assert_eq!(
+            conn.query_row("SELECT count(*) FROM context_history", [], |r| r
+                .get::<_, u32>(0))?,
+            2
+        );
+        assert!(
+            conn.execute("UPDATE candidates SET state='approved' WHERE id='cart'", [])
+                .is_err()
+        );
+        Ok(())
+    })
+    .unwrap();
+    assert!(submit("stale", decide(1, Verdict::Forget)).is_err());
+    submit("forget", decide(2, Verdict::Forget)).unwrap();
+    assert!(
+        s.scoped_search(&p(), &id("cart"), "coupon")
+            .unwrap()
+            .is_empty()
+    );
+    assert!(s.review_memory(&p(), 0).unwrap().is_empty());
+    s.call(|db| {
+        assert_eq!(
+            db.conn.query_row(
+                "SELECT count(*) FROM fact_revisions WHERE content!=''",
+                [],
+                |r| r.get::<_, u32>(0)
+            )?,
+            0
+        );
+        Ok(())
+    })
+    .unwrap();
+}

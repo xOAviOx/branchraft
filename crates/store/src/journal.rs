@@ -1,3 +1,5 @@
+#[path = "memory.rs"]
+mod memory;
 #[path = "plans.rs"]
 pub mod plans;
 #[path = "trees.rs"]
@@ -662,7 +664,7 @@ fn mutate(
                 let raw = tx
                     .query_row(
                         "SELECT r.revision FROM fact_revisions r JOIN facts f ON r.project=f.project AND r.fact=f.id
-                    WHERE r.project=?1 AND r.fact=?2 AND f.scope=?3 AND f.logical_key=?4 AND r.status='approved'",
+                    WHERE r.project=?1 AND r.fact=?2 AND f.scope=?3 AND f.logical_key=?4 AND r.status='approved' AND r.metadata IS NULL",
                         params![p, fact, scope, key],
                         |r| r.get(0),
                     )

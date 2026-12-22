@@ -64,6 +64,8 @@ The offline profiles accept only [the checked-in executable shim](fixtures/provi
 
 BR-09 is adding [runtime memory](docs/MEMORY.md) to the CLI planning fixture. Keep agent suggestions separate from accepted policy. Bind each attempt to exact fact revisions. Treat exported context as untrusted data. Never import repository Markdown or private session logs automatically.
 
+[Migration 010](crates/store/migrations/010_memory.sql) binds private fact revisions, per-page acknowledgments and historical dependencies to a planned run. A human must explicitly supersede an approved revision. A change invalidates affected candidates without granting new authority. Legacy snapshots keep their own decision view.
+
 ## Continue safely
 
 Implementation has been requested starting at BR-01. Work in task-sized increments, keep development offline and update this file when the build entry points or contracts change. Check the handoff for the current implementation branch. At takeover, first inspect Git and the board. Reconcile stale claims with commits and checks, then follow [AGENTS.md](AGENTS.md). If the source repository is unavailable, ask for a source archive before making incompatible design choices. Never paste provider credentials, private prompts or raw terminal logs into handoffs.

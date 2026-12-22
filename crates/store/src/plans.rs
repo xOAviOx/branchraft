@@ -1,10 +1,20 @@
 //! Durable plan commands. The orchestrator validates graph semantics. This
 //! transaction independently checks identity, approval, limits and live state.
 use super::*;
+use branchraft_domain::memory::{Draft, Verdict};
 use branchraft_domain::{PlanId, PlanSpec, Work};
 
 #[derive(Clone, Debug, Serialize)]
 pub enum Control {
+    Suggest {
+        task: TaskId,
+        draft: Box<Draft>,
+    },
+    Decide {
+        name: String,
+        revision: Revision,
+        verdict: Verdict,
+    },
     Propose(PlanSpec),
     Approve(PlanId, Revision),
     Pause(bool),
@@ -24,6 +34,10 @@ pub enum Control {
 
 #[derive(Clone, Debug, Serialize)]
 pub enum Peer {
+    Acknowledge {
+        page: u16,
+        digest: String,
+    },
     Send {
         recipient: AgentId,
         artifact: String,
@@ -60,6 +74,7 @@ pub struct Progress {
     pub frozen: Option<String>,
     pub reason: Option<String>,
     pub missed: bool,
+    pub context_pending: bool,
 }
 
 pub struct Mail {
@@ -68,7 +83,7 @@ pub struct Mail {
     pub body: String,
 }
 
-fn latest(tx: &Transaction<'_>, p: &str) -> Result<(PlanSpec, bool, bool, bool)> {
+pub(super) fn latest(tx: &Transaction<'_>, p: &str) -> Result<(PlanSpec, bool, bool, bool)> {
     let (json, approved, paused, expired): (String, bool, bool, bool) = tx
         .query_row(
             "SELECT definition,approval_digest IS NOT NULL,paused,
@@ -131,7 +146,7 @@ pub(super) fn reserve(tx: &Transaction<'_>, p: &str, r: &trees::Reservation) -> 
         let frozen: String = tx
             .query_row(
                 "SELECT frozen_oid FROM runs WHERE project=? AND task=? AND state='frozen'
-            AND stop_reason IS NULL ORDER BY attempt DESC LIMIT 1",
+            AND stop_reason IS NULL AND memory_stale=0 AND NOT EXISTS(SELECT 1 FROM briefing_pages b WHERE b.project=runs.project AND b.run=runs.id AND b.acknowledged=0) ORDER BY attempt DESC LIMIT 1",
                 params![p, dep.as_str()],
                 |row| row.get(0),
             )
@@ -174,11 +189,14 @@ pub(super) fn reserve(tx: &Transaction<'_>, p: &str, r: &trees::Reservation) -> 
 }
 
 pub(super) fn bind(tx: &Transaction<'_>, p: &str, r: &trees::Reservation) -> Result<()> {
-    tx.execute("UPDATE runs SET last_beat=unixepoch(),
+    let changed = tx.execute("UPDATE runs SET last_beat=unixepoch(),
       parent=(SELECT parent FROM child_requests WHERE project=?1 AND id=?2 AND status='approved'),
       base_oid=coalesce(?4,base_oid)
       WHERE project=?1 AND id=?3 AND EXISTS(SELECT 1 FROM tasks WHERE project=?1 AND id=?2 AND plan IS NOT NULL)",
       params![p,r.task.as_str(),r.run.as_str(),r.dependency.as_ref().map(|d|&d.oid)])?;
+    if changed == 1 {
+        memory::pin(tx, p, &r.run)?;
+    }
     Ok(())
 }
 
@@ -270,6 +288,12 @@ pub(super) fn mutate_plan(
     }
     let (plan, approved, _, expired) = latest(tx, p)?;
     match cmd {
+        Suggest { task, draft } => memory::suggest(tx, p, task, draft, &actor.principal, None)?,
+        Decide {
+            name,
+            revision,
+            verdict,
+        } => memory::decide(tx, p, name, *revision, *verdict, &actor.principal)?,
         Approve(id, rev) => {
             if plan.id != *id || plan.revision != *rev || approved {
                 return Err(Error::Stale(plan.revision));
@@ -368,6 +392,9 @@ pub(super) fn mutate_plan(
 
 fn peer(tx: &Transaction<'_>, p: &str, job: &Job, action: &Peer) -> Result<()> {
     let run = job.run.as_str();
+    if matches!(action, Peer::Result { .. } | Peer::Child(_)) && !memory::ready(tx, p, run)? {
+        return Err(Error::Denied);
+    }
     match action{
         Peer::Send{recipient,artifact,digest:_,client}=>{
             let recipient_run:String=tx.query_row("SELECT id FROM runs WHERE project=? AND agent=? AND state='running'
@@ -388,11 +415,9 @@ fn peer(tx: &Transaction<'_>, p: &str, job: &Job, action: &Peer) -> Result<()> {
             if tx.prepare("SELECT 1 FROM tasks WHERE project=? AND id=?")?.exists(params![p,child.id.as_str()])?{return Err(Error::KeyConflict);}
             tx.execute("INSERT INTO child_requests(project,id,parent,proposal) VALUES(?,?,?,?)",params![p,child.id.as_str(),run,serde_json::to_string(child)?])?;
         }
-        Peer::Memory{fact,content}=>{
-            tx.execute("INSERT INTO facts(project,id,scope,logical_key) VALUES(?,?,?,?)",params![p,fact,job.task.as_str(),fact])?;
-            tx.execute("INSERT INTO fact_revisions(project,fact,revision,status,content,source,policy_digest,actor)
-                VALUES(?,?,1,'proposed',?,?,zeroblob(32),?)",params![p,fact,content,run,job.agent.as_str()])?;
-        }
+        Peer::Acknowledge{page,digest}=>memory::ack(tx,p,run,*page,digest)?,
+        Peer::Memory{fact,content}=>memory::note(tx,p,job,fact,content)?,
+
         Peer::Result{summary,evidence}=>{
             tx.execute("INSERT INTO run_reports(project,run,summary,evidence) VALUES(?,?,?,?)",
               params![p,run,summary,serde_json::to_string(evidence)?])?;
@@ -417,12 +442,12 @@ impl Store {
                 let (raw,ok)=row?;children.push((serde_json::from_str(&raw)?,ok));
             }
             let mut runs=vec![];
-            let mut stmt=tx.prepare("SELECT id,base_oid,frozen_oid,stop_reason,coalesce(last_beat<=unixepoch()-20,0) FROM runs WHERE project=? ORDER BY rowid")?;
+            let mut stmt=tx.prepare("SELECT id,base_oid,frozen_oid,stop_reason,coalesce(last_beat<=unixepoch()-20,0),memory_stale OR EXISTS(SELECT 1 FROM briefing_pages b WHERE b.project=runs.project AND b.run=runs.id AND b.acknowledged=0) FROM runs WHERE project=? ORDER BY rowid")?;
             let mut rows=stmt.query([&p])?;
             while let Some(row)=rows.next()?{
                 let id:String=row.get(0)?;
                 runs.push(Progress{job:read::job(&tx,&p,&id.try_into().map_err(|_|Error::Integrity)?)?,
-                    base:row.get(1)?,frozen:row.get(2)?,reason:row.get(3)?,missed:row.get(4)?});
+                    base:row.get(1)?,frozen:row.get(2)?,reason:row.get(3)?,missed:row.get(4)?,context_pending:row.get(5)?});
             }
             let mut tasks=vec![];
             let mut stmt=tx.prepare("SELECT id FROM tasks WHERE project=? ORDER BY ready_at,id")?;

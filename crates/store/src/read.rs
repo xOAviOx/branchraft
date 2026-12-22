@@ -199,11 +199,14 @@ impl Store {
                 }))?;
             let tasks = query(&tx, &format!("{TASKS} ORDER BY id"), [p], decode_task)?;
             let jobs = query(&tx, &format!("{JOBS} ORDER BY r.rowid"), [p], decode_job)?;
+            // Backup verification can read schema 1 before any migration.
+            let version: u32 = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
+            let legacy = if version >= 10 { " AND r.metadata IS NULL" } else { "" };
             let decisions = query(
                 &tx,
-                "SELECT f.id,r.revision,f.scope,f.logical_key,r.content,r.source,r.actor,r.policy_digest
+                &format!("SELECT f.id,r.revision,f.scope,f.logical_key,r.content,r.source,r.actor,r.policy_digest
                 FROM facts f JOIN fact_revisions r ON f.project=r.project AND f.id=r.fact
-                WHERE f.project=? AND r.status='approved' ORDER BY f.id",
+                WHERE f.project=? AND r.status='approved'{legacy} ORDER BY f.id"),
                 [p],
                 |r| {
                     Ok(Decision {
