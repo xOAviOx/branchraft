@@ -24,6 +24,8 @@ Names below are logical migration targets. Each durable entity has an opaque ID,
 
 Index tasks by project/state/ready time, runs by task and generation, active claims by project, messages by recipient/sequence and facts by scope/key. Use SQLite FTS5 for approved searchable text if available, with a tested token-match fallback. Keep raw messages, worktree files and credentials out of the search index.
 
+[Migration 008](../crates/store/migrations/008_plans.sql) records the immutable plan definition, approval time, pause flag, parent requests, stop reason, last heartbeat, scoped message target and delivery status, and result reports. The [coordination store](../crates/store/src/plans.rs) binds each approved task to a revision, its dependencies and its checked base. The CLI fixture permits one approved plan per private project.
+
 ## Atomic changes and restart
 
 Every durable mutation follows a transaction. Validate principal, idempotency key and expected revision. Update the record, write any pending side-effect operation and append the new event. Commit, then notify subscribers. Record operation completion in a second transaction after observing its external effect. Never launch Git or a provider inside a SQL transaction.

@@ -4,6 +4,8 @@ The IDs below are stable test obligations. All checks start from synthetic fixtu
 
 Run `cargo test --locked --offline -p branchraft-git --test worktrees` for T06 and the T15 preservation cases. See the [BR-06 evidence](../plan/REVIEW-BR-06.md) for the distinction between journal restart tests and full process fault injection.
 
+For T07 and T10 run the [coordination tests](../tests/plans/coordination.rs) and [real daemon cases](../tests/ipc/daemon.rs). The [BR-07 evidence](../plan/REVIEW-BR-07.md) records the scope and remaining limits.
+
 ## Test matrix
 
 | ID | Exercise | Required observation |

@@ -1,5 +1,7 @@
 # Task planning, scheduling and coordination
 
+The [BR-07 walkthrough](PLANS.md) covers the current CLI and MCP fixture. The wider scheduling policy below includes future routing, verification, repair and promotion.
+
 A plan is a versioned directed acyclic graph. A lead can propose a breakdown through MCP or a human can enter tasks directly. There is no mandatory planner API. A fixture planner builds the shipping scenario. If an enabled lead suggests tasks, treat its output as untrusted structured data, display changes and require approval before resources are reserved.
 
 ~~~json
@@ -12,7 +14,7 @@ A plan is a versioned directed acyclic graph. A lead can propose a breakdown thr
     {"id":"quote","agent":"auto","kind":"logic","needs":[],"writes":["src/quote.ts"],"checks":["quote-unit"],"goal":"Return the shipping price"}
   ],
   "combinedChecks":["shipping-parity","shipping-policy"],
-  "limits":{"maxRepairs":1,"maxWallSeconds":900,"externalInference":false}
+  "limits":{"maxRepairs":1,"maxWallSeconds":900,"maxAttempts":4,"externalInference":false}
 }
 ~~~
 

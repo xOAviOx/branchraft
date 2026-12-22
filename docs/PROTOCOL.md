@@ -4,7 +4,9 @@ This contract connects editor, CLI and authenticated MCP bridge to the daemon. I
 
 The [foundation](FOUNDATION.md) describes the original in-memory exercise. The [BR-04 daemon](DAEMON.md) implements the authenticated Unix transport, durable journal, project watch, agent records and terminal control for a single fixture project. Its [client examples](../fixtures/protocol/daemon.jsonl) use plan `fixture` revision 1. The example below uses the original in-memory plan. Method families describe the wider target. Check the negotiated capabilities before use.
 
-For BR-04, `project.open` accepts `p1` with empty parameters. No caller-supplied filesystem paths are allowed. Use `term.focus` and `term.blur` to manage a viewer’s foreground lease, and `term.poll` for output or redraw. The fixture CLI pairs through a private disposable file. Host OS credential storage, workspace selection, provider adapters and MCP grants are future work.
+For BR-04, `project.open` accepts `p1` with empty parameters. No caller-supplied filesystem paths are allowed. Use `term.focus` and `term.blur` to manage a viewer’s foreground lease, and `term.poll` for output or redraw. The fixture CLI pairs through a private disposable file. The BR-05 editor uses its own SecretStorage verifier. Workspace selection and live provider adapters remain future work.
+
+[BR-07 coordination](PLANS.md) adds `plan.action` on paired CLI connections and `tool.call` only on run connections. The latter negotiate `reader` or `writer` through a single-use ticket. A run connection cannot switch to another method family. These v1 extensions use the `p1` fixture envelope and a separate internal project for Git-backed plans. Use plan status for their state. The original terminal snapshot and event stream remain separate. See the [closed action and response types](../crates/wire/src/coordination.rs), [shared valid frames](../fixtures/protocol/plans.jsonl) and [negative corpus](../fixtures/protocol/rejected.txt).
 
 ## Transport and identity
 

@@ -1,17 +1,22 @@
-# Handoff · BR-07 orchestration
+# Handoff · BR-07 ready for review
 
 ## Next session focus
 
-Verify the [BR-07 packet](plan/COORDINATED-WORK.md#br-07) with the clean offline build, then document the final evidence.
+Review [BR-07](plan/REVIEW-BR-07.md) against T07 and T10. Start with `cargo test --offline --locked -p branchraft-orchestrator --test coordination` and trace the real message exchange in [the daemon tests](tests/ipc/daemon.rs).
 
 ## Context
 
-The owner requested BR-06 review and fixes, followed by BR-07 on `work/br-07-orchestration`, starting at `1fa1143`. Push only this feature branch after the offline checks. Leave local and GitHub main unchanged. Orchestration owns the new scheduler, MCP bridge, fixtures, store and daemon integration and shared documentation.
+The owner requested BR-06 review, explicitly approved its fixes and requested BR-07 on a feature branch. The base is `1fa1143` on `work/br-06-worktrees`. Orchestration owns `work/br-07-orchestration`. The implementation verified at `ac486ab` is followed by documentation and review evidence. Resolve the current tip with `git log -5 --oneline`. Local main was `2e6dfb2` and GitHub main was `17108cf` at takeover. Keep both unchanged.
 
 ## Progress
 
-BR-06 passed 16 original Git cases. Bugbot identified hidden edits, nested checkout roots and changed observations on replay. The fixes passed 19 Git tests, 17 store tests and one doctest. See [review](plan/REVIEW-BR-06.md). The fixes landed at `17eb228`. Migration 008 and generated v1 types passed 19 Git, 17 store and five wire tests plus the store doctest. At `3a05714` the durable journal was in place. The CLI, daemon and MCP bridge then ran a disposable two-task shipping walkthrough, including a message and two private snapshots. At `aca1525` the daemon and CLI were connected. All 13 IPC cases and ten coordination cases passed in direct runs, including the 21-second lost heartbeat exercise and a two-parent Git base. The first clean check at `a837d74` passed the Rust cases and stopped because AJV lacked the new unsigned formats. The corrected decoder and shared plan vectors passed the five Rust codec tests and nine Node tests. Rerun the full gate and host. On the original Mac load pinned tools in Bash with `source ../../work/br-tools/env.sh`.
+- `17eb228` fixed three [BR-06 findings](plan/REVIEW-BR-06.md#br-07-prerequisite-review) covering hidden source edits, nested roots and safe replay.
+- `3a05714` journaled plans, child requests, stop evidence and inbox delivery. `aca1525` connected the CLI, daemon, orchestrator and MCP bridge. `a837d74` added verified dependency bases and real regression tests.
+- The first full run caught a TypeScript schema compatibility issue. `ac486ab` corrected it and added shared valid and invalid frames. The clean offline build passed 84 Rust tests, one doctest, 14 Node tests and two protocol regenerations. Both editor walks passed with the existing test-only credential harness. See [evidence](plan/REVIEW-BR-07.md).
+- No unrelated or pending implementation edits at the documentation checkpoint. The [board](plan/BOARD.md) records review status. BR-08 is the next ready implementation packet. BR-09 waits for BR-07 review.
 
-## Boundaries
+## Decisions and limits
 
-Fixture-only, zero paid calls. Keep unknown writers held. No promotion, merge or live provider. Read the [scheduler](docs/SCHEDULER.md) and [protocol](docs/PROTOCOL.md) before changing approvals or grants.
+Read the [planning guide](docs/PLANS.md) and [D13](docs/DECISIONS.md). Use a new private CLI home for the synthetic project. Migration 008 and two guarded v1 methods preserve the existing editor path. Only the authenticated human can approve a plan or child. A missed heartbeat, quota or cancellation fences the writer. A freeze preserves work without granting approval.
+
+The bridge supports local fixtures only. No real providers, paid calls, automatic repair, check execution or promotion. Keep any interrupted workspace and its journal intact. Independent BR-07 review is open. On the original Mac, use `source ../../work/br-tools/env.sh` in Bash. Elsewhere follow [setup](docs/FOUNDATION.md).

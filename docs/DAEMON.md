@@ -1,5 +1,7 @@
 # Local daemon and CLI · BR-04
 
+For the separate Git-backed planning fixture, see the [BR-07 CLI and scoped MCP walkthrough](PLANS.md).
+
 The [daemon](../crates/daemon/src/main.rs) owns one SQLite store and the terminal runtime per paired home. The [CLI](../crates/cli/src/main.rs) connects to it. Both use [protocol v1](PROTOCOL.md). The only project is `p1` and the only executable it can launch is the bundled fixture. Work happens under `scratch/<run>`. There is no checkout, AI account or billable call in this exercise.
 
 ## Try a terminal

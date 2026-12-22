@@ -48,9 +48,9 @@ BR-06 review added protections for hidden source edits, managed roots inside lin
 
 Migration 008 adds durable plan revisions, child proposals, stop reasons, heartbeats and inbox delivery. The [shared plan frames](fixtures/protocol/plans.jsonl) exercise both Rust and TypeScript. The generated v1 contract adds closed `plan.action` and `tool.call` envelopes. Enable them only through the corresponding authenticated principal.
 
-Use a separate paired CLI fixture home for planning. The shipping fixture is in [shipping.json](fixtures/plans/shipping.json). The daemon owns the queue and a synthetic repository. The MCP bridge exchanges a short-lived ticket for a run identity.
+Use a separate paired CLI fixture home for [BR-07 planning](docs/PLANS.md). Run `cargo test --locked --offline -p branchraft-cli --test ipc planning_bridges` to reproduce two real MCP sessions. Only a human can approve a plan or child. The VS Code sidebar still uses the earlier fixture workflow. The shipping fixture is in [shipping.json](fixtures/plans/shipping.json). The daemon owns the queue and a synthetic repository. The MCP bridge exchanges a short-lived ticket for a run identity.
 
-Compatible frozen dependencies are combined in a temporary Git index before admission. Only matching parent OIDs can spend a plan attempt. A suspect run keeps its claims until explicitly frozen.
+Compatible frozen dependencies are combined in a temporary Git index before admission. Only matching parent OIDs can spend a plan attempt. Keep the writer bridge initialized during work. Four missed five-second heartbeats fence the run. A suspect run keeps its claims until explicitly frozen. A frozen result never approves a candidate.
 
 ## Continue safely
 

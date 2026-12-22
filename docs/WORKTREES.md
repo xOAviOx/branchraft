@@ -1,6 +1,6 @@
 # BR-06 worktrees and local snapshots
 
-The [Git library](../crates/git/src/lib.rs) implements the admission and freezing parts of the [Git protocol](GIT.md). It operates on trusted local fixture repositories. The VS Code panel continues to use the built-in fixture daemon. No new wire methods, background workers, external providers or promotion commands ship here.
+The [Git library](../crates/git/src/lib.rs) implements the admission and freezing parts of the [Git protocol](GIT.md). It operates on trusted local fixture repositories. The VS Code panel continues to use the built-in fixture daemon. [BR-07](PLANS.md) adds a CLI and MCP fixture using this library. External providers and promotion remain disabled.
 
 ## Reproduce on macOS
 

@@ -10,7 +10,7 @@
 | [BR-04](FOUNDATION.md#br-04) | Daemon, authenticated transport and CLI | BR-02, BR-03 | Done | Integrator | [Checks and limitations](REVIEW-BR-04.md) |
 | [BR-05](FOUNDATION.md#br-05) | VS Code panel and editor terminals | BR-04 | Done | Editor | [Checks and limitations](REVIEW-BR-05.md) |
 | [BR-06](COORDINATED-WORK.md#br-06) | Worktrees, path claims and snapshots | BR-02 | Done | Git integration | [Checks and limitations](REVIEW-BR-06.md) |
-| [BR-07](COORDINATED-WORK.md#br-07) | Plans, task queue and scoped MCP | BR-04, BR-06 | Active | Orchestration | [Checkpoint](../HANDOFF.md) |
+| [BR-07](COORDINATED-WORK.md#br-07) | Plans, task queue and scoped MCP | BR-04, BR-06 | Review | Orchestration | [Checks and limitations](REVIEW-BR-07.md) |
 | [BR-08](COORDINATED-WORK.md#br-08) | Provider adapters and usage ingestion | BR-03, BR-04 | Ready | — | — |
 | [BR-09](COORDINATED-WORK.md#br-09) | Accepted memory and handoff export | BR-07 | Waiting | — | — |
 | [BR-10](COORDINATED-WORK.md#br-10) | Explainable routing and usage reports | BR-07, BR-08 | Waiting | — | — |
@@ -20,7 +20,7 @@
 | [BR-14](DELIVERY.md#br-14) | Controlled repairs and opt-in local automation | BR-13 | Waiting | — | — |
 | [BR-15](DELIVERY.md#br-15) | Recovery, hardening and local VSIX | BR-14 | Waiting | — | — |
 
-BR-02 and BR-03 are integrated on this feature branch per owner request. Their original review records remain available. BR-04 was reviewed at `6bb40a5`; its four integration follow-ups are resolved inside BR-05. The BR-05 rerun passed at `2e6dfb2`. BR-06 review fixes are included in the BR-07 feature branch. The owner requested that GitHub main stay unchanged.
+BR-02 and BR-03 are integrated on this feature branch per owner request. Their original review records remain available. BR-04 was reviewed at `6bb40a5`; its four integration follow-ups are resolved inside BR-05. The BR-05 rerun passed at `2e6dfb2`. BR-06 review fixes are included in the BR-07 feature branch. BR-07 is ready for review on `work/br-07-orchestration`. The owner requested that GitHub main stay unchanged.
 
 ## How to update
 

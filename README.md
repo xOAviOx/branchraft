@@ -6,6 +6,8 @@ Branchraft is building a local VS Code experience for running coding agents side
 
 The [BR-06 Git library](docs/WORKTREES.md) reserves paths, isolates writers in worktrees and freezes local snapshots. Run `cargo test --locked --offline -p branchraft-git` to try it in temporary repositories. The editor still runs fixtures. Live AI and automatic integration remain disabled.
 
+**Try [BR-07 coordination](docs/PLANS.md).** Propose a shipping plan, approve its exact revision and dispatch independent tasks into isolated worktrees. Use the local CLI or run `cargo test --offline --locked -p branchraft-cli --test ipc planning_bridges` to verify that two fixture agents exchange a message over MCP.
+
 ## Run the foundation
 
 Use Rust 1.100.1 and Node 24.24.0. See [setup, pinned tools and cache instructions](docs/FOUNDATION.md) before the first run. From a checkout with warm caches, run the following.
