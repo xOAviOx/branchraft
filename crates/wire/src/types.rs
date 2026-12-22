@@ -149,6 +149,13 @@ pub enum Request {
         key: MutationKey,
         params: Target,
     },
+    #[serde(rename = "run.usage")]
+    Usage {
+        v: V1,
+        id: RequestId,
+        project: ProjectId,
+        params: Target,
+    },
     #[serde(rename = "run.output")]
     Output {
         v: V1,
@@ -269,6 +276,7 @@ pub enum ResultBody {
     Watching(Watching),
     Doctor(Diagnostics),
     Output(ManagedOutput),
+    Measured(ObservedUsage),
     Terminal(Terminal),
     Shutdown(Shutdown),
     Snapshot(Snapshot),
@@ -406,6 +414,7 @@ impl Request {
             | Self::Rename { id, .. }
             | Self::Pin { id, .. }
             | Self::Stop { id, .. }
+            | Self::Usage { id, .. }
             | Self::Output { id, .. }
             | Self::Attach { id, .. }
             | Self::Focus { id, .. }
@@ -433,6 +442,7 @@ impl Request {
             | Self::Rename { project, .. }
             | Self::Pin { project, .. }
             | Self::Stop { project, .. }
+            | Self::Usage { project, .. }
             | Self::Output { project, .. }
             | Self::Attach { project, .. }
             | Self::Focus { project, .. }
@@ -453,6 +463,11 @@ macro_rules! record {
     }
 }
 
+record!(ObservedUsage{
+    run:RunId,generation:Generation,records:u16,source:Option<String>,incomplete:bool,
+    input_tokens:Option<TokenCount>,cached_input_tokens:Option<TokenCount>,cache_write_tokens:Option<TokenCount>,
+    output_tokens:Option<TokenCount>,reasoning_output_tokens:Option<TokenCount>,estimate_usd_micros:Option<MicroUnits>
+});
 record!(ManagedOutput {lines: Vec<String>});
 record!(Watch { after: Sequence });
 record!(Watching { watching: Sequence });

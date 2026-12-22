@@ -147,6 +147,7 @@ fn authenticate(
                             "run.start",
                             "run.stop",
                             "run.output",
+                            "run.usage",
                             "term.attach",
                             "term.focus",
                             "term.blur",

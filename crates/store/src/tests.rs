@@ -843,3 +843,66 @@ fn lost_group_confirmation_enters_recovery_and_runs_keep_admission_order() {
         "run-a"
     );
 }
+
+#[test]
+fn cumulative_snapshots_retry_and_rollback_without_double_billing() {
+    use branchraft_domain::meter::{Basis, Reading, Source, Tokens, Usage};
+    let dir = tempdir().unwrap();
+    let home = dir.path().join("meter");
+    let store = open(&home);
+    queue(&store, "t");
+    apply(&store, Scheduler, "go", start("t")).unwrap();
+    let reading = |n: u64| Reading {
+        tokens: Some(Tokens {
+            input: n * 10,
+            cached: n * 2,
+            cache_write: n,
+            output: n * 3,
+            reasoning: None,
+        }),
+        estimate_usd_micros: Some(n * 50),
+    };
+    let record = |key: &str, n| Usage {
+        id: id(key),
+        source: Source::ClaudeShim,
+        basis: Basis::Cumulative {
+            session: id("synthetic"),
+            baseline: Some(reading(10)),
+        },
+        reading: reading(n),
+    };
+    let run = id("run-t");
+    let g = Generation::FIRST;
+    let insert = |rows| store.ingest_usage(&p(), &run, g, rows);
+    insert(vec![record("x", 12), record("y", 15), record("x", 12)]).unwrap();
+    assert!(matches!(
+        insert(vec![record("z", 17), record("y", 19)]),
+        Err(Error::KeyConflict)
+    ));
+    assert!(matches!(insert(vec![record("z", 13)]), Err(Error::Invalid)));
+    assert!(
+        store
+            .ingest_usage(
+                &p(),
+                &run,
+                Generation::new(2).unwrap(),
+                vec![record("z", 17)]
+            )
+            .is_err()
+    );
+    drop(store);
+    let store = open(&home);
+    let saved = store.observed_usage(&p(), &run, g).unwrap();
+    assert_eq!(saved.records, 2);
+    assert_eq!(saved.allocation, reading(5));
+    assert!(saved.incomplete);
+    assert_eq!(
+        store
+            .call(|db| Ok(db
+                .conn
+                .query_row("SELECT count(*) FROM charges", [], |row| row
+                    .get::<_, u32>(0))?))
+            .unwrap(),
+        0
+    );
+}

@@ -403,6 +403,21 @@ impl Engine {
                 self.active.push(k);
                 continue;
             };
+            // Persist the last observed prefix even on failure or interruption.
+            // No charge is created and receipt retries are safe.
+            if let Some(session) = self.runtime.get(&k) {
+                let samples = session.usage();
+                if !samples.is_empty()
+                    && self
+                        .store
+                        .ingest_usage(&k.project, &k.run, k.generation, samples)
+                        .is_err()
+                {
+                    self.unhealthy = true;
+                    self.active.push(k);
+                    continue;
+                }
+            }
             let success = matches!(exit.outcome, Outcome::Reported | Outcome::InteractiveExit);
             let proof = Sha256::digest(format!(
                 "closed/{}/{}/{:?}/{:?}/{}",
@@ -548,6 +563,30 @@ impl Engine {
             List { .. } => {
                 return Ok(Body::Agents(w::AgentList {
                     agents: snapshot_now()?.agents.into_iter().map(agent).collect(),
+                }));
+            }
+            Usage { params, .. } => {
+                let saved = self
+                    .store
+                    .observed_usage(&project(), &params.run, params.generation)
+                    .map_err(storage)?;
+                let tokens = saved.allocation.tokens;
+                let count = |n: u64| branchraft_domain::TokenCount::try_from(n.to_string()).ok();
+                return Ok(Body::Measured(w::ObservedUsage {
+                    run: params.run,
+                    generation: params.generation,
+                    records: saved.records,
+                    source: saved.source.map(|s| s.label().into()),
+                    incomplete: saved.incomplete,
+                    input_tokens: tokens.and_then(|t| count(t.input)),
+                    cached_input_tokens: tokens.and_then(|t| count(t.cached)),
+                    cache_write_tokens: tokens.and_then(|t| count(t.cache_write)),
+                    output_tokens: tokens.and_then(|t| count(t.output)),
+                    reasoning_output_tokens: tokens.and_then(|t| t.reasoning).and_then(count),
+                    estimate_usd_micros: saved
+                        .allocation
+                        .estimate_usd_micros
+                        .and_then(|n| n.to_string().try_into().ok()),
                 }));
             }
             Output { params, .. } => {

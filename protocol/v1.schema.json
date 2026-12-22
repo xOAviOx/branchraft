@@ -739,6 +739,99 @@
         "name"
       ]
     },
+    "ObservedUsage": {
+      "type": "object",
+      "properties": {
+        "cacheWriteTokens": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TokenCount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cachedInputTokens": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TokenCount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "estimateUsdMicros": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MicroUnits"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "generation": {
+          "$ref": "#/$defs/Generation"
+        },
+        "incomplete": {
+          "type": "boolean"
+        },
+        "inputTokens": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TokenCount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outputTokens": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TokenCount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reasoningOutputTokens": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TokenCount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "records": {
+          "type": "integer",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0
+        },
+        "run": {
+          "$ref": "#/$defs/RunId"
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "run",
+        "generation",
+        "records",
+        "incomplete"
+      ]
+    },
     "PinAgent": {
       "type": "object",
       "properties": {
@@ -1620,6 +1713,35 @@
             },
             "method": {
               "type": "string",
+              "const": "run.usage"
+            },
+            "params": {
+              "$ref": "#/$defs/Target"
+            },
+            "project": {
+              "$ref": "#/$defs/ProjectId"
+            },
+            "v": {
+              "$ref": "#/$defs/V1"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "v",
+            "id",
+            "project",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/RequestId"
+            },
+            "method": {
+              "type": "string",
               "const": "run.output"
             },
             "params": {
@@ -1905,6 +2027,9 @@
         },
         {
           "$ref": "#/$defs/ManagedOutput"
+        },
+        {
+          "$ref": "#/$defs/ObservedUsage"
         },
         {
           "$ref": "#/$defs/Terminal"

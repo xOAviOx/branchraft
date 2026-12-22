@@ -358,6 +358,20 @@ fn managed_exit_persists_across_restart_and_retry() {
     assert_eq!(s["runs"].as_array().unwrap().len(), 1);
     assert_eq!(s["cursor"], "6");
     let target = json!({"run":s["runs"][0]["run"],"generation":1});
+    let usage = next.call("run.usage", target.clone());
+    assert_eq!(usage["result"]["records"], 1);
+    assert_eq!(usage["result"]["source"], "fixture");
+    assert_eq!(usage["result"]["inputTokens"], "8");
+    assert_eq!(usage["result"]["outputTokens"], "3");
+    assert_eq!(usage["result"]["incomplete"], false);
+    assert_eq!(usage["result"]["estimateUsdMicros"], V::Null);
+    assert_eq!(
+        next.call(
+            "run.usage",
+            json!({"run":s["runs"][0]["run"],"generation":2})
+        )["error"]["code"],
+        "invalid_params"
+    );
     let output = next.call("run.output", target);
     let lines = output["result"]["lines"].as_array().unwrap();
     assert_eq!(lines.first().unwrap(), "Fixture started");

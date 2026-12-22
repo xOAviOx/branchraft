@@ -6,6 +6,8 @@ mod database;
 pub mod fixture;
 mod journal;
 mod read;
+mod usage;
+pub use usage::ObservedUsage;
 
 pub use journal::plans::{Control, Mail, Peer, Progress, Schedule};
 pub use journal::trees::{DependencyBase, Ownership, Phase, Reservation, TreeStep};

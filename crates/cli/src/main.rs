@@ -27,6 +27,7 @@ const HELP: &str = "Set BRANCHRAFT_HOME to a private fixture directory. Commands
   branchraft mcp TASK [reader]  (MCP over stdio, running task only)
   branchraft submit TASK KEY
   branchraft run TASK AGENT managed|interactive KEY [REV]
+  branchraft usage RUN GENERATION
   branchraft stop RUN GENERATION KEY | console RUN GENERATION
   branchraft rpc  (one v1 JSON request per line, automatic hello)";
 
@@ -266,6 +267,12 @@ fn command(args: &[&str]) -> io::Result<Req> {
                 },
                 revision: revision(rest.first().copied().unwrap_or("3"))?,
             },
+        },
+        ["usage", run, g] => Req::Usage {
+            v,
+            id: id_req,
+            project,
+            params: target(run, g)?,
         },
         ["stop", run, g, key] => Req::Stop {
             v,

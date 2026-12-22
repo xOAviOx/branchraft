@@ -56,6 +56,8 @@ BR-08 is developing the provider adapters on top of the BR-07 fixture stack. No 
 
 For provider work use the [measurement types](crates/domain/src/meter.rs). Input includes both cache buckets and output includes any reported reasoning. A missing resumed baseline leaves the attempt allocation unknown. Managed prompt bytes go through the bounded stdin pipe.
 
+Migration 009 stores normalized observations. The paired CLI exposes `branchraft usage RUN GENERATION` through the read-only `run.usage` method. Integers travel as decimal strings. No measurement creates a confirmed charge.
+
 ## Continue safely
 
 Implementation has been requested starting at BR-01. Work in task-sized increments, keep development offline and update this file when the build entry points or contracts change. Check the handoff for the current implementation branch. At takeover, first inspect Git and the board. Reconcile stale claims with commits and checks, then follow [AGENTS.md](AGENTS.md). If the source repository is unavailable, ask for a source archive before making incompatible design choices. Never paste provider credentials, private prompts or raw terminal logs into handoffs.

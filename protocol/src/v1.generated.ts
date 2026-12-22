@@ -179,6 +179,20 @@ export type NewAgent = {
   readonly "name": string;
 };
 
+export type ObservedUsage = {
+  readonly "cacheWriteTokens"?: TokenCount | null;
+  readonly "cachedInputTokens"?: TokenCount | null;
+  readonly "estimateUsdMicros"?: MicroUnits | null;
+  readonly "generation": Generation;
+  readonly "incomplete": boolean;
+  readonly "inputTokens"?: TokenCount | null;
+  readonly "outputTokens"?: TokenCount | null;
+  readonly "reasoningOutputTokens"?: TokenCount | null;
+  readonly "records": number;
+  readonly "run": RunId;
+  readonly "source"?: string | null;
+};
+
 export type PinAgent = {
   readonly "agent": AgentId;
   readonly "pinned": boolean;
@@ -365,6 +379,12 @@ export type Request = {
   readonly "v": V1;
 } | {
   readonly "id": RequestId;
+  readonly "method": "run.usage";
+  readonly "params": Target;
+  readonly "project": ProjectId;
+  readonly "v": V1;
+} | {
+  readonly "id": RequestId;
   readonly "method": "run.output";
   readonly "params": Target;
   readonly "project": ProjectId;
@@ -422,7 +442,7 @@ export type Resize = {
   readonly "viewer": RequestId;
 };
 
-export type ResultBody = Coordination | Negotiated | ProjectState | AgentView | AgentList | Watching | Diagnostics | ManagedOutput | Terminal | Shutdown | Snapshot | TaskView | RunView;
+export type ResultBody = Coordination | Negotiated | ProjectState | AgentView | AgentList | Watching | Diagnostics | ManagedOutput | ObservedUsage | Terminal | Shutdown | Snapshot | TaskView | RunView;
 
 export type Revision = number;
 
