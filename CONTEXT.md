@@ -56,7 +56,7 @@ The [BR-07 review](plan/REVIEW-BR-07.md#br-08-takeover-review) tightened inbox d
 
 The [BR-08 provider library](docs/PROVIDERS.md) supports synthetic Codex and Claude profiles. The daemon and editor use only the built-in fixture. All live versions stay disabled and unverified. See [BR-08 checks](plan/REVIEW-BR-08.md) and [D14](docs/DECISIONS.md).
 
-For provider work use the [measurement types](crates/domain/src/meter.rs). Input includes both cache buckets and output includes any reported reasoning. A missing resumed baseline leaves the attempt allocation unknown. Managed prompt bytes go through the bounded stdin pipe.
+For provider work use the [measurement types](crates/domain/src/meter.rs). Input includes both cache buckets and output includes any reported reasoning. A missing resumed baseline leaves the attempt allocation unknown. Validate cumulative fields against their last known values across gaps without filling missing amounts. Managed prompt bytes go through the bounded stdin pipe.
 
 Migration 009 stores normalized observations. The paired CLI exposes `branchraft usage RUN GENERATION` through the read-only `run.usage` method. Token counts and estimated micro-USD travel as nullable decimal strings. No measurement creates a confirmed charge.
 

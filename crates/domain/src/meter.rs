@@ -118,7 +118,8 @@ pub fn allocation(samples: &[Usage]) -> Option<Reading> {
     };
     let mut seen = std::collections::HashMap::new();
     let mut total = Reading::zero();
-    let mut previous = None;
+    let mut previous = Reading::default();
+    let mut last_reasoning = None;
     for sample in samples {
         if sample.basis != first.basis || sample.source != first.source || !sample.reading.valid() {
             return None;
@@ -132,10 +133,22 @@ pub fn allocation(samples: &[Usage]) -> Option<Reading> {
         match &sample.basis {
             Basis::Delta => total = total.combine(sample.reading, u64::checked_add)?,
             Basis::Cumulative { baseline, .. } => {
-                if let Some(old) = previous {
-                    sample.reading.combine(old, u64::checked_sub)?;
+                // Validate each series against its last known observation.
+                // Never impute a missing field in the reported allocation.
+                let reading = sample.reading;
+                reading.combine(previous, u64::checked_sub)?;
+                if let Some(tokens) = reading.tokens {
+                    if let Some(n) = tokens.reasoning {
+                        if last_reasoning.is_some_and(|prior| n < prior) {
+                            return None;
+                        }
+                        last_reasoning = Some(n);
+                    }
+                    previous.tokens = Some(tokens);
                 }
-                previous = Some(sample.reading);
+                if reading.estimate_usd_micros.is_some() {
+                    previous.estimate_usd_micros = reading.estimate_usd_micros;
+                }
                 total = match baseline {
                     Some(b) if b.valid() => sample.reading.combine(*b, u64::checked_sub)?,
                     Some(_) => return None,

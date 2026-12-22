@@ -880,6 +880,23 @@ fn cumulative_snapshots_retry_and_rollback_without_double_billing() {
         Err(Error::KeyConflict)
     ));
     assert!(matches!(insert(vec![record("z", 13)]), Err(Error::Invalid)));
+    // A missing field must not erase the last known high-water mark.
+    let mut no_cost = record("partial", 16);
+    no_cost.reading.estimate_usd_micros = None;
+    let mut lower_cost = record("rollback", 17);
+    lower_cost.reading.estimate_usd_micros = Some(600);
+    assert!(matches!(
+        insert(vec![no_cost, lower_cost]),
+        Err(Error::Invalid)
+    ));
+    let mut no_tokens = record("partial", 16);
+    no_tokens.reading.tokens = None;
+    let mut lower_tokens = record("rollback", 17);
+    lower_tokens.reading.tokens = reading(13).tokens;
+    assert!(matches!(
+        insert(vec![no_tokens, lower_tokens]),
+        Err(Error::Invalid)
+    ));
     assert!(
         store
             .ingest_usage(

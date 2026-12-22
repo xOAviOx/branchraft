@@ -11,9 +11,9 @@
 | [BR-05](FOUNDATION.md#br-05) | VS Code panel and editor terminals | BR-04 | Done | Editor | [Checks and limitations](REVIEW-BR-05.md) |
 | [BR-06](COORDINATED-WORK.md#br-06) | Worktrees, path claims and snapshots | BR-02 | Done | Git integration | [Checks and limitations](REVIEW-BR-06.md) |
 | [BR-07](COORDINATED-WORK.md#br-07) | Plans, task queue and scoped MCP | BR-04, BR-06 | Done | Orchestration | [Checks and limitations](REVIEW-BR-07.md) |
-| [BR-08](COORDINATED-WORK.md#br-08) | Provider adapters and usage ingestion | BR-03, BR-04 | Review | Provider integration | [Checks and limitations](REVIEW-BR-08.md) |
+| [BR-08](COORDINATED-WORK.md#br-08) | Provider adapters and usage ingestion | BR-03, BR-04 | Done | Provider integration | [Checks and limitations](REVIEW-BR-08.md) |
 | [BR-09](COORDINATED-WORK.md#br-09) | Accepted memory and handoff export | BR-07 | Ready | — | — |
-| [BR-10](COORDINATED-WORK.md#br-10) | Explainable routing and usage reports | BR-07, BR-08 | Waiting | — | — |
+| [BR-10](COORDINATED-WORK.md#br-10) | Explainable routing and usage reports | BR-07, BR-08 | Ready | — | — |
 | [BR-11](DELIVERY.md#br-11) | Verification and manual promotion | BR-06, BR-07 | Ready | — | — |
 | [BR-12](DELIVERY.md#br-12) | Counterexample probes and decision flow | BR-09, BR-11 | Waiting | — | — |
 | [BR-13](DELIVERY.md#br-13) | Integrated extension and offline walkthrough | BR-05, BR-10, BR-12 | Waiting | — | — |
