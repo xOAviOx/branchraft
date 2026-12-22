@@ -15,6 +15,7 @@ These decisions set defaults for implementation. The owner may change them. Amen
 | D09 | Require manual approval first. Later automation targets only the owned integration branch. | Clear responsibility and reversible local review. No background pushes or changes to protected branches. | Explicit owner request for a separately designed delivery workflow. |
 | D10 | Model selection is explicable and price-aware. Unknown price is distinct from zero. | Avoid invented productivity and billing claims. No training pipeline at launch. | Sufficient comparable outcomes for a validated routing experiment. |
 | D11 | 2026-12-21 · [Fixture-only pairing and guarded launch](DAEMON.md#ownership-and-recovery) for BR-04. | Explicit private homes isolate local tests. Migrations 004 and 005 separate exit from verification and bind the launch to a specific writer lock. [Recovery tests](../tests/ipc/daemon.rs) require the original lock. | Use OS-backed secrets for the editor and design provider-specific recovery before admitting live work. |
+| D12 | 2026-12-22 · [Detached worktrees and private snapshots](WORKTREES.md) for BR-06. | Reserve every literal claim with the ownership record before Git runs. Verify the exact new private ref before releasing claims. Keep uncertain work for inspection. | Require proof of process termination before wiring live writers. Combined checks and local promotion remain BR-11. |
 
 ### Open decisions that do not block the first task
 

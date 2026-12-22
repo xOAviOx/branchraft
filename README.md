@@ -2,7 +2,9 @@
 
 Branchraft is building a local VS Code experience for running coding agents side by side, coordinating edits and testing their combined work.
 
-**Try the [BR-04 daemon and CLI](docs/DAEMON.md).** Create and pin an agent, open a terminal, detach and reconnect, or run a structured fixture job. The daemon connects the [SQLite store](docs/STORE.md) and [terminal runtime](docs/RUNTIME-GUIDE.md) over a private Unix socket. The VS Code interface and live providers are still ahead. See [review evidence](plan/REVIEW-BR-04.md).
+**Try the [VS Code panel](plan/REVIEW-BR-05.md) or [local CLI](docs/DAEMON.md).** Create and pin an agent, open a terminal, detach and reconnect, or run a structured fixture job. The daemon connects the [SQLite store](docs/STORE.md) and [terminal runtime](docs/RUNTIME-GUIDE.md) over a private Unix socket.
+
+The [BR-06 Git library](docs/WORKTREES.md) reserves paths, isolates writers in worktrees and freezes local snapshots. Run `cargo test --locked --offline -p branchraft-git` to try it in temporary repositories. The editor still runs fixtures. Live AI and automatic integration remain disabled.
 
 ## Run the foundation
 
