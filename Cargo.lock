@@ -127,11 +127,21 @@ version = "0.1.0"
 dependencies = [
  "branchraft-domain",
  "branchraft-git",
+ "branchraft-policy",
  "branchraft-store",
  "branchraft-wire",
  "serde_json",
  "sha2",
  "tempfile",
+]
+
+[[package]]
+name = "branchraft-policy"
+version = "0.1.0"
+dependencies = [
+ "branchraft-domain",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]
@@ -164,6 +174,7 @@ name = "branchraft-store"
 version = "0.1.0"
 dependencies = [
  "branchraft-domain",
+ "branchraft-policy",
  "rusqlite",
  "rustix",
  "serde",

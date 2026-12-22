@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/domain", "crates/wire", "crates/store", "crates/runtime", "crates/providers", "fixtures/cli", "crates/daemon", "crates/cli", "crates/git", "crates/orchestrator", "crates/mcp"]
+members = ["crates/policy", "crates/domain", "crates/wire", "crates/store", "crates/runtime", "crates/providers", "fixtures/cli", "crates/daemon", "crates/cli", "crates/git", "crates/orchestrator", "crates/mcp"]
 resolver = "3"
 
 [workspace.package]
@@ -9,6 +9,7 @@ rust-version = "1.100.1"
 publish = false
 
 [workspace.dependencies]
+branchraft-policy = { path = "crates/policy" }
 branchraft-git = { path = "crates/git" }
 branchraft-orchestrator = { path = "crates/orchestrator" }
 branchraft-domain = { path = "crates/domain" }

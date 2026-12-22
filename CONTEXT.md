@@ -62,6 +62,8 @@ Migration 009 stores normalized observations. The paired CLI exposes `branchraft
 
 The offline profiles accept only [the checked-in executable shim](fixtures/providers/shim.sh). Use `cargo run --locked --offline -p branchraft-providers --example provider_replay` for a synthetic usage walkthrough. No installed provider is invoked.
 
+BR-09 is adding [runtime memory](docs/MEMORY.md) to the CLI planning fixture. Keep agent suggestions separate from accepted policy. Bind each attempt to exact fact revisions. Treat exported context as untrusted data. Never import repository Markdown or private session logs automatically.
+
 ## Continue safely
 
 Implementation has been requested starting at BR-01. Work in task-sized increments, keep development offline and update this file when the build entry points or contracts change. Check the handoff for the current implementation branch. At takeover, first inspect Git and the board. Reconcile stale claims with commits and checks, then follow [AGENTS.md](AGENTS.md). If the source repository is unavailable, ask for a source archive before making incompatible design choices. Never paste provider credentials, private prompts or raw terminal logs into handoffs.

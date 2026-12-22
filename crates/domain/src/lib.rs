@@ -1,5 +1,6 @@
 //! Values used in storage, transport and scheduling. No I/O or provider logic.
 mod lifecycle;
+pub mod memory;
 pub mod meter;
 mod plan;
 pub use plan::*;
