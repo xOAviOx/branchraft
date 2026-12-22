@@ -189,6 +189,58 @@
         {
           "type": "object",
           "properties": {
+            "artifacts": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            },
+            "coordination": {
+              "type": "string",
+              "const": "retention"
+            },
+            "database_backups": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            },
+            "dirty_or_unverified": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RunId"
+              }
+            },
+            "retained_snapshots": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RunId"
+              }
+            },
+            "revisions": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            },
+            "worktrees": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RunId"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "coordination",
+            "revisions",
+            "artifacts",
+            "database_backups",
+            "retained_snapshots",
+            "dirty_or_unverified",
+            "worktrees"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
             "coordination": {
               "type": "string",
               "const": "changed"
@@ -1109,6 +1161,19 @@
     },
     "PlanAction": {
       "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "purge_preview"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action"
+          ]
+        },
         {
           "type": "object",
           "properties": {

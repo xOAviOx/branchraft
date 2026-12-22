@@ -44,6 +44,14 @@ export type CandidateView = {
 };
 
 export type Coordination = {
+  readonly "artifacts": number;
+  readonly "coordination": "retention";
+  readonly "database_backups": number;
+  readonly "dirty_or_unverified": ReadonlyArray<RunId>;
+  readonly "retained_snapshots": ReadonlyArray<RunId>;
+  readonly "revisions": number;
+  readonly "worktrees": ReadonlyArray<RunId>;
+} | {
   readonly "coordination": "changed";
   readonly "receipt": string;
 } | {
@@ -251,6 +259,8 @@ export type PinAgent = {
 };
 
 export type PlanAction = {
+  readonly "action": "purge_preview";
+} | {
   readonly "action": "suggest";
   readonly "draft": Draft;
   readonly "task": TaskId;

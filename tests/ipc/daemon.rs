@@ -859,5 +859,13 @@ fn paired_memory_review_reaches_a_real_bridge_and_a_redacted_markdown_preview() 
         assert!(packet.contains(item), "{packet}");
     }
     assert!(!packet.contains("private/dev"));
+    let retention = ok(h.path(), "plan purge_preview inventory");
+    assert_eq!(retention["revisions"], 1);
+    assert_eq!(retention["retained_snapshots"], json!([initial["run"]]));
+    assert_eq!(retention["worktrees"], json!([initial["run"]]));
+    assert_eq!(
+        ok(h.path(), "plan review 0 again")["revisions"][0]["status"],
+        "approved"
+    );
     assert_eq!(ok(h.path(), "plan status after")["view"]["attempts"], 1);
 }

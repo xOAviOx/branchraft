@@ -61,7 +61,7 @@ fn mandatory_pages_are_complete_deterministic_and_byte_bounded() {
 
 #[test]
 fn scope_status_task_and_expiry_filter_before_ranking() {
-    let mut facts: Vec<_> = (0..7).map(row).collect();
+    let mut facts: Vec<_> = (0..8).map(row).collect();
     facts[0].status = "proposed".into();
     facts[1].task = Some("quote".to_owned().try_into().unwrap());
     facts[2].draft.expires_at = Some(120);
@@ -69,6 +69,7 @@ fn scope_status_task_and_expiry_filter_before_ranking() {
     facts[4].draft.paths = vec!["src/".into()];
     facts[5].draft.symbol = Some("eligibility".into());
     facts[6].reviewer = None;
+    facts[7].draft.paths = vec!["SRC/cart.ts".into()];
     let picked = rank(facts, &work(), 120, Some("CENTS"));
     assert_eq!(
         picked.iter().map(|f| &*f.draft.name).collect::<Vec<_>>(),

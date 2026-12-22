@@ -27,6 +27,7 @@ const HELP: &str = "Set BRANCHRAFT_HOME to a private fixture directory. Commands
   branchraft plan suggest TASK KEY  (one draft JSON on stdin)
   branchraft plan review OFFSET KEY | plan briefing TASK PAGE KEY
   branchraft plan decide NAME REV approve|reject|supersede|forget KEY
+  branchraft plan purge_preview KEY  (read-only retention counts and run IDs)
   branchraft plan handoff TASK KEY  (local Markdown preview)
   branchraft mcp TASK [reader]  (MCP over stdio, running task only)
   branchraft submit TASK KEY
@@ -413,6 +414,7 @@ fn plan(home: &Path, args: &[&str]) -> io::Result<bool> {
     use w::PlanAction::*;
     let (key, parts) = args.split_last().ok_or_else(invalid)?;
     let action = match parts {
+        ["purge_preview"] => PurgePreview,
         ["suggest", t] => {
             let mut bytes = vec![];
             io::stdin().take(16385).read_to_end(&mut bytes)?;

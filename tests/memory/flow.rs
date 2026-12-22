@@ -231,3 +231,42 @@ fn preserved_quota_handoff_uses_exact_frozen_files_after_restart() {
     assert!(view.paused);
     assert_eq!(view.attempts, 1);
 }
+
+#[test]
+fn expiry_withdraws_a_rule_and_reopens_the_acknowledgement_gate() {
+    let mut r = Rig::with(shipping());
+    let mut d = draft();
+    let now = || {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as u32
+    };
+    let expiry = now() + 4;
+    d.expires_at = Some(expiry);
+    r.host("timebox", propose(d));
+    r.host("allow", decide("shipping.threshold", 1, Verdict::Approve));
+    r.start("first", "cart");
+    let a = r.grant("cart", false);
+    let before = page(&mut r, &a, 1);
+    assert_eq!(before.facts.len(), 1);
+    r.c.tool(&a, ack(&before, "read")).unwrap();
+    while now() < expiry {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert_eq!(
+        r.c.tool(&a, Tool::Heartbeat {}).unwrap(),
+        Reply::Changed {
+            receipt: "briefing_required".into()
+        }
+    );
+    let after = page(&mut r, &a, 1);
+    assert!(after.stale && after.facts.is_empty());
+    assert!(r.c.tool(&a, report()).is_err());
+    r.c.tool(&a, ack(&after, "again")).unwrap();
+    r.c.tool(&a, report()).unwrap();
+    let Reply::Review { revisions } = r.host("inspect", Host::ReviewMemory { offset: 0 }) else {
+        panic!()
+    };
+    assert_eq!(revisions[0].status, "expired");
+}

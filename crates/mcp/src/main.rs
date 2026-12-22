@@ -28,6 +28,7 @@ struct Rpc<'a> {
 struct Session {
     io: BufReader<UnixStream>,
     reader: bool,
+    warnings: bool,
 }
 
 impl Session {
@@ -65,6 +66,7 @@ impl Session {
         }
         Ok(Self {
             io,
+            warnings: true,
             reader: info.capabilities.iter().any(|s| s == "reader"),
         })
     }
@@ -200,7 +202,16 @@ fn rpc(session: &mut Session, phase: &mut u8, bytes: &[u8]) -> io::Result<Option
                 return Ok(Some(error(id, -32602)));
             }
             *phase = 1;
-            json!({"protocolVersion":VERSION,"capabilities":{"tools":{"listChanged":false}},"serverInfo":{"name":"branchraft-mcp","version":env!("CARGO_PKG_VERSION")}})
+            json!({"protocolVersion":VERSION,"capabilities":{"tools":{"listChanged":false},"logging":{}},"serverInfo":{"name":"branchraft-mcp","version":env!("CARGO_PKG_VERSION")}})
+        }
+        "logging/setLevel" if *phase == 2 => {
+            let settings: V = serde_json::from_str(params).map_err(|_| invalid())?;
+            session.warnings = match settings["level"].as_str() {
+                Some("debug" | "info" | "notice" | "warning") => true,
+                Some("error" | "critical" | "alert" | "emergency") => false,
+                _ => return Ok(Some(error(id, -32602))),
+            };
+            json!({})
         }
         "ping" => json!({}),
         "tools/list" if *phase == 2 => tools(session.reader),
@@ -227,12 +238,21 @@ fn run() -> io::Result<()> {
     let stdin = io::stdin();
     let mut input = BufReader::new(stdin.lock());
     let mut out = io::stdout().lock();
+    let mut notified = false;
     let mut next = Instant::now() + Duration::from_secs(5);
     loop {
         if !session.reader && phase == 2 && Instant::now() >= next {
-            if session.call(Tool::Heartbeat {})?.is_err() {
+            let Ok(status) = session.call(Tool::Heartbeat {})? else {
                 return Ok(());
+            };
+            let required = status["receipt"] == "briefing_required";
+            if required && session.warnings && !notified {
+                let notice = json!({"jsonrpc":"2.0","method":"notifications/message","params":{
+                    "level":"warning","logger":"branchraft","data":"Review the current briefing with read_briefing and acknowledge each page before continuing."}});
+                writeln!(out, "{notice}")?;
+                out.flush()?;
             }
+            notified = required && session.warnings;
             next = Instant::now() + Duration::from_secs(5);
         }
         let mut fds = [PollFd::new(stdin.as_fd(), PollFlags::POLLIN)];

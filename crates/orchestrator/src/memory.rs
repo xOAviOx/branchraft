@@ -2,6 +2,33 @@ use super::*;
 use branchraft_policy::memory::{Handoff, preview};
 
 impl Coordinator {
+    /// Inventory only. Never traverse backups or send private paths to a client.
+    pub(super) fn purge_preview(&self) -> Result<Reply> {
+        let (revisions, artifacts, database_backups) =
+            self.store.memory_inventory(self.repo.project())?;
+        let mut retained_snapshots = vec![];
+        let mut worktrees = vec![];
+        let mut dirty_or_unverified = vec![];
+        for record in self.repo.inventory().map_err(failure)? {
+            let id = record.job.run;
+            if record.phase == branchraft_store::Phase::Frozen {
+                retained_snapshots.push(id.clone());
+            }
+            if !self.repo.inspect(&id).is_ok_and(|changes| changes.clean()) {
+                dirty_or_unverified.push(id.clone());
+            }
+            worktrees.push(id);
+        }
+        Ok(Reply::Retention {
+            revisions,
+            artifacts,
+            database_backups,
+            retained_snapshots,
+            dirty_or_unverified,
+            worktrees,
+        })
+    }
+
     pub(super) fn page(&self, run: &RunId, page: u16) -> Result<Reply> {
         let briefing = self
             .store

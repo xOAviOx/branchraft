@@ -94,7 +94,12 @@ pub(super) fn suggest(
     {
         return Err(Error::Denied);
     }
-    let count:u32=tx.query_row("SELECT count(*) FROM fact_revisions WHERE project=? AND metadata IS NOT NULL AND status IN ('approved','proposed')",[p],|r|r.get(0))?;
+    let count: u32 = tx.query_row(
+        "SELECT count(*) FROM fact_revisions
+        WHERE project=? AND metadata IS NOT NULL AND status IN ('approved','proposed')",
+        [p],
+        |r| r.get(0),
+    )?;
     if count >= 512 {
         return Err(Error::Limit);
     }
@@ -107,18 +112,27 @@ pub(super) fn suggest(
         )
         .optional()?;
     if let Some(old) = prior {
-        if old!=scope || run.is_some() || tx.prepare("SELECT 1 FROM fact_revisions WHERE project=? AND fact=? AND (metadata IS NULL OR forgotten=1 OR status='proposed')")?.exists(params![p,d.name])?{return Err(Error::KeyConflict);}
+        let mut blocked = tx.prepare(
+            "SELECT 1 FROM fact_revisions
+          WHERE project=? AND fact=?
+             AND (metadata IS NULL OR forgotten=1 OR status='proposed')",
+        )?;
+        if old != scope || run.is_some() || blocked.exists(params![p, d.name])? {
+            return Err(Error::KeyConflict);
+        }
     } else {
         tx.execute(
             "INSERT INTO facts(project,id,scope,logical_key) VALUES(?1,?2,?3,?2)",
             params![p, d.name, scope],
         )?;
     }
-    let (head,active):(u32,Option<u32>)=tx.query_row("SELECT coalesce(max(revision),0),max(revision) FILTER(WHERE status='approved') FROM fact_revisions WHERE project=? AND fact=?",params![p,d.name],|r|Ok((r.get(0)?,r.get(1)?)))?;
+    let (head,active):(u32,Option<u32>)=tx.query_row("SELECT coalesce(max(revision),0),max(revision) FILTER(WHERE status='approved') FROM fact_revisions
+          WHERE project=? AND fact=?",params![p,d.name],|r|Ok((r.get(0)?,r.get(1)?)))?;
     if d.replaces.map(Revision::get) != active {
         return Err(Error::KeyConflict);
     }
-    let base:String=tx.query_row("SELECT coalesce((SELECT base_oid FROM runs WHERE project=?1 AND task=?2 ORDER BY attempt DESC LIMIT 1),baseline_oid) FROM projects WHERE id=?1",params![p,id.as_str()],|r|r.get(0))?;
+    let base:String=tx.query_row("SELECT coalesce((SELECT base_oid FROM runs
+        WHERE project=?1 AND task=?2 ORDER BY attempt DESC LIMIT 1),baseline_oid) FROM projects WHERE id=?1",params![p,id.as_str()],|r|r.get(0))?;
     let source = run.map_or_else(
         || format!("plan:{}", id.as_str()),
         |r| format!("run:{}", r.as_str()),
@@ -173,7 +187,10 @@ pub(super) fn decide(
         .ok_or(Error::Missing)?;
     if v == Verdict::Forget {
         if tx
-            .prepare("SELECT 1 FROM fact_revisions WHERE project=? AND fact=? AND revision>?")?
+            .prepare(
+                "SELECT 1 FROM fact_revisions
+          WHERE project=? AND fact=? AND revision>?",
+            )?
             .exists(params![p, name, rev])?
         {
             return Err(Error::KeyConflict);
@@ -187,7 +204,15 @@ pub(super) fn decide(
             (Verdict::Approve, None) => "approved",
             (Verdict::Reject, _) => "rejected",
             (Verdict::Supersede, Some(old)) => {
-                if tx.execute("UPDATE fact_revisions SET status='superseded' WHERE project=? AND fact=? AND revision=? AND status='approved' AND (expires_at IS NULL OR expires_at>unixepoch())",params![p,name,old])?!=1{return Err(Error::KeyConflict);}
+                if tx.execute(
+                    "UPDATE fact_revisions SET status='superseded'
+                  WHERE project=? AND fact=? AND revision=? AND status='approved'
+                  AND (expires_at IS NULL OR expires_at>unixepoch())",
+                    params![p, name, old],
+                )? != 1
+                {
+                    return Err(Error::KeyConflict);
+                }
                 "approved"
             }
             _ => return Err(Error::Denied),
@@ -229,7 +254,12 @@ fn replace(
         return Ok(());
     }
     let stale = !initial;
-    let version:u32=tx.query_row("UPDATE runs SET memory_version=memory_version+1,memory_stale=? WHERE project=? AND id=? RETURNING memory_version",params![stale,p,id],|r|r.get(0))?;
+    let version: u32 = tx.query_row(
+        "UPDATE runs SET memory_version=memory_version+1,memory_stale=?
+        WHERE project=? AND id=? RETURNING memory_version",
+        params![stale, p, id],
+        |r| r.get(0),
+    )?;
     tx.execute(
         "DELETE FROM run_context WHERE project=? AND run=?",
         params![p, id],
@@ -254,7 +284,19 @@ fn replace(
                 "INSERT INTO run_context(project,run,fact,revision) VALUES(?,?,?,?)",
                 params![p, id, f.draft.name, f.revision.get()],
             )?;
-            tx.execute("INSERT INTO context_history(project,run,version,fact,revision,page,digest) VALUES(?,?,?,?,?,?,?)",params![p,id,version,f.draft.name,f.revision.get(),page.page,page.digest])?;
+            tx.execute(
+                "INSERT INTO context_history(project,run,version,fact,revision,page,digest)
+                VALUES(?,?,?,?,?,?,?)",
+                params![
+                    p,
+                    id,
+                    version,
+                    f.draft.name,
+                    f.revision.get(),
+                    page.page,
+                    page.digest
+                ],
+            )?;
         }
     }
     if stale {
@@ -270,8 +312,13 @@ fn replace(
 
 fn refresh(tx: &Transaction<'_>, p: &str) -> Result<()> {
     let facts = records(tx, p, None)?;
-    let runs=tx.prepare("SELECT r.id FROM runs r JOIN tasks t ON t.project=r.project AND r.task=t.id WHERE r.project=? AND t.plan IS NOT NULL AND t.requirements IS NOT NULL")?
-        .query_map([p],|r|r.get::<_,String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
+    let runs = tx
+        .prepare(
+            "SELECT r.id FROM runs r JOIN tasks t ON t.project=r.project AND r.task=t.id
+        WHERE r.project=? AND t.plan IS NOT NULL AND t.requirements IS NOT NULL",
+        )?
+        .query_map([p], |r| r.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
     for id in runs {
         replace(
             tx,
@@ -285,8 +332,13 @@ fn refresh(tx: &Transaction<'_>, p: &str) -> Result<()> {
 }
 
 fn expire(tx: &Transaction<'_>, p: &str) -> Result<()> {
-    if tx.execute("UPDATE fact_revisions SET status='expired' WHERE project=? AND expires_at<=unixepoch() AND status IN ('approved','proposed')",[p])?>0{
-        refresh(tx,p)?;
+    if tx.execute(
+        "UPDATE fact_revisions SET status='expired'
+        WHERE project=? AND expires_at<=unixepoch() AND status IN ('approved','proposed')",
+        [p],
+    )? > 0
+    {
+        refresh(tx, p)?;
     }
     Ok(())
 }
@@ -303,18 +355,87 @@ pub(super) fn ready(tx: &Transaction<'_>, p: &str, id: &str) -> Result<bool> {
 
 pub(super) fn ack(tx: &Transaction<'_>, p: &str, run: &str, page: u16, digest: &str) -> Result<()> {
     expire(tx, p)?;
-    if tx.execute("UPDATE briefing_pages SET acknowledged=1 WHERE project=? AND run=? AND page=? AND digest=?",params![p,run,page,digest])?!=1{return Err(Error::Denied);}
-    tx.execute("UPDATE runs SET memory_stale=0 WHERE project=?1 AND id=?2 AND NOT EXISTS(SELECT 1 FROM briefing_pages WHERE project=?1 AND run=?2 AND acknowledged=0)",params![p,run])?;
+    if tx.execute(
+        "UPDATE briefing_pages SET acknowledged=1
+        WHERE project=? AND run=? AND page=? AND digest=?",
+        params![p, run, page, digest],
+    )? != 1
+    {
+        return Err(Error::Denied);
+    }
+    tx.execute(
+        "UPDATE runs SET memory_stale=0 WHERE project=?1 AND id=?2 AND NOT EXISTS(
+        SELECT 1 FROM briefing_pages WHERE project=?1 AND run=?2 AND acknowledged=0)",
+        params![p, run],
+    )?;
     Ok(())
 }
 
 impl Store {
+    /// Adopt pre-BR-09 plan runs exactly once. No process or Git writes.
+    pub fn initialize_memory(&self, project: &ProjectId) -> Result<()> {
+        let p = project.as_str().to_owned();
+        self.call(move |db| {
+            let tx = db.conn.transaction()?;
+            expire(&tx,&p)?;
+            let mut stmt=tx.prepare(
+                "SELECT r.id FROM runs r JOIN tasks t ON t.project=r.project AND r.task=t.id
+                 WHERE r.project=? AND r.memory_version=0 AND t.plan IS NOT NULL AND t.requirements IS NOT NULL"
+            )?;
+            let runs=stmt.query_map([&p],|r|r.get::<_,String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
+            drop(stmt);
+            for run in runs {
+                pin(&tx,&p,&run.try_into().map_err(|_|Error::Integrity)?)?;
+            }
+            tx.commit()?;
+            Ok(())
+        })
+    }
+
+    pub fn memory_inventory(&self, project: &ProjectId) -> Result<(u32, u32, u32)> {
+        let p = project.as_str().to_owned();
+        self.call(move |db| {
+            let revisions = db.conn.query_row(
+                "SELECT count(*) FROM fact_revisions WHERE project=?",
+                [&p],
+                |r| r.get(0),
+            )?;
+            let artifacts = db.conn.query_row(
+                "SELECT count(*) FROM artifacts WHERE project=? AND present=1",
+                [&p],
+                |r| r.get(0),
+            )?;
+            let mut backups = 0;
+            for entry in std::fs::read_dir(&db.home)? {
+                let entry = entry?;
+                let file = entry.file_name();
+                let name = file.to_string_lossy();
+                if name.starts_with("backup-v")
+                    && name.ends_with(".sqlite3")
+                    && entry.file_type()?.is_file()
+                {
+                    backups += 1;
+                }
+            }
+            Ok((revisions, artifacts, backups))
+        })
+    }
+
     pub fn expire_memory(&self, project: &ProjectId) -> Result<()> {
         let p = project.as_str().to_owned();
-        self.call(move|db|{
-            if !db.conn.prepare("SELECT 1 FROM fact_revisions WHERE project=? AND expires_at<=unixepoch() AND status IN ('approved','proposed')")?.exists([&p])?{return Ok(());}
-            let tx=db.conn.transaction()?;
-            expire(&tx,&p)?;
+        self.call(move |db| {
+            if !db
+                .conn
+                .prepare(
+                    "SELECT 1 FROM fact_revisions
+                 WHERE project=? AND expires_at<=unixepoch() AND status IN ('approved','proposed')",
+                )?
+                .exists([&p])?
+            {
+                return Ok(());
+            }
+            let tx = db.conn.transaction()?;
+            expire(&tx, &p)?;
             tx.commit()?;
             Ok(())
         })
@@ -354,14 +475,16 @@ impl Store {
 
     pub fn briefing(&self, project: &ProjectId, run: &RunId) -> Result<Vec<Briefing>> {
         let (p, id) = (project.as_str().to_owned(), run.clone());
-        self.call(move|db|{
-            let tx=db.conn.transaction()?;
+        self.call(move |db| {
+            let tx = db.conn.transaction()?;
             expire(&tx,&p)?;
             let mut pages=build(&tx,&p,&id,records(&tx,&p,None)?)?;
             for b in &mut pages {
                 (b.stale,b.acknowledged)=tx.query_row(
                     "SELECT r.memory_stale,b.acknowledged FROM briefing_pages b JOIN runs r ON b.project=r.project AND b.run=r.id
-                    WHERE b.project=? AND b.run=? AND b.page=? AND b.digest=?",params![p,id.as_str(),b.page,b.digest],|row|Ok((row.get(0)?,row.get(1)?)))?;
+                    WHERE b.project=? AND b.run=? AND b.page=? AND b.digest=?",params![p, id.as_str(), b.page, b.digest],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )?;
             }
             tx.commit()?;
             Ok(pages)
@@ -378,23 +501,35 @@ pub struct HandoffEvidence {
 impl Store {
     pub fn handoff_evidence(&self, project: &ProjectId, run: &RunId) -> Result<HandoffEvidence> {
         let (p, id) = (project.as_str().to_owned(), run.as_str().to_owned());
-        self.call(move |db|{
-            let tx=db.conn.transaction()?;
-            let report:Option<(String,String)>=tx.query_row(
-                "SELECT summary,evidence FROM run_reports WHERE project=? AND run=?",
-                params![p,id],|r|Ok((r.get(0)?,r.get(1)?))).optional()?;
-            let (report,evidence)=match report{
-                Some((text,ids))=>(Some(text),serde_json::from_str(&ids)?),
-                None=>(None,vec![])
+        self.call(move |db| {
+            let tx = db.conn.transaction()?;
+            let report: Option<(String, String)> = tx
+                .query_row(
+                    "SELECT summary,evidence FROM run_reports WHERE project=? AND run=?",
+                    params![p, id],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .optional()?;
+            let (report, evidence) = match report {
+                Some((text, ids)) => (Some(text), serde_json::from_str(&ids)?),
+                None => (None, vec![]),
             };
             // Until BR-11 links a check to an exact context version, never
             // reuse historical passes after any memory revision change.
-            let checks=tx.prepare("SELECT command_id,CASE WHEN memory_version>1 THEN 'repeat required' ELSE status END
+            let checks = tx
+                .prepare(
+                    "SELECT command_id,
+                CASE WHEN memory_version>1 THEN 'repeat required' ELSE status END
                 FROM checks c JOIN runs r ON c.project=r.project AND c.run=r.id
-                WHERE c.project=? AND c.run=? ORDER BY c.rowid DESC LIMIT 64")?
-                .query_map(params![p,id],|r| Ok((r.get(0)?,r.get(1)?)))?
+                WHERE c.project=? AND c.run=? ORDER BY c.rowid DESC LIMIT 64",
+                )?
+                .query_map(params![p, id], |r| Ok((r.get(0)?, r.get(1)?)))?
                 .collect::<rusqlite::Result<Vec<_>>>()?;
-            Ok(HandoffEvidence{report,evidence,checks})
+            Ok(HandoffEvidence {
+                report,
+                evidence,
+                checks,
+            })
         })
     }
 }

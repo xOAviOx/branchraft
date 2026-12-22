@@ -1052,3 +1052,49 @@ fn replacing_memory_invalidates_only_dependent_proofs_in_the_same_project() {
     })
     .unwrap();
 }
+
+#[test]
+fn pre_memory_planning_runs_get_one_initial_briefing_on_upgrade() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("old");
+    let s = Store::start(Database::open_at(&path, None, &MIGRATIONS[..9]).unwrap()).unwrap();
+    s.register(project("p1")).unwrap();
+    let plan: branchraft_domain::PlanSpec =
+        serde_json::from_str(include_str!("../../../fixtures/plans/shipping.json")).unwrap();
+    apply(
+        &s,
+        Human,
+        "plan",
+        Change::Plan(Control::Propose(plan.clone())),
+    )
+    .unwrap();
+    apply(
+        &s,
+        Human,
+        "accept",
+        Change::Plan(Control::Approve(plan.id, rev(1))),
+    )
+    .unwrap();
+    s.call(|db|{
+        db.conn.execute_batch("INSERT INTO agents(project,id,display_name,role) VALUES('p1','cart','cart','fixture');
+            INSERT INTO runs(project,id,task,attempt,agent,generation,mode,provider,state,base_oid,frozen_oid)
+            VALUES('p1','existing','cart',1,'cart',1,'managed','fixture','frozen','base','frozen');")?;
+        Ok(())
+    }).unwrap();
+    drop(s);
+    let s = open(&path);
+    for _ in 0..2 {
+        s.initialize_memory(&p()).unwrap();
+    }
+    let b = &s.briefing(&p(), &id("existing")).unwrap()[0];
+    assert!(b.acknowledged && !b.stale && b.facts.is_empty());
+    assert_eq!(s.memory_inventory(&p()).unwrap(), (0, 0, 1));
+    assert_eq!(
+        s.call(|db| Ok(db
+            .conn
+            .query_row("SELECT memory_version FROM runs", [], |r| r
+                .get::<_, u32>(0))?))
+            .unwrap(),
+        1
+    );
+}

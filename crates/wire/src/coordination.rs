@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, tag = "action", rename_all = "snake_case")]
 pub enum PlanAction {
+    PurgePreview,
     Suggest {
         task: TaskId,
         draft: Box<memory::Draft>,
@@ -149,13 +150,39 @@ pub struct Letter {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, tag = "coordination", rename_all = "snake_case")]
 pub enum Coordination {
-    Changed { receipt: String },
-    Queue { view: Box<QueueView> },
-    Grant { credential: String },
-    Team { members: Vec<String> },
-    Inbox { messages: Vec<Letter> },
-    Memory { facts: Vec<String> },
-    Review { revisions: Vec<memory::Fact> },
-    Briefing { briefing: Box<memory::Briefing> },
-    Handoff { markdown: String },
+    Retention {
+        revisions: u32,
+        artifacts: u32,
+        database_backups: u32,
+        retained_snapshots: Vec<RunId>,
+        dirty_or_unverified: Vec<RunId>,
+        worktrees: Vec<RunId>,
+    },
+    Changed {
+        receipt: String,
+    },
+    Queue {
+        view: Box<QueueView>,
+    },
+    Grant {
+        credential: String,
+    },
+    Team {
+        members: Vec<String>,
+    },
+    Inbox {
+        messages: Vec<Letter>,
+    },
+    Memory {
+        facts: Vec<String>,
+    },
+    Review {
+        revisions: Vec<memory::Fact>,
+    },
+    Briefing {
+        briefing: Box<memory::Briefing>,
+    },
+    Handoff {
+        markdown: String,
+    },
 }

@@ -59,6 +59,7 @@ impl Coordinator {
     pub fn open(store: Store, home: &Path, tickets: Tickets) -> Result<Self> {
         let repo = Repository::fixture(store.clone(), home).map_err(failure)?;
         store.expire(repo.project())?;
+        store.initialize_memory(repo.project())?;
         for item in repo.inventory().map_err(failure)? {
             if item.phase == branchraft_store::Phase::Sealing {
                 // No ref write on restart. An absent publication stays held.
@@ -138,6 +139,7 @@ impl Coordinator {
         self.tick()?;
         use PlanAction::*;
         let action = match request {
+            PurgePreview => return self.purge_preview(),
             Suggest { task, draft } => Control::Suggest { task, draft },
             Decide {
                 name,
