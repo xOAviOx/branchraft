@@ -16,3 +16,7 @@ workspace = true
 [[test]]
 name="routing"
 path="../../tests/routing/score.rs"
+
+[[test]]
+name="ledger"
+path="../../tests/routing/ledger.rs"

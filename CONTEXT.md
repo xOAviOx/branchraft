@@ -74,6 +74,8 @@ BR-10 builds the [routing and attribution contract](docs/ROUTING.md) on the alre
 
 Use `cargo test --locked --offline -p branchraft-policy --test routing` for the numeric example. The [profiles](fixtures/cost/profiles.json) are deliberately synthetic. Scores use integer millionths. Rate cards quote micro-units per million tokens. Unknown price must stay unknown.
 
+The [ledger replay](tests/routing/ledger.rs) selects whole tasks by first assignment and includes late corrections. Count final accepted work once, attribute attempt spend to each profile and include the entire task in accepted cost. Estimates and account-only charges stay separate. Missing bills, mixed currencies or an empty denominator keep cost per acceptance unknown.
+
 ## Continue safely
 
 Implementation has been requested starting at BR-01. Work in task-sized increments, keep development offline and update this file when the build entry points or contracts change. Check the handoff for the current implementation branch. At takeover, first inspect Git and the board. Reconcile stale claims with commits and checks, then follow [AGENTS.md](AGENTS.md). If the source repository is unavailable, ask for a source archive before making incompatible design choices. Never paste provider credentials, private prompts or raw terminal logs into handoffs.

@@ -1,5 +1,7 @@
 //! Integer micro-units. Only externally sourced records contribute to actuals.
+mod report;
 use branchraft_domain::{MicroUnits, accounting::Rates, meter::Tokens};
+pub use report::{history, report};
 
 pub fn units(n: u64) -> Option<MicroUnits> {
     if n > i64::MAX as u64 {
