@@ -74,6 +74,8 @@ BR-10 builds the [routing and attribution contract](docs/ROUTING.md) on the alre
 
 Use `cargo test --locked --offline -p branchraft-policy --test routing` for the numeric example. The [profiles](fixtures/cost/profiles.json) are deliberately synthetic. Scores use integer millionths. Rate cards quote micro-units per million tokens. Unknown price must stay unknown.
 
+Use the [routing walkthrough](docs/ROUTING-GUIDE.md) or `cargo run --locked --offline -p branchraft-policy --example cost_replay`. Comparable history is local to one project and class, ordered by finish time. An untimed outcome uses start as its lower bound. A frozen tree or cancellation gives no acceptance credit.
+
 The [ledger replay](tests/routing/ledger.rs) selects whole tasks by first assignment and includes late corrections. Count final accepted work once, attribute attempt spend to each profile and include the entire task in accepted cost. Estimates and account-only charges stay separate. Missing bills, mixed currencies or an empty denominator keep cost per acceptance unknown.
 
 [Migration 011](crates/store/migrations/011_routing.sql) stores preferences, run decisions, finish times and append-only invoice corrections. Use `plan route TASK KEY` to inspect and `plan configure TASK POLICY [PROFILE|- [CAP_USD_MICROS]] KEY` to change a queued task. A held route cannot reserve a worktree. Use `plan costs KEY` to get run IDs, `plan receipt RUN KEY` for the original ranking and `plan charge KEY` for a human-entered receipt on stdin. The [wire fixtures](fixtures/protocol/routing.jsonl) show the closed fields. No new MCP tools.

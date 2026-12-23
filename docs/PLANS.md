@@ -64,4 +64,4 @@ The daemon exchanges a single-use five-minute ticket for a connection bound to t
 - An initialized writer bridge sends a heartbeat every five seconds. Four missed beats or a wall limit fence the attempt. Keep the bridge open for longer sessions. A reader cannot renew a writer. A quota signal pauses dispatch and retains evidence. No account switch occurs.
 - On restart an interrupted writer remains held for inspection. A matching published snapshot can reconcile via the [worktree journal](WORKTREES.md). Never automatically relaunch, delete or release an uncertain writer.
 
-For owner review, acknowledgement gates and local export see [BR-09 shared memory](MEMORY-GUIDE.md). Live provider processes, automatic routing, check execution, promotion and the combined editor experience remain in [later packets](../plan/BOARD.md).
+For owner review, acknowledgement gates and local export see [BR-09 shared memory](MEMORY-GUIDE.md). See [BR-10 routing](ROUTING-GUIDE.md) for automatic profile selection at manual dispatch and per-task caps. Live provider processes, check execution, promotion and the combined editor experience remain in [later packets](../plan/BOARD.md).

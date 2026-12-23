@@ -12,6 +12,8 @@ The [BR-06 Git library](docs/WORKTREES.md) reserves paths, isolates writers in w
 
 **Try [BR-09 shared project memory](docs/MEMORY-GUIDE.md).** Review a proposed shipping rule, share the approved revision with two fixture agents and generate a private Markdown handoff after a quota stop. The [memory tests](tests/memory/flow.rs) also cover stale briefings and restart.
 
+**Try [BR-10 routing and costs](docs/ROUTING-GUIDE.md).** Run `cargo run --locked --offline -p branchraft-policy --example cost_replay` to see a policy change the winning profile and a late receipt resolve the cost of a repair. The paired planning CLI can save a choice, hold an over-budget assignment and record invoice corrections. The demo uses synthetic data throughout.
+
 ## Run the foundation
 
 Use Rust 1.100.1 and Node 24.24.0. See [setup, pinned tools and cache instructions](docs/FOUNDATION.md) before the first run. From a checkout with warm caches, run the following.

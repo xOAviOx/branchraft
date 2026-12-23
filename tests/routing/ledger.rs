@@ -109,3 +109,42 @@ fn task_cohorts_keep_all_repairs_and_ignore_unverified_outcomes() {
     c[2].reference = c[1].reference.clone();
     assert!(report(Interval::default(), attempts(), c).is_none());
 }
+
+#[test]
+fn a_reviewer_contributes_spend_once_and_the_latest_finish_is_first() {
+    let mut rows = attempts();
+    // The repair starts before the abandoned task but completes after it.
+    rows[1].elapsed_seconds = Some(70);
+    let mut review = rows[1].clone();
+    review.review = true;
+    review.agent = "reader".to_owned().try_into().unwrap();
+    review.run = "review".to_owned().try_into().unwrap();
+    review.profile = "reviewer".to_owned().try_into().unwrap();
+    review.attempt = 1;
+    review.elapsed_seconds = Some(20);
+    let mut bills = charges();
+    let mut receipt = bills[1].clone();
+    receipt.reference = "line4".to_owned().try_into().unwrap();
+    receipt.run = Some(review.run.clone());
+    rows.push(review);
+    bills.push(receipt);
+    let samples = history(&rows, &bills).unwrap();
+    assert_eq!(samples.len(), 2);
+    assert_eq!(samples[0].profile.as_str(), "B");
+    assert_eq!(samples[0].seconds, Some(90));
+    assert_eq!(samples[0].cost, Some(700));
+    let result = report(Interval::default(), rows, bills).unwrap();
+    assert_eq!(result.totals.reviews, 1);
+    assert_eq!(result.totals.accepted, 1);
+    assert_eq!(result.totals.cost_per_accepted.unwrap().micros.get(), 700);
+    let reader = result
+        .by_agent
+        .iter()
+        .find(|r| r.agent.as_str() == "reader")
+        .unwrap();
+    assert_eq!(reader.metrics.accepted, 0);
+    assert_eq!(
+        reader.metrics.spend.actual.as_ref().unwrap().micros.get(),
+        100
+    );
+}

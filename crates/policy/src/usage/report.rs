@@ -244,9 +244,13 @@ pub fn history(attempts: &[Attempt], charges: &[Charge]) -> Option<Vec<Sample>> 
             )
         })
         .collect();
+    // Concurrent work can finish in a different order from assignment.
+    // The start is the only known lower bound for older untimed outcomes.
+    let finish =
+        |a: &Attempt| u64::from(a.started) + u64::from(a.elapsed_seconds.unwrap_or_default());
     terminal.sort_by(|a, b| {
-        b.started
-            .cmp(&a.started)
+        finish(b)
+            .cmp(&finish(a))
             .then_with(|| a.run.as_str().cmp(b.run.as_str()))
     });
     let mut out = vec![];

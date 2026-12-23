@@ -1,6 +1,6 @@
 # Model selection, limits and attribution
 
-The first router is deterministic and free to run. The developer can inspect every choice, change its priorities or pin an eligible profile. The unit of comparison is provider + model + mode + task class + project. Record CLI version and policy revision for every decision.
+Try the [BR-10 walkthrough](ROUTING-GUIDE.md) with the [synthetic profile set](../fixtures/cost/profiles.json). The first router is deterministic and free to run. The developer can inspect every choice, change its priorities or pin an eligible profile. The unit of comparison is provider + model + mode + task class + project. Record CLI version and policy revision for every decision.
 
 ## Eligibility before ranking
 
@@ -26,7 +26,7 @@ Rank by weighted sum, then higher Q, then stable profile ID. Sample normalized i
 
 ## Cost ledger
 
-[BR-08](PROVIDERS.md) implements ingestion and per-attempt observations. Routing, policy ranking and confirmed charge reconciliation remain [BR-10](../plan/COORDINATED-WORK.md#br-10).
+[BR-08](PROVIDERS.md) implements ingestion and per-attempt observations. [BR-10](../plan/COORDINATED-WORK.md#br-10) adds a [ranker](../crates/policy/src/routing/mod.rs), [report](../crates/policy/src/usage/report.rs) and [durable accounting](../crates/store/src/accounting.rs). The fixture uses `fixture-routing-v1`. Only the explicitly approved local plan can reserve a synthetic profile. Previews have no reservation effect. A quota stop pauses the plan. Subsequent manual dispatches exclude the exhausted profile for the rest of this fixture plan.
 
 - Store measured usage events once per run/source/event ID. A cumulative report replaces the previous total or contributes the verified positive delta. Never sum repeated snapshots. Persist partial usage on failure. An interrupted request can have unknown residual cost.
 - Codex [non-interactive output](https://developers.openai.com/codex/noninteractive/) can provide input, cached input, output and reasoning breakdowns. Treat cached input as a subset when that schema defines it so. Never double count reasoning tokens included in output. A token count alone is not a bill.
