@@ -136,6 +136,7 @@ pub(crate) fn preflight(root: &Path) -> Result<PathBuf> {
     for key in records(&keys)? {
         let key = key.to_ascii_lowercase();
         if key.starts_with("filter.")
+            || key.starts_with("merge.") && key.ends_with(".driver")
             || key.starts_with("includeif.")
             || key == "include.path"
             || key == "extensions.worktreeconfig"

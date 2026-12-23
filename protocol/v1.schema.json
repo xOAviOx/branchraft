@@ -374,8 +374,45 @@
         "amountMicros"
       ]
     },
+    "CheckResult": {
+      "type": "object",
+      "properties": {
+        "detail": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "status",
+        "detail"
+      ]
+    },
     "Coordination": {
       "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "coordination": {
+              "type": "string",
+              "const": "delivery"
+            },
+            "view": {
+              "$ref": "#/$defs/DeliveryView"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "coordination",
+            "view"
+          ]
+        },
         {
           "type": "object",
           "properties": {
@@ -728,6 +765,240 @@
         "ranked",
         "excluded",
         "selection"
+      ]
+    },
+    "DeliveryAction": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string",
+              "const": "inspect"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string",
+              "const": "initialize"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string",
+              "const": "sample"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string",
+              "const": "verify"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "candidate": {
+              "type": "string"
+            },
+            "digest": {
+              "type": "string"
+            },
+            "op": {
+              "type": "string",
+              "const": "choose"
+            },
+            "policy": {
+              "$ref": "#/$defs/ShippingPolicy"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "policy",
+            "candidate",
+            "digest"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "candidate": {
+              "type": "string"
+            },
+            "digest": {
+              "type": "string"
+            },
+            "op": {
+              "type": "string",
+              "const": "repair"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "candidate",
+            "digest"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "candidate": {
+              "type": "string"
+            },
+            "digest": {
+              "type": "string"
+            },
+            "op": {
+              "type": "string",
+              "const": "approve"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "candidate",
+            "digest"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "candidate": {
+              "type": "string"
+            },
+            "digest": {
+              "type": "string"
+            },
+            "op": {
+              "type": "string",
+              "const": "promote"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "candidate",
+            "digest"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "op": {
+              "type": "string",
+              "const": "automation"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "enabled"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "candidate": {
+              "type": "string"
+            },
+            "digest": {
+              "type": "string"
+            },
+            "op": {
+              "type": "string",
+              "const": "automate"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "candidate",
+            "digest"
+          ]
+        }
+      ]
+    },
+    "DeliveryView": {
+      "type": "object",
+      "properties": {
+        "automation": {
+          "type": "boolean"
+        },
+        "head": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "paused": {
+          "type": "boolean"
+        },
+        "policy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ShippingPolicy"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "policyRevision": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "proof": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Proof"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "target": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "policyRevision",
+        "paused",
+        "automation"
       ]
     },
     "Diagnostics": {
@@ -1612,6 +1883,23 @@
           "properties": {
             "action": {
               "type": "string",
+              "const": "delivery"
+            },
+            "command": {
+              "$ref": "#/$defs/DeliveryAction"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "command"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
               "const": "route"
             },
             "preference": {
@@ -2378,6 +2666,83 @@
         "tasks",
         "runs",
         "needsRecovery"
+      ]
+    },
+    "Proof": {
+      "type": "object",
+      "properties": {
+        "candidate": {
+          "type": "string"
+        },
+        "cartFailures": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "cases": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CheckResult"
+          }
+        },
+        "diff": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string"
+        },
+        "disagreements": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "head": {
+          "type": "string"
+        },
+        "oid": {
+          "type": "string"
+        },
+        "quoteFailures": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "witness": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "candidate",
+        "digest",
+        "head",
+        "oid",
+        "state",
+        "diff",
+        "checks",
+        "cases",
+        "disagreements",
+        "reason"
       ]
     },
     "QueueRow": {
@@ -3558,6 +3923,13 @@
     "Sequence": {
       "type": "string",
       "pattern": "^(0|[1-9][0-9]{0,18})$"
+    },
+    "ShippingPolicy": {
+      "type": "string",
+      "enum": [
+        "before",
+        "after"
+      ]
     },
     "Shutdown": {
       "type": "object",

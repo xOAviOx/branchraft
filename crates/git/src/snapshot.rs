@@ -56,7 +56,7 @@ impl Writer {
 impl Repository {
     // Git also supports symbolic references. A snapshot must be a direct
     // ref under the original common directory, including during recovery.
-    fn check_ref_path(&self, name: &str, creating: bool) -> Result<()> {
+    pub(super) fn check_ref_path(&self, name: &str, creating: bool) -> Result<()> {
         let mut path = self.common.clone();
         let mut parts = name.split('/').peekable();
         while let Some(part) = parts.next() {

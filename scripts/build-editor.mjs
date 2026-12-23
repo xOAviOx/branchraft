@@ -3,13 +3,14 @@ import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { build } from "esbuild";
 
-execFileSync("cargo", ["build", "--workspace", "--bins", "--offline", "--locked"], { stdio: "inherit" });
+const release = process.env.BR_RELEASE === "1";
+execFileSync("cargo", ["build", ...(release ? ["--release"] : []), "--workspace", "--bins", "--offline", "--locked"], { stdio: "inherit" });
 const dist = "extension/dist";
 mkdirSync(dist + "/bin", { recursive: true });
 const fingerprints = {};
-for (const file of ["branchraft", "branchraftd", "branchraft-fixture-cli"]) {
+for (const file of ["branchraft", "branchraftd", "branchraft-fixture-cli", "branchraft-mcp"]) {
   const target = dist + "/bin/" + file;
-  copyFileSync("target/debug/" + file, target);
+  copyFileSync("target/" + (release ? "release" : "debug") + "/" + file, target);
   fingerprints[file] = createHash("sha256").update(readFileSync(target)).digest("hex");
 }
 await build({

@@ -48,6 +48,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "branchraft-checks"
+version = "0.1.0"
+dependencies = [
+ "rustix",
+ "schemars",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+]
+
+[[package]]
 name = "branchraft-cli"
 version = "0.1.0"
 dependencies = [
@@ -125,6 +137,7 @@ dependencies = [
 name = "branchraft-orchestrator"
 version = "0.1.0"
 dependencies = [
+ "branchraft-checks",
  "branchraft-domain",
  "branchraft-git",
  "branchraft-policy",

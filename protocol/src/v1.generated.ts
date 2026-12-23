@@ -87,7 +87,16 @@ export type Charge = {
   readonly "source": UsageId;
 };
 
+export type CheckResult = {
+  readonly "detail": string;
+  readonly "name": string;
+  readonly "status": string;
+};
+
 export type Coordination = {
+  readonly "coordination": "delivery";
+  readonly "view": DeliveryView;
+} | {
   readonly "coordination": "route";
   readonly "decision": Decision;
 } | {
@@ -153,6 +162,50 @@ export type Decision = {
   readonly "task": TaskId;
   readonly "version": string;
   readonly "weights": Weights;
+};
+
+export type DeliveryAction = {
+  readonly "op": "inspect";
+} | {
+  readonly "op": "initialize";
+} | {
+  readonly "op": "sample";
+} | {
+  readonly "op": "verify";
+} | {
+  readonly "candidate": string;
+  readonly "digest": string;
+  readonly "op": "choose";
+  readonly "policy": ShippingPolicy;
+} | {
+  readonly "candidate": string;
+  readonly "digest": string;
+  readonly "op": "repair";
+} | {
+  readonly "candidate": string;
+  readonly "digest": string;
+  readonly "op": "approve";
+} | {
+  readonly "candidate": string;
+  readonly "digest": string;
+  readonly "op": "promote";
+} | {
+  readonly "enabled": boolean;
+  readonly "op": "automation";
+} | {
+  readonly "candidate": string;
+  readonly "digest": string;
+  readonly "op": "automate";
+};
+
+export type DeliveryView = {
+  readonly "automation": boolean;
+  readonly "head"?: string | null;
+  readonly "paused": boolean;
+  readonly "policy"?: ShippingPolicy | null;
+  readonly "policyRevision": number;
+  readonly "proof"?: Proof | null;
+  readonly "target": string;
 };
 
 export type Diagnostics = {
@@ -353,6 +406,9 @@ export type PinAgent = {
 };
 
 export type PlanAction = {
+  readonly "action": "delivery";
+  readonly "command": DeliveryAction;
+} | {
   readonly "action": "route";
   readonly "preference"?: Preference | null;
   readonly "task": TaskId;
@@ -496,6 +552,22 @@ export type ProjectState = {
   readonly "project": ProjectId;
   readonly "runs": ReadonlyArray<LiveRun>;
   readonly "tasks": ReadonlyArray<TaskView>;
+};
+
+export type Proof = {
+  readonly "candidate": string;
+  readonly "cartFailures"?: number | null;
+  readonly "cases": number;
+  readonly "checks": ReadonlyArray<CheckResult>;
+  readonly "diff": string;
+  readonly "digest": string;
+  readonly "disagreements": number;
+  readonly "head": string;
+  readonly "oid": string;
+  readonly "quoteFailures"?: number | null;
+  readonly "reason": string;
+  readonly "state": string;
+  readonly "witness"?: string | null;
 };
 
 export type QueueRow = {
@@ -742,6 +814,8 @@ export type Scores = {
 export type Selection = "ranked" | "pinned" | "override_ineligible" | "no_eligible_profile";
 
 export type Sequence = string;
+
+export type ShippingPolicy = "before" | "after";
 
 export type Shutdown = {
   readonly "shutdown": boolean;

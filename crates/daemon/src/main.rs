@@ -159,7 +159,6 @@ fn authenticate(
                             "daemon.shutdown",
                         ]
                         .into_iter()
-                        .filter(|method| !pair.editor || *method != "plan.action")
                         .map(str::to_owned)
                         .collect(),
                     })),
@@ -292,7 +291,7 @@ fn serve(
                     return reply(io.get_mut(), id, Err(error(Failure::ScopeBusy)));
                 }
                 match rx
-                    .recv_timeout(Duration::from_secs(10))
+                    .recv_timeout(Duration::from_secs(45))
                     .map_err(|_| local::invalid())?
                 {
                     Answer::Body(result) => result,
@@ -374,7 +373,7 @@ fn run() -> io::Result<()> {
         }
         if let Ok(call) = rx.recv_timeout(Duration::from_millis(10)) {
             let answer = match call.request {
-                Request::Plan { key, params, .. } if !pair.editor => {
+                Request::Plan { key, params, .. } => {
                     let response = (|| {
                         if plans.is_none() {
                             plans = Some(Coordinator::open(

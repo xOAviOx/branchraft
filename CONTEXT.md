@@ -84,6 +84,8 @@ A restart regression in [the store](crates/store/src/database.rs) keeps a duplic
 
 The [delivery assignments](plan/checkpoints/BR-11-15.md) use separate local worktrees from `341af12`. The integrator owns the combined feature branch, shared types, migrations, acceptance checks and release rehearsal. Only the shipping fixture may use reviewed bundled implementations. A human decision on a shipping rule never implies approval of a commit.
 
+The paired host uses `plan.action` with `action: delivery` and a closed [delivery command](crates/domain/src/delivery.rs). Run grants remain restricted to `tool.call`. Never accept arbitrary ref paths, shell fragments or check outcomes from clients. BR-11 checks only the private shipping repository. Git resolves a detached tree from each snapshot’s own base.
+
 ## Continue safely
 
 Implementation has been requested starting at BR-01. Work in task-sized increments, keep development offline and update this file when the build entry points or contracts change. Check the handoff for the current implementation branch. At takeover, first inspect Git and the board. Reconcile stale claims with commits and checks, then follow [AGENTS.md](AGENTS.md). If the source repository is unavailable, ask for a source archive before making incompatible design choices. Never paste provider credentials, private prompts or raw terminal logs into handoffs.

@@ -10,4 +10,4 @@ The owner requested parallel completion through BR-15 from `341af12`. See [assig
 
 ## Progress
 
-The [BR-10 review](plan/REVIEW-BR-10.md#br-11-takeover-review) passed. GitHub already has the exact reviewed commit. The delivery workers are active in separate worktrees. No inherited edits. Full integration, isolated tests, offline packaging and the combined feature push are pending.
+The [BR-10 review](plan/REVIEW-BR-10.md#br-11-takeover-review) passed. GitHub already has the exact reviewed commit. At `7fc2413` the assignments are recorded. The shared delivery commands and detached candidate assembly now compile. The checks interface is temporarily fail-closed pending the complete runner. Next bind each approval to its evidence and journal the ref movement. No inherited edits. Full integration, isolated tests, offline packaging and the combined feature push are pending.

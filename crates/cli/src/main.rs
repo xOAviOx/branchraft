@@ -29,6 +29,10 @@ const HELP: &str = "Set BRANCHRAFT_HOME to a private fixture directory. Commands
   branchraft plan route|configure TASK json KEY  (one preference JSON on stdin)
   branchraft plan receipt RUN KEY | plan costs [FROM UNTIL] KEY
   branchraft plan charge KEY  (one billing record JSON on stdin)
+  branchraft plan delivery inspect|initialize|sample|verify KEY
+  branchraft plan delivery choose before|after CANDIDATE DIGEST KEY
+  branchraft plan delivery repair|approve|promote|automate CANDIDATE DIGEST KEY
+  branchraft plan delivery automation on|off KEY
   branchraft plan suggest TASK KEY  (one draft JSON on stdin)
   branchraft plan review OFFSET KEY | plan briefing TASK PAGE KEY
   branchraft plan decide NAME REV approve|reject|supersede|forget KEY
@@ -45,7 +49,7 @@ fn connect(path: &Path) -> io::Result<UnixStream> {
     local::socket(path)?;
     let stream = UnixStream::connect(path)?;
     local::verify_peer(&stream)?;
-    stream.set_read_timeout(Some(Duration::from_secs(12)))?;
+    stream.set_read_timeout(Some(Duration::from_secs(50)))?;
     stream.set_write_timeout(Some(Duration::from_secs(3)))?;
     Ok(stream)
 }
@@ -415,6 +419,43 @@ fn console(client: &mut Client, target: w::Target) -> io::Result<()> {
     Ok(())
 }
 
+fn delivery(args: &[&str]) -> io::Result<branchraft_domain::delivery::DeliveryAction> {
+    use branchraft_domain::delivery::{DeliveryAction::*, ShippingPolicy};
+    Ok(match args {
+        ["inspect"] => Inspect,
+        ["initialize"] => Initialize,
+        ["sample"] => Sample,
+        ["verify"] => Verify,
+        ["automation", s] => Automation {
+            enabled: match *s {
+                "on" => true,
+                "off" => false,
+                _ => return Err(invalid()),
+            },
+        },
+        ["choose", s, c, d] => Choose {
+            policy: match *s {
+                "before" => ShippingPolicy::Before,
+                "after" => ShippingPolicy::After,
+                _ => return Err(invalid()),
+            },
+            candidate: (*c).into(),
+            digest: (*d).into(),
+        },
+        [action, c, d] => {
+            let (candidate, digest) = ((*c).to_owned(), (*d).to_owned());
+            match *action {
+                "repair" => Repair { candidate, digest },
+                "approve" => Approve { candidate, digest },
+                "promote" => Promote { candidate, digest },
+                "automate" => Automate { candidate, digest },
+                _ => return Err(invalid()),
+            }
+        }
+        _ => return Err(invalid()),
+    })
+}
+
 fn plan_input() -> io::Result<Vec<u8>> {
     let mut bytes = vec![];
     io::stdin().take(16385).read_to_end(&mut bytes)?;
@@ -455,6 +496,9 @@ fn plan(home: &Path, args: &[&str]) -> io::Result<bool> {
     use w::PlanAction::*;
     let (key, parts) = args.split_last().ok_or_else(invalid)?;
     let action = match parts {
+        ["delivery", args @ ..] => Delivery {
+            command: delivery(args)?,
+        },
         ["route", t] => Route {
             task: id(t)?,
             preference: None,

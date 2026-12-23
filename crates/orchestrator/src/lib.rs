@@ -139,6 +139,7 @@ impl Coordinator {
         self.tick()?;
         use PlanAction::*;
         let action = match request {
+            Delivery { .. } => return Err(Error::Denied),
             Route { task, preference } => {
                 return Ok(Reply::Route {
                     decision: Box::new(self.store.route_preview(

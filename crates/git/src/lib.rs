@@ -1,5 +1,6 @@
 //! Local, fixture-only Git admission. Only a fresh admission returns a writer.
 //! A retained directory is evidence, never permission to resume or remove it.
+mod integration;
 mod repo;
 mod snapshot;
 
