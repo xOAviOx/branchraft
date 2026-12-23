@@ -70,7 +70,7 @@ For planning CLI homes, use `branchraft plan suggest TASK KEY` with a JSON draft
 
 On BR-09 review the memory filter was tightened for spaced credentials and path delimiters. An older rule marked `needs_review` requires an owner decision before the writer can acknowledge the page. Reopening a plan refreshes affected page digests.
 
-BR-10 is [ready for review](plan/REVIEW-BR-10.md) on `work/br-10-routing`. The [routing and attribution contract](docs/ROUTING.md) uses synthetic profiles on the approved fixture plan. Never enable live inference by selecting a profile or entering billing evidence.
+BR-10 passed [acceptance review](plan/REVIEW-BR-10.md) on `work/br-10-routing`. The [routing and attribution contract](docs/ROUTING.md) uses synthetic profiles on the approved fixture plan. Never enable live inference by selecting a profile or entering billing evidence.
 
 Use `cargo test --locked --offline -p branchraft-policy --test routing` for the numeric example. The [profiles](fixtures/cost/profiles.json) are deliberately synthetic. Scores use integer millionths. Rate cards quote micro-units per million tokens. Unknown price must stay unknown.
 
@@ -81,6 +81,8 @@ The [ledger replay](tests/routing/ledger.rs) selects whole tasks by first assign
 [Migration 011](crates/store/migrations/011_routing.sql) stores preferences, run decisions, finish times and append-only invoice corrections. Use `plan route TASK KEY` to inspect and `plan configure TASK POLICY [PROFILE|- [CAP_USD_MICROS]] KEY` to change a queued task. A held route cannot reserve a worktree. Use `plan costs KEY` to get run IDs, `plan receipt RUN KEY` for the original ranking and `plan charge KEY` for a human-entered receipt on stdin. The [wire fixtures](fixtures/protocol/routing.jsonl) show the closed fields. No new MCP tools.
 
 A restart regression in [the store](crates/store/src/database.rs) keeps a duplicate writer descriptor open across shutdown. Explicit unlock follows SQLite close and preserves exclusion while the writer is active. Never delete a lock file to bypass ownership.
+
+The [delivery assignments](plan/checkpoints/BR-11-15.md) use separate local worktrees from `341af12`. The integrator owns the combined feature branch, shared types, migrations, acceptance checks and release rehearsal. Only the shipping fixture may use reviewed bundled implementations. A human decision on a shipping rule never implies approval of a commit.
 
 ## Continue safely
 

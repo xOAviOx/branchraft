@@ -13,8 +13,8 @@
 | [BR-07](COORDINATED-WORK.md#br-07) | Plans, task queue and scoped MCP | BR-04, BR-06 | Done | Orchestration | [Checks and limitations](REVIEW-BR-07.md) |
 | [BR-08](COORDINATED-WORK.md#br-08) | Provider adapters and usage ingestion | BR-03, BR-04 | Done | Provider integration | [Checks and limitations](REVIEW-BR-08.md) |
 | [BR-09](COORDINATED-WORK.md#br-09) | Accepted memory and handoff export | BR-07 | Done | Memory | [Checks and limitations](REVIEW-BR-09.md) |
-| [BR-10](COORDINATED-WORK.md#br-10) | Explainable routing and usage reports | BR-07, BR-08 | Review | Routing | [Checks and limitations](REVIEW-BR-10.md) |
-| [BR-11](DELIVERY.md#br-11) | Verification and manual promotion | BR-06, BR-07 | Ready | — | — |
+| [BR-10](COORDINATED-WORK.md#br-10) | Explainable routing and usage reports | BR-07, BR-08 | Done | Routing | [Checks and limitations](REVIEW-BR-10.md) |
+| [BR-11](DELIVERY.md#br-11) | Verification and manual promotion | BR-06, BR-07 | Active | Delivery | [Parallel assignments](checkpoints/BR-11-15.md) |
 | [BR-12](DELIVERY.md#br-12) | Counterexample probes and decision flow | BR-09, BR-11 | Waiting | — | — |
 | [BR-13](DELIVERY.md#br-13) | Integrated extension and offline walkthrough | BR-05, BR-10, BR-12 | Waiting | — | — |
 | [BR-14](DELIVERY.md#br-14) | Controlled repairs and opt-in local automation | BR-13 | Waiting | — | — |
