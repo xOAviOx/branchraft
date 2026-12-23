@@ -6,6 +6,11 @@ use branchraft_domain::{PlanId, PlanSpec, Work};
 
 #[derive(Clone, Debug, Serialize)]
 pub enum Control {
+    Configure {
+        task: TaskId,
+        preference: Box<branchraft_domain::accounting::Preference>,
+    },
+    Charge(Box<branchraft_domain::accounting::Charge>),
     Suggest {
         task: TaskId,
         draft: Box<Draft>,
@@ -195,6 +200,7 @@ pub(super) fn bind(tx: &Transaction<'_>, p: &str, r: &trees::Reservation) -> Res
       WHERE project=?1 AND id=?3 AND EXISTS(SELECT 1 FROM tasks WHERE project=?1 AND id=?2 AND plan IS NOT NULL)",
       params![p,r.task.as_str(),r.run.as_str(),r.dependency.as_ref().map(|d|&d.oid)])?;
     if changed == 1 {
+        accounting::bind(tx, p, &r.task, &r.run)?;
         memory::pin(tx, p, &r.run)?;
     }
     Ok(())
@@ -309,6 +315,8 @@ pub(super) fn mutate_plan(
             }
         }
         _ if !approved => return Err(Error::Denied),
+        Configure { task, preference } => accounting::configure(tx, p, task, preference)?,
+        Charge(charge) => accounting::record(tx, p, charge)?,
         Pause(paused) => {
             if expired && !paused {
                 return Err(Error::Limit);

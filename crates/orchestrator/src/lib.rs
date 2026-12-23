@@ -139,6 +139,27 @@ impl Coordinator {
         self.tick()?;
         use PlanAction::*;
         let action = match request {
+            Route { task, preference } => {
+                return Ok(Reply::Route {
+                    decision: Box::new(self.store.route_preview(
+                        self.repo.project(),
+                        task,
+                        preference.map(|v| *v),
+                    )?),
+                });
+            }
+            Configure { task, preference } => Control::Configure { task, preference },
+            RouteReceipt { run } => {
+                return Ok(Reply::Route {
+                    decision: Box::new(self.store.route_receipt(self.repo.project(), run)?),
+                });
+            }
+            Costs { period } => {
+                return Ok(Reply::Costs {
+                    report: Box::new(self.store.cost_report(self.repo.project(), period)?),
+                });
+            }
+            Charge { charge } => Control::Charge(charge),
             PurgePreview => return self.purge_preview(),
             Suggest { task, draft } => Control::Suggest { task, draft },
             Decide {
@@ -214,6 +235,7 @@ impl Coordinator {
         if s.expired || s.runs.len() >= s.plan.limits.max_attempts as usize {
             return Err(Error::Limit);
         }
+        let mut blocked = Error::ScopeBusy;
         for row in s.tasks.iter().filter(|t| t.state == TaskState::Queued) {
             let task = work(&s, &row.id)?;
             let Some(dependencies) = Self::dependencies(&s, task) else {
@@ -229,6 +251,10 @@ impl Coordinator {
             };
             match self.repo.admit_after(a, &dependencies).map_err(failure) {
                 Err(Error::ScopeBusy | Error::Busy) => continue,
+                Err(e @ (Error::RouteHeld | Error::Unavailable)) => {
+                    blocked = e;
+                    continue;
+                }
                 Err(e) => return Err(e),
                 Ok(Admission::Fresh(writer)) => {
                     self.writers.insert(row.id.clone(), writer);
@@ -237,7 +263,7 @@ impl Coordinator {
             }
             return Ok(changed(row.id.as_str().to_owned()));
         }
-        Err(Error::ScopeBusy)
+        Err(blocked)
     }
 
     fn view(&self) -> Result<Reply> {
@@ -291,6 +317,15 @@ impl Coordinator {
                         .find(|r| r.job.agent == spec.agent && !r.job.released)
                         .map(|holder| format!("agent_busy {}", holder.job.task.as_str()))
                 };
+                if reason.is_none()
+                    && self
+                        .store
+                        .route_preview(self.repo.project(), row.id.clone(), None)?
+                        .selected
+                        .is_none()
+                {
+                    reason = Some("route_held".into());
+                }
             }
             let state = match r {
                 Some(r) if row.state == TaskState::Assigned => format!("{:?}", r.job.state),

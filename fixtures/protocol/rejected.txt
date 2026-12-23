@@ -32,3 +32,6 @@
 {"method":"plan.action","v":1,"id":"f","project":"p1","key":"bad","params":{"action":"decide","name":"a","revision":0,"verdict":"approve"}}
 {"method":"tool.call","v":1,"id":"b","project":"p1","params":{"name":"read_briefing","arguments":{"page":1,"run":"another"}}}
 {"method":"tool.call","v":1,"id":"bad","project":"p1","params":{"name":"decide","arguments":{"key":"k","name":"n","revision":1,"verdict":"approve"}}}
+{"method":"tool.call","v":1,"id":"bad","project":"p1","params":{"name":"charge","arguments":{"key":"k","charge":{"source":"fake","reference":"one","run":"r1","currency":"USD","amountMicros":"1","corrects":null}}}}
+{"method":"plan.action","v":1,"id":"bad","project":"p1","key":"k","params":{"action":"charge","charge":{"source":"manual","reference":"line","run":"r1","currency":"USD","amountMicros":100,"corrects":null}}}
+{"method":"plan.action","v":1,"id":"bad","project":"p1","key":"k","params":{"action":"route","task":"cart","preference":null,"bypass":true}}

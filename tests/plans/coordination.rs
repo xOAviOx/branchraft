@@ -538,3 +538,5 @@ fn failed_retrieval_does_not_grant_acknowledgement() {
 
 #[path = "../memory/flow.rs"]
 mod memory;
+#[path = "../routing/flow.rs"]
+mod routing;

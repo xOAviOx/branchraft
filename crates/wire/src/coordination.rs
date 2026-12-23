@@ -5,6 +5,23 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, tag = "action", rename_all = "snake_case")]
 pub enum PlanAction {
+    Route {
+        task: TaskId,
+        preference: Option<Box<accounting::Preference>>,
+    },
+    Configure {
+        task: TaskId,
+        preference: Box<accounting::Preference>,
+    },
+    RouteReceipt {
+        run: RunId,
+    },
+    Costs {
+        period: accounting::Interval,
+    },
+    Charge {
+        charge: Box<accounting::Charge>,
+    },
     PurgePreview,
     Suggest {
         task: TaskId,
@@ -150,6 +167,12 @@ pub struct Letter {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, tag = "coordination", rename_all = "snake_case")]
 pub enum Coordination {
+    Route {
+        decision: Box<accounting::Decision>,
+    },
+    Costs {
+        report: Box<accounting::Report>,
+    },
     Retention {
         revisions: u32,
         artifacts: u32,

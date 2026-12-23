@@ -15,7 +15,12 @@ pub struct ObservedUsage {
     pub incomplete: bool,
 }
 
-fn load(conn: &Connection, p: &str, run: &RunId, g: Generation) -> Result<(Vec<Usage>, RunState)> {
+pub(crate) fn load(
+    conn: &Connection,
+    p: &str,
+    run: &RunId,
+    g: Generation,
+) -> Result<(Vec<Usage>, RunState)> {
     let job = read::job(conn, p, run)?;
     if job.generation != g {
         return Err(Error::Invalid);

@@ -150,3 +150,44 @@ fn disjoint_buckets_round_once_and_missing_rates_stay_unknown() {
     );
     assert_eq!(price(Tokens { cached: 4, ..t }, &card), None);
 }
+
+#[test]
+fn capability_context_capacity_and_stable_ties_precede_manual_selection() {
+    let mut ctx = context();
+    let mut profiles = fixtures();
+    profiles[0].context = None;
+    profiles[1].context = Some(1024);
+    profiles[2].capabilities.clear();
+    ctx.busy = vec![profiles[3].id.clone(); 2];
+    let d = choose(Preference::default(), profiles, &ctx);
+    assert_eq!(d.selection, Selection::NoEligibleProfile);
+    assert_eq!(
+        d.excluded.iter().map(|x| x.reason).collect::<Vec<_>>(),
+        [
+            Reason::ContextUnknown,
+            Reason::ContextTooSmall,
+            Reason::MissingCapability,
+            Reason::Capacity
+        ]
+    );
+    let a = fixtures().remove(0);
+    let mut b = a.clone();
+    b.id = "B".to_owned().try_into().unwrap();
+    let pair = vec![b, a];
+    let decision = choose(Preference::default(), pair, &context());
+    assert_eq!(decision.selected.unwrap().as_str(), "A");
+    let invalid = Preference {
+        context: 1,
+        ..Default::default()
+    };
+    assert!(
+        preview(
+            "bad".to_owned().try_into().unwrap(),
+            "ui",
+            invalid,
+            fixtures(),
+            &context()
+        )
+        .is_none()
+    );
+}

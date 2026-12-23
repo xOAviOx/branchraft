@@ -76,6 +76,8 @@ Use `cargo test --locked --offline -p branchraft-policy --test routing` for the 
 
 The [ledger replay](tests/routing/ledger.rs) selects whole tasks by first assignment and includes late corrections. Count final accepted work once, attribute attempt spend to each profile and include the entire task in accepted cost. Estimates and account-only charges stay separate. Missing bills, mixed currencies or an empty denominator keep cost per acceptance unknown.
 
+[Migration 011](crates/store/migrations/011_routing.sql) stores preferences, run decisions, finish times and append-only invoice corrections. Use `plan route TASK KEY` to inspect and `plan configure TASK POLICY [PROFILE|- [CAP_USD_MICROS]] KEY` to change a queued task. A held route cannot reserve a worktree. Use `plan costs KEY` to get run IDs, `plan receipt RUN KEY` for the original ranking and `plan charge KEY` for a human-entered receipt on stdin. The [wire fixtures](fixtures/protocol/routing.jsonl) show the closed fields. No new MCP tools.
+
 ## Continue safely
 
 Implementation has been requested starting at BR-01. Work in task-sized increments, keep development offline and update this file when the build entry points or contracts change. Check the handoff for the current implementation branch. At takeover, first inspect Git and the board. Reconcile stale claims with commits and checks, then follow [AGENTS.md](AGENTS.md). If the source repository is unavailable, ask for a source archive before making incompatible design choices. Never paste provider credentials, private prompts or raw terminal logs into handoffs.

@@ -24,6 +24,11 @@ const HELP: &str = "Set BRANCHRAFT_HOME to a private fixture directory. Commands
   branchraft agent rename ID REV NAME KEY | agent pin ID REV true|false KEY
   branchraft plan shipping|status|dispatch|pause|resume KEY
   branchraft plan approve PLAN REV KEY | plan cancel|freeze|approve_child|revoke TASK KEY
+  branchraft plan route TASK [balanced|quality|economy [PROFILE|- [CAP_USD_MICROS]]] KEY
+  branchraft plan configure TASK balanced|quality|economy [PROFILE|- [CAP_USD_MICROS]] KEY
+  branchraft plan route|configure TASK json KEY  (one preference JSON on stdin)
+  branchraft plan receipt RUN KEY | plan costs [FROM UNTIL] KEY
+  branchraft plan charge KEY  (one billing record JSON on stdin)
   branchraft plan suggest TASK KEY  (one draft JSON on stdin)
   branchraft plan review OFFSET KEY | plan briefing TASK PAGE KEY
   branchraft plan decide NAME REV approve|reject|supersede|forget KEY
@@ -410,17 +415,74 @@ fn console(client: &mut Client, target: w::Target) -> io::Result<()> {
     Ok(())
 }
 
+fn plan_input() -> io::Result<Vec<u8>> {
+    let mut bytes = vec![];
+    io::stdin().take(16385).read_to_end(&mut bytes)?;
+    if bytes.len() > 16384 {
+        return Err(invalid());
+    }
+    Ok(bytes)
+}
+
+fn preference(args: &[&str]) -> io::Result<Box<branchraft_domain::accounting::Preference>> {
+    use branchraft_domain::accounting::{Policy, Preference};
+    if args == ["json"] {
+        return serde_json::from_slice(&plan_input()?).map_err(|_| invalid());
+    }
+    if args.len() > 3 {
+        return Err(invalid());
+    }
+    let policy = match args.first().copied() {
+        Some("balanced") => Policy::Balanced,
+        Some("quality") => Policy::Quality,
+        Some("economy") => Policy::Economy,
+        _ => return Err(invalid()),
+    };
+    let pin = match args.get(1).copied() {
+        None | Some("-") => None,
+        Some(s) => Some(id(s)?),
+    };
+    let cap_usd_micros = args.get(2).map(|s| id(s)).transpose()?;
+    Ok(Box::new(Preference {
+        policy,
+        pin,
+        cap_usd_micros,
+        ..Default::default()
+    }))
+}
+
 fn plan(home: &Path, args: &[&str]) -> io::Result<bool> {
     use w::PlanAction::*;
     let (key, parts) = args.split_last().ok_or_else(invalid)?;
     let action = match parts {
+        ["route", t] => Route {
+            task: id(t)?,
+            preference: None,
+        },
+        ["route", t, settings @ ..] => Route {
+            task: id(t)?,
+            preference: Some(preference(settings)?),
+        },
+        ["configure", t, settings @ ..] => Configure {
+            task: id(t)?,
+            preference: preference(settings)?,
+        },
+        ["receipt", r] => RouteReceipt { run: id(r)? },
+        ["costs"] => Costs {
+            period: Default::default(),
+        },
+        ["costs", a, b] => Costs {
+            period: branchraft_domain::accounting::Interval {
+                from: a.parse().map_err(|_| invalid())?,
+                until: b.parse().map_err(|_| invalid())?,
+            },
+        },
+        ["charge"] => Charge {
+            charge: serde_json::from_slice(&plan_input()?).map_err(|_| invalid())?,
+        },
         ["purge_preview"] => PurgePreview,
         ["suggest", t] => {
-            let mut bytes = vec![];
-            io::stdin().take(16385).read_to_end(&mut bytes)?;
-            if bytes.len() > 16384 {
-                return Err(invalid());
-            }
+            let bytes = plan_input()?;
             Suggest {
                 task: id(t)?,
                 draft: serde_json::from_slice(&bytes).map_err(|_| invalid())?,

@@ -869,3 +869,55 @@ fn paired_memory_review_reaches_a_real_bridge_and_a_redacted_markdown_preview() 
     );
     assert_eq!(ok(h.path(), "plan status after")["view"]["attempts"], 1);
 }
+
+#[test]
+fn paired_owner_can_preview_dispatch_and_reconcile_synthetic_costs() {
+    let h = Home::new();
+    let run = |s: &str| ok(h.path(), s);
+    run("plan shipping propose");
+    run("plan approve shipping-v1 1 approve");
+    let balanced = run("plan route cart r");
+    assert_eq!(balanced["decision"]["selected"], "B");
+    assert_eq!(balanced["decision"]["ranked"][0]["scores"]["total"], 765000);
+    let quality = run("plan route cart quality q");
+    assert_eq!(quality["decision"]["selected"], "A");
+    assert_eq!(quality["decision"]["ranked"][0]["scores"]["total"], 825000);
+    run("plan configure cart balanced U 10000 cap");
+    run("plan configure quote balanced - 0 zero");
+    let blocked = cli(h.path(), "plan dispatch one");
+    assert!(!blocked.status.success());
+    assert_eq!(run("plan status status")["view"]["attempts"], 0);
+    run("plan configure cart quality pick");
+    run("plan dispatch one");
+    let before = run("plan costs costs");
+    let report = &before["report"];
+    assert_eq!(report["totals"]["spend"]["missing"], 1);
+    assert!(report["totals"]["spend"]["actual"].is_null());
+    let id = report["attempts"][0]["run"].as_str().unwrap();
+    assert_eq!(run(&format!("plan receipt {id} read")), quality);
+    let row = json!({"source":"invoice","reference":"a1","run":id,"currency":"USD","amountMicros":"42","corrects":null});
+    for k in ["first", "retry"] {
+        let mut c = cmd(h.path(), Path::new(CLI))
+            .args(["plan", "charge", k])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        c.stdin
+            .take()
+            .unwrap()
+            .write_all(row.to_string().as_bytes())
+            .unwrap();
+        assert!(c.wait_with_output().unwrap().status.success());
+    }
+    let after = run("plan costs 0 4294967295 check");
+    assert_eq!(after["report"]["charges"].as_array().unwrap().len(), 1);
+    assert_eq!(after["report"]["totals"]["spend"]["actual"]["micros"], "42");
+    assert_eq!(after["report"]["totals"]["accepted"], 0);
+    assert!(
+        run("plan costs 1 2 old")["report"]["attempts"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+}

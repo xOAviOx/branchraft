@@ -1,5 +1,7 @@
 // Generated from branchraft-wire by npm run generate. Do not edit.
 
+export type Account = "fixture" | "subscription" | "metered";
+
 export type AgentId = string;
 
 export type AgentList = {
@@ -16,6 +18,37 @@ export type AgentView = {
 export type Assignment = {
   readonly "run": RunView;
   readonly "task": TaskView;
+};
+
+export type Attempt = {
+  readonly "agent": AgentId;
+  readonly "attempt": number;
+  readonly "class": string;
+  readonly "elapsedSeconds"?: number | null;
+  readonly "humanDecisions": number;
+  readonly "mode": string;
+  readonly "model": string;
+  readonly "outcome": Outcome;
+  readonly "profile": UsageId;
+  readonly "provider": string;
+  readonly "queueSeconds"?: number | null;
+  readonly "review": boolean;
+  readonly "run": RunId;
+  readonly "started": number;
+  readonly "task": TaskId;
+  readonly "usage": Observation;
+};
+
+export type Basis = "history" | "rate_card" | "unknown";
+
+export type Breakdown = {
+  readonly "agent": AgentId;
+  readonly "class": string;
+  readonly "metrics": Productivity;
+  readonly "mode": string;
+  readonly "model": string;
+  readonly "profile": UsageId;
+  readonly "provider": string;
 };
 
 export type Briefing = {
@@ -43,7 +76,24 @@ export type CandidateView = {
   readonly "state": CandidateState;
 };
 
+export type Capability = "structured" | "tools" | "resume";
+
+export type Charge = {
+  readonly "amountMicros": MicroUnits;
+  readonly "corrects"?: UsageId | null;
+  readonly "currency": Currency;
+  readonly "reference": UsageId;
+  readonly "run"?: RunId | null;
+  readonly "source": UsageId;
+};
+
 export type Coordination = {
+  readonly "coordination": "route";
+  readonly "decision": Decision;
+} | {
+  readonly "coordination": "costs";
+  readonly "report": Report;
+} | {
   readonly "artifacts": number;
   readonly "coordination": "retention";
   readonly "database_backups": number;
@@ -90,6 +140,20 @@ export type Cost = {
 export type CostBasis = "estimate" | "confirmed";
 
 export type Currency = string;
+
+export type Decision = {
+  readonly "class": string;
+  readonly "excluded": ReadonlyArray<Excluded>;
+  readonly "preference": Preference;
+  readonly "ranked": ReadonlyArray<Ranked>;
+  readonly "referenceUsdMicros": MicroUnits;
+  readonly "selected"?: UsageId | null;
+  readonly "selection": Selection;
+  readonly "targetSeconds": number;
+  readonly "task": TaskId;
+  readonly "version": string;
+  readonly "weights": Weights;
+};
 
 export type Diagnostics = {
   readonly "active": number;
@@ -156,6 +220,11 @@ export type Event = {
   readonly "v": V1;
 };
 
+export type Excluded = {
+  readonly "profile": UsageId;
+  readonly "reason": Reason;
+};
+
 export type Fact = {
   readonly "author": string;
   readonly "base": string;
@@ -183,6 +252,11 @@ export type Input = {
   readonly "lease": RequestId;
   readonly "seq": Sequence;
   readonly "viewer": RequestId;
+};
+
+export type Interval = {
+  readonly "from": number;
+  readonly "until": number;
 };
 
 export type Kind = "decision" | "business_rule" | "convention" | "architecture" | "question" | "evidence";
@@ -226,6 +300,11 @@ export type MicroUnits = string;
 
 export type Mode = "managed" | "interactive";
 
+export type Money = {
+  readonly "currency": Currency;
+  readonly "micros": MicroUnits;
+};
+
 export type MutationKey = string;
 
 export type Negotiated = {
@@ -236,6 +315,19 @@ export type Negotiated = {
 export type NewAgent = {
   readonly "agent": AgentId;
   readonly "name": string;
+};
+
+export type Observation = {
+  readonly "cacheWrite"?: TokenCount | null;
+  readonly "cached"?: TokenCount | null;
+  readonly "estimateSource"?: string | null;
+  readonly "estimateUsdMicros"?: MicroUnits | null;
+  readonly "incomplete": boolean;
+  readonly "input"?: TokenCount | null;
+  readonly "output"?: TokenCount | null;
+  readonly "reasoning"?: TokenCount | null;
+  readonly "records": number;
+  readonly "source"?: string | null;
 };
 
 export type ObservedUsage = {
@@ -252,6 +344,8 @@ export type ObservedUsage = {
   readonly "source"?: string | null;
 };
 
+export type Outcome = "active" | "frozen" | "accepted" | "failed" | "abandoned" | "cancelled" | "quota" | "interrupted";
+
 export type PinAgent = {
   readonly "agent": AgentId;
   readonly "pinned": boolean;
@@ -259,6 +353,23 @@ export type PinAgent = {
 };
 
 export type PlanAction = {
+  readonly "action": "route";
+  readonly "preference"?: Preference | null;
+  readonly "task": TaskId;
+} | {
+  readonly "action": "configure";
+  readonly "preference": Preference;
+  readonly "task": TaskId;
+} | {
+  readonly "action": "route_receipt";
+  readonly "run": RunId;
+} | {
+  readonly "action": "costs";
+  readonly "period": Interval;
+} | {
+  readonly "action": "charge";
+  readonly "charge": Charge;
+} | {
   readonly "action": "purge_preview";
 } | {
   readonly "action": "suggest";
@@ -325,6 +436,57 @@ export type PlanSpec = {
   readonly "tasks": ReadonlyArray<Work>;
 };
 
+export type Policy = "economy" | "balanced" | "quality";
+
+export type Preference = {
+  readonly "capUsdMicros"?: MicroUnits | null;
+  readonly "context": number;
+  readonly "pin"?: UsageId | null;
+  readonly "policy": Policy;
+  readonly "predicted": Volume;
+  readonly "requires": ReadonlyArray<Capability>;
+};
+
+export type Productivity = {
+  readonly "abandoned": number;
+  readonly "abandonedSpend": Spend;
+  readonly "accepted": number;
+  readonly "acceptedSpend": Spend;
+  readonly "assigned": number;
+  readonly "attempts": number;
+  readonly "costPerAccepted"?: Money | null;
+  readonly "failed": number;
+  readonly "firstPass": number;
+  readonly "humanDecisions": number;
+  readonly "medianElapsedSeconds"?: number | null;
+  readonly "medianQueueSeconds"?: number | null;
+  readonly "repairs": number;
+  readonly "reviews": number;
+  readonly "spend": Spend;
+};
+
+export type Profile = {
+  readonly "account": Account;
+  readonly "accountConfirmed": boolean;
+  readonly "authorized": boolean;
+  readonly "available": boolean;
+  readonly "boundUsdMicros"?: MicroUnits | null;
+  readonly "capabilities": ReadonlyArray<Capability>;
+  readonly "capacity": number;
+  readonly "cliVersion": string;
+  readonly "context"?: number | null;
+  readonly "enabled": boolean;
+  readonly "id": UsageId;
+  readonly "medianSeconds"?: number | null;
+  readonly "meteredFallback": boolean;
+  readonly "mode": string;
+  readonly "model": string;
+  readonly "priorPpm"?: number | null;
+  readonly "provider": string;
+  readonly "rates"?: Rates | null;
+  readonly "trusted": boolean;
+};
+
 export type ProjectId = string;
 
 export type ProjectState = {
@@ -355,10 +517,42 @@ export type QueueView = {
   readonly "tasks": ReadonlyArray<QueueRow>;
 };
 
+export type Ranked = {
+  readonly "medianSeconds"?: number | null;
+  readonly "predictedUsdMicros"?: MicroUnits | null;
+  readonly "prediction": Basis;
+  readonly "profile": Profile;
+  readonly "provisional": boolean;
+  readonly "samples": number;
+  readonly "scores": Scores;
+};
+
+export type Rates = {
+  readonly "cacheWrite"?: number | null;
+  readonly "cached"?: number | null;
+  readonly "currency": Currency;
+  readonly "effective": string;
+  readonly "input": number;
+  readonly "output": number;
+  readonly "source": string;
+  readonly "version": string;
+};
+
+export type Reason = "disabled" | "incompatible" | "capacity" | "quota" | "untrusted" | "unauthorized" | "external_inference" | "account_unconfirmed" | "context_unknown" | "context_too_small" | "missing_capability" | "unknown_price" | "unknown_bound" | "over_budget";
+
 export type RenameAgent = {
   readonly "agent": AgentId;
   readonly "name": string;
   readonly "revision": Revision;
+};
+
+export type Report = {
+  readonly "attempts": ReadonlyArray<Attempt>;
+  readonly "byAgent": ReadonlyArray<Breakdown>;
+  readonly "charges": ReadonlyArray<Charge>;
+  readonly "period": Interval;
+  readonly "totals": Productivity;
+  readonly "unallocated": ReadonlyArray<Money>;
 };
 
 export type Request = {
@@ -538,6 +732,15 @@ export type RunView = {
   readonly "task": TaskId;
 };
 
+export type Scores = {
+  readonly "cost": number;
+  readonly "quality": number;
+  readonly "speed": number;
+  readonly "total": number;
+};
+
+export type Selection = "ranked" | "pinned" | "override_ineligible" | "no_eligible_profile";
+
 export type Sequence = string;
 
 export type Shutdown = {
@@ -550,6 +753,15 @@ export type Snapshot = {
   readonly "project": ProjectId;
   readonly "runs": ReadonlyArray<RunView>;
   readonly "tasks": ReadonlyArray<TaskView>;
+};
+
+export type Spend = {
+  readonly "actual"?: Money | null;
+  readonly "estimatedUsdMicros"?: MicroUnits | null;
+  readonly "known": ReadonlyArray<Money>;
+  readonly "missing": number;
+  readonly "missingEstimates": number;
+  readonly "partial": number;
 };
 
 export type Submit = {
@@ -693,12 +905,25 @@ export type View = {
   readonly "viewer": RequestId;
 };
 
+export type Volume = {
+  readonly "cacheWrite": number;
+  readonly "cached": number;
+  readonly "input": number;
+  readonly "output": number;
+};
+
 export type Watch = {
   readonly "after": Sequence;
 };
 
 export type Watching = {
   readonly "watching": Sequence;
+};
+
+export type Weights = {
+  readonly "cost": number;
+  readonly "quality": number;
+  readonly "speed": number;
 };
 
 export type Work = {

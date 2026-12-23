@@ -2,7 +2,7 @@
 
 ## Next session focus
 
-Bind [T11](docs/ROUTING.md) decisions and manual evidence to the SQLite planning transaction.
+Run the isolated offline gate on the committed BR-10 integration.
 
 ## Context
 
@@ -10,4 +10,4 @@ The owner requested a BR-09 review and push, then [BR-10](plan/COORDINATED-WORK.
 
 ## Progress
 
-The [BR-09 review](plan/REVIEW-BR-09.md#br-10-takeover-review) tightened redaction and refreshes affected briefings. The isolated checkout passed 109 Rust tests, one doctest, 14 Node tests and two clean regenerations. The exact reviewed commit was pushed and verified. The new routing library passed four tests covering all three policies, manual pins, comparable history, conservative caps and rate-card arithmetic. At `77ee92c` scoring is complete. The current ledger checkpoint adds three offline replay tests. A quota interruption followed by a different provider’s repair costs 600 synthetic USD micros once the missing receipt arrives. The separate 80 micros of abandoned work never enter that denominator. Store and host integration remain pending.
+The [BR-09 review](plan/REVIEW-BR-09.md#br-10-takeover-review) tightened redaction and refreshes affected briefings. The isolated checkout passed 109 Rust tests, one doctest, 14 Node tests and two clean regenerations. The exact reviewed commit was pushed and verified. The new routing library passed four tests covering all three policies, manual pins, comparable history, conservative caps and rate-card arithmetic. At `77ee92c` scoring is complete. The current ledger checkpoint adds three offline replay tests. A quota interruption followed by a different provider’s repair costs 600 synthetic USD micros once the missing receipt arrives. The separate 80 micros of abandoned work never enter that denominator. The ledger is at `795cfcf`. Migration 011 binds the selected profile and prices in the same transaction as the assignment. The CLI can preview, configure, inspect and reconcile. Three scheduler cases, the paired command workflow, durable pricing after restart, shared wire vectors, TypeScript checks and strict Clippy passed. Review evidence, the clean offline gate and the feature push remain pending.

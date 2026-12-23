@@ -53,6 +53,8 @@ pub fn storage(err: db::Error) -> w::ErrorInfo {
         ScopeBusy | Busy => Failure::ScopeBusy,
         Recovery => Failure::Interrupted,
         Limit => Failure::LimitReached,
+        RouteHeld => Failure::BudgetUnknown,
+        Unavailable => Failure::ProviderUnavailable,
         Resync => Failure::ResyncRequired,
         _ => Failure::Internal,
     })

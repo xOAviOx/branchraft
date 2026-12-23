@@ -16,6 +16,14 @@
     }
   ],
   "$defs": {
+    "Account": {
+      "type": "string",
+      "enum": [
+        "fixture",
+        "subscription",
+        "metered"
+      ]
+    },
     "AgentId": {
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
@@ -74,6 +82,136 @@
       "required": [
         "task",
         "run"
+      ]
+    },
+    "Attempt": {
+      "type": "object",
+      "properties": {
+        "agent": {
+          "$ref": "#/$defs/AgentId"
+        },
+        "attempt": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "class": {
+          "type": "string"
+        },
+        "elapsedSeconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "humanDecisions": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "mode": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "outcome": {
+          "$ref": "#/$defs/Outcome"
+        },
+        "profile": {
+          "$ref": "#/$defs/UsageId"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "queueSeconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "review": {
+          "type": "boolean"
+        },
+        "run": {
+          "$ref": "#/$defs/RunId"
+        },
+        "started": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "task": {
+          "$ref": "#/$defs/TaskId"
+        },
+        "usage": {
+          "$ref": "#/$defs/Observation"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "task",
+        "agent",
+        "run",
+        "profile",
+        "provider",
+        "model",
+        "mode",
+        "class",
+        "attempt",
+        "review",
+        "outcome",
+        "started",
+        "humanDecisions",
+        "usage"
+      ]
+    },
+    "Basis": {
+      "type": "string",
+      "enum": [
+        "history",
+        "rate_card",
+        "unknown"
+      ]
+    },
+    "Breakdown": {
+      "type": "object",
+      "properties": {
+        "agent": {
+          "$ref": "#/$defs/AgentId"
+        },
+        "class": {
+          "type": "string"
+        },
+        "metrics": {
+          "$ref": "#/$defs/Productivity"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "profile": {
+          "$ref": "#/$defs/UsageId"
+        },
+        "provider": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "agent",
+        "profile",
+        "class",
+        "provider",
+        "model",
+        "mode",
+        "metrics"
       ]
     },
     "Briefing": {
@@ -184,8 +322,94 @@
         "state"
       ]
     },
+    "Capability": {
+      "type": "string",
+      "enum": [
+        "structured",
+        "tools",
+        "resume"
+      ]
+    },
+    "Charge": {
+      "type": "object",
+      "properties": {
+        "amountMicros": {
+          "$ref": "#/$defs/MicroUnits"
+        },
+        "corrects": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UsageId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "currency": {
+          "$ref": "#/$defs/Currency"
+        },
+        "reference": {
+          "$ref": "#/$defs/UsageId"
+        },
+        "run": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RunId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/UsageId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "reference",
+        "currency",
+        "amountMicros"
+      ]
+    },
     "Coordination": {
       "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "coordination": {
+              "type": "string",
+              "const": "route"
+            },
+            "decision": {
+              "$ref": "#/$defs/Decision"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "coordination",
+            "decision"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "coordination": {
+              "type": "string",
+              "const": "costs"
+            },
+            "report": {
+              "$ref": "#/$defs/Report"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "coordination",
+            "report"
+          ]
+        },
         {
           "type": "object",
           "properties": {
@@ -439,6 +663,72 @@
     "Currency": {
       "type": "string",
       "pattern": "^[A-Z]{3}$"
+    },
+    "Decision": {
+      "type": "object",
+      "properties": {
+        "class": {
+          "type": "string"
+        },
+        "excluded": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Excluded"
+          }
+        },
+        "preference": {
+          "$ref": "#/$defs/Preference"
+        },
+        "ranked": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ranked"
+          }
+        },
+        "referenceUsdMicros": {
+          "$ref": "#/$defs/MicroUnits"
+        },
+        "selected": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UsageId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "selection": {
+          "$ref": "#/$defs/Selection"
+        },
+        "targetSeconds": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "task": {
+          "$ref": "#/$defs/TaskId"
+        },
+        "version": {
+          "type": "string"
+        },
+        "weights": {
+          "$ref": "#/$defs/Weights"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "task",
+        "class",
+        "version",
+        "preference",
+        "weights",
+        "referenceUsdMicros",
+        "targetSeconds",
+        "ranked",
+        "excluded",
+        "selection"
+      ]
     },
     "Diagnostics": {
       "type": "object",
@@ -725,6 +1015,22 @@
         }
       ]
     },
+    "Excluded": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/UsageId"
+        },
+        "reason": {
+          "$ref": "#/$defs/Reason"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "profile",
+        "reason"
+      ]
+    },
     "Fact": {
       "type": "object",
       "properties": {
@@ -852,6 +1158,26 @@
         "lease",
         "seq",
         "bytes"
+      ]
+    },
+    "Interval": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "until": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "until"
       ]
     },
     "Kind": {
@@ -1007,6 +1333,22 @@
         "interactive"
       ]
     },
+    "Money": {
+      "type": "object",
+      "properties": {
+        "currency": {
+          "$ref": "#/$defs/Currency"
+        },
+        "micros": {
+          "$ref": "#/$defs/MicroUnits"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "currency",
+        "micros"
+      ]
+    },
     "MutationKey": {
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
@@ -1044,6 +1386,97 @@
       "required": [
         "agent",
         "name"
+      ]
+    },
+    "Observation": {
+      "type": "object",
+      "properties": {
+        "cacheWrite": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TokenCount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cached": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TokenCount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "estimateSource": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "estimateUsdMicros": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MicroUnits"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "incomplete": {
+          "type": "boolean"
+        },
+        "input": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TokenCount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "output": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TokenCount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reasoning": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TokenCount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "records": {
+          "type": "integer",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "records",
+        "incomplete"
       ]
     },
     "ObservedUsage": {
@@ -1139,6 +1572,19 @@
         "incomplete"
       ]
     },
+    "Outcome": {
+      "type": "string",
+      "enum": [
+        "active",
+        "frozen",
+        "accepted",
+        "failed",
+        "abandoned",
+        "cancelled",
+        "quota",
+        "interrupted"
+      ]
+    },
     "PinAgent": {
       "type": "object",
       "properties": {
@@ -1161,6 +1607,105 @@
     },
     "PlanAction": {
       "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "route"
+            },
+            "preference": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Preference"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "task": {
+              "$ref": "#/$defs/TaskId"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "task"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "configure"
+            },
+            "preference": {
+              "$ref": "#/$defs/Preference"
+            },
+            "task": {
+              "$ref": "#/$defs/TaskId"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "task",
+            "preference"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "route_receipt"
+            },
+            "run": {
+              "$ref": "#/$defs/RunId"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "run"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "costs"
+            },
+            "period": {
+              "$ref": "#/$defs/Interval"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "period"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "charge"
+            },
+            "charge": {
+              "$ref": "#/$defs/Charge"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "charge"
+          ]
+        },
         {
           "type": "object",
           "properties": {
@@ -1519,6 +2064,277 @@
         "limits"
       ]
     },
+    "Policy": {
+      "type": "string",
+      "enum": [
+        "economy",
+        "balanced",
+        "quality"
+      ]
+    },
+    "Preference": {
+      "type": "object",
+      "properties": {
+        "capUsdMicros": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MicroUnits"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "context": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "pin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UsageId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "policy": {
+          "$ref": "#/$defs/Policy"
+        },
+        "predicted": {
+          "$ref": "#/$defs/Volume"
+        },
+        "requires": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Capability"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "policy",
+        "context",
+        "requires",
+        "predicted"
+      ]
+    },
+    "Productivity": {
+      "type": "object",
+      "properties": {
+        "abandoned": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "abandonedSpend": {
+          "$ref": "#/$defs/Spend"
+        },
+        "accepted": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "acceptedSpend": {
+          "$ref": "#/$defs/Spend"
+        },
+        "assigned": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "attempts": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "costPerAccepted": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "failed": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "firstPass": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "humanDecisions": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "medianElapsedSeconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "medianQueueSeconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "repairs": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "reviews": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "spend": {
+          "$ref": "#/$defs/Spend"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "assigned",
+        "attempts",
+        "accepted",
+        "firstPass",
+        "failed",
+        "abandoned",
+        "repairs",
+        "reviews",
+        "humanDecisions",
+        "spend",
+        "acceptedSpend",
+        "abandonedSpend"
+      ]
+    },
+    "Profile": {
+      "type": "object",
+      "properties": {
+        "account": {
+          "$ref": "#/$defs/Account"
+        },
+        "accountConfirmed": {
+          "type": "boolean"
+        },
+        "authorized": {
+          "type": "boolean"
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "boundUsdMicros": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MicroUnits"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Capability"
+          }
+        },
+        "capacity": {
+          "type": "integer",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0
+        },
+        "cliVersion": {
+          "type": "string"
+        },
+        "context": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "id": {
+          "$ref": "#/$defs/UsageId"
+        },
+        "medianSeconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "meteredFallback": {
+          "type": "boolean"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "priorPpm": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "provider": {
+          "type": "string"
+        },
+        "rates": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rates"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "trusted": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "provider",
+        "model",
+        "cliVersion",
+        "mode",
+        "enabled",
+        "available",
+        "trusted",
+        "authorized",
+        "account",
+        "accountConfirmed",
+        "meteredFallback",
+        "capacity",
+        "capabilities"
+      ]
+    },
     "ProjectId": {
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
@@ -1650,6 +2466,126 @@
         "reports"
       ]
     },
+    "Ranked": {
+      "type": "object",
+      "properties": {
+        "medianSeconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "predictedUsdMicros": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MicroUnits"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prediction": {
+          "$ref": "#/$defs/Basis"
+        },
+        "profile": {
+          "$ref": "#/$defs/Profile"
+        },
+        "provisional": {
+          "type": "boolean"
+        },
+        "samples": {
+          "type": "integer",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0
+        },
+        "scores": {
+          "$ref": "#/$defs/Scores"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "profile",
+        "samples",
+        "provisional",
+        "prediction",
+        "scores"
+      ]
+    },
+    "Rates": {
+      "type": "object",
+      "properties": {
+        "cacheWrite": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "cached": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "currency": {
+          "$ref": "#/$defs/Currency"
+        },
+        "effective": {
+          "type": "string"
+        },
+        "input": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "output": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "source": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "effective",
+        "source",
+        "currency",
+        "input",
+        "output"
+      ]
+    },
+    "Reason": {
+      "type": "string",
+      "enum": [
+        "disabled",
+        "incompatible",
+        "capacity",
+        "quota",
+        "untrusted",
+        "unauthorized",
+        "external_inference",
+        "account_unconfirmed",
+        "context_unknown",
+        "context_too_small",
+        "missing_capability",
+        "unknown_price",
+        "unknown_bound",
+        "over_budget"
+      ]
+    },
     "RenameAgent": {
       "type": "object",
       "properties": {
@@ -1668,6 +2604,50 @@
         "agent",
         "name",
         "revision"
+      ]
+    },
+    "Report": {
+      "type": "object",
+      "properties": {
+        "attempts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Attempt"
+          }
+        },
+        "byAgent": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Breakdown"
+          }
+        },
+        "charges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Charge"
+          }
+        },
+        "period": {
+          "$ref": "#/$defs/Interval"
+        },
+        "totals": {
+          "$ref": "#/$defs/Productivity"
+        },
+        "unallocated": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Money"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "period",
+        "totals",
+        "byAgent",
+        "attempts",
+        "charges",
+        "unallocated"
       ]
     },
     "Request": {
@@ -2534,6 +3514,47 @@
         "state"
       ]
     },
+    "Scores": {
+      "type": "object",
+      "properties": {
+        "cost": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "quality": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "speed": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "quality",
+        "cost",
+        "speed",
+        "total"
+      ]
+    },
+    "Selection": {
+      "type": "string",
+      "enum": [
+        "ranked",
+        "pinned",
+        "override_ineligible",
+        "no_eligible_profile"
+      ]
+    },
     "Sequence": {
       "type": "string",
       "pattern": "^(0|[1-9][0-9]{0,18})$"
@@ -2585,6 +3606,59 @@
         "tasks",
         "runs",
         "candidates"
+      ]
+    },
+    "Spend": {
+      "type": "object",
+      "properties": {
+        "actual": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "estimatedUsdMicros": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MicroUnits"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "known": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Money"
+          }
+        },
+        "missing": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "missingEstimates": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "partial": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "missing",
+        "partial",
+        "known",
+        "missingEstimates"
       ]
     },
     "Submit": {
@@ -3254,6 +4328,38 @@
         "viewer"
       ]
     },
+    "Volume": {
+      "type": "object",
+      "properties": {
+        "cacheWrite": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "cached": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "input": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "output": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "input",
+        "cached",
+        "cacheWrite",
+        "output"
+      ]
+    },
     "Watch": {
       "type": "object",
       "properties": {
@@ -3276,6 +4382,35 @@
       "additionalProperties": false,
       "required": [
         "watching"
+      ]
+    },
+    "Weights": {
+      "type": "object",
+      "properties": {
+        "cost": {
+          "type": "integer",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        },
+        "quality": {
+          "type": "integer",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        },
+        "speed": {
+          "type": "integer",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "quality",
+        "cost",
+        "speed"
       ]
     },
     "Work": {

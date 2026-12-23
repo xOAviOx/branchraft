@@ -72,6 +72,10 @@ pub enum Error {
     Limit,
     #[error("scope is held by another run")]
     ScopeBusy,
+    #[error("no eligible route under the current policy")]
+    RouteHeld,
+    #[error("no eligible profile available")]
+    Unavailable,
 }
 
 type Request = Box<dyn FnOnce(&mut Database) + Send>;

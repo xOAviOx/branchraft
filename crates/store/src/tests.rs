@@ -1086,6 +1086,17 @@ fn pre_memory_planning_runs_get_one_initial_briefing_on_upgrade() {
     for _ in 0..2 {
         s.initialize_memory(&p()).unwrap();
     }
+    let legacy = s.cost_report(&p(), Default::default()).unwrap();
+    assert_eq!(legacy.attempts[0].profile.as_str(), "legacy");
+    assert_eq!(
+        legacy.attempts[0].outcome,
+        branchraft_domain::accounting::Outcome::Frozen
+    );
+    assert!(legacy.totals.spend.actual.is_none());
+    assert!(matches!(
+        s.route_receipt(&p(), id("existing")),
+        Err(Error::Missing)
+    ));
     let b = &s.briefing(&p(), &id("existing")).unwrap()[0];
     assert!(b.acknowledged && !b.stale && b.facts.is_empty());
     assert_eq!(s.memory_inventory(&p()).unwrap(), (0, 0, 1));
@@ -1097,4 +1108,108 @@ fn pre_memory_planning_runs_get_one_initial_briefing_on_upgrade() {
             .unwrap(),
         1
     );
+}
+
+#[test]
+fn durable_routing_uses_pinned_prices_and_rejects_forged_evidence() {
+    use branchraft_domain::{
+        accounting::*,
+        meter::{Basis, Reading, Source, Tokens, Usage},
+    };
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("rates");
+    let s = open(&path);
+    let plan: branchraft_domain::PlanSpec =
+        serde_json::from_str(include_str!("../../../fixtures/plans/shipping.json")).unwrap();
+    apply(
+        &s,
+        Human,
+        "plan",
+        Change::Plan(Control::Propose(plan.clone())),
+    )
+    .unwrap();
+    apply(
+        &s,
+        Human,
+        "ok",
+        Change::Plan(Control::Approve(plan.id, rev(1))),
+    )
+    .unwrap();
+    let configure = Change::Plan(Control::Configure {
+        task: id("cart"),
+        preference: Box::default(),
+    });
+    assert!(matches!(
+        apply(&s, Agent, "forged", configure),
+        Err(Error::Denied)
+    ));
+    apply(
+        &s,
+        Scheduler,
+        "run",
+        Change::ReserveTree(Reservation {
+            dependency: None,
+            task: id("cart"),
+            expected: rev(3),
+            agent: id("cart"),
+            run: id("run"),
+            path: "/fixture/cart".into(),
+            base: "a".repeat(40),
+            scopes: vec!["src/cart.ts".into()],
+            dirty: false,
+        }),
+    )
+    .unwrap();
+    let usage = Usage {
+        id: id("e1"),
+        source: Source::Fixture,
+        basis: Basis::Delta,
+        reading: Reading {
+            tokens: Some(Tokens {
+                input: 1000,
+                cached: 400,
+                cache_write: 0,
+                output: 100,
+                reasoning: Some(50),
+            }),
+            estimate_usd_micros: None,
+        },
+    };
+    s.ingest_usage(
+        &p(),
+        &id("run"),
+        Generation::FIRST,
+        vec![usage.clone(), usage],
+    )
+    .unwrap();
+    let charge = Change::Plan(Control::Charge(Box::new(Charge {
+        source: id("manual"),
+        reference: id("receipt"),
+        run: Some(id("run")),
+        amount_micros: id("45"),
+        currency: id("USD"),
+        corrects: None,
+    })));
+    assert!(matches!(
+        apply(&s, Agent, "agent", charge.clone()),
+        Err(Error::Denied)
+    ));
+    apply(&s, Human, "bill", charge).unwrap();
+    drop(s);
+    let s = open(&path);
+    s.register(project("p2")).unwrap();
+    let report = s.cost_report(&p(), Interval::default()).unwrap();
+    let obs = &report.attempts[0].usage;
+    assert_eq!(obs.records, 1);
+    assert_eq!(obs.estimate_source.as_deref(), Some("rate:example-v1"));
+    assert_eq!(obs.estimate_usd_micros.unwrap().get(), 90);
+    assert!(obs.incomplete);
+    assert_eq!(report.totals.spend.actual.unwrap().micros.get(), 45);
+    assert_eq!(
+        s.route_receipt(&p(), id("run")).unwrap().selected,
+        Some(id("B"))
+    );
+    assert!(s.route_receipt(&id("p2"), id("run")).is_err());
+    let foreign = s.cost_report(&id("p2"), Interval::default()).unwrap();
+    assert!(foreign.charges.is_empty() && foreign.attempts.is_empty());
 }
