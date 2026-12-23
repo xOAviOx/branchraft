@@ -1,13 +1,22 @@
-# Handoff · BR-10 routing and attribution
+# Handoff · BR-10 routing ready for review
 
 ## Next session focus
 
-Run the isolated offline gate on the committed BR-10 integration.
+Review [BR-10 evidence](plan/REVIEW-BR-10.md) against T11. Start with `cargo run --locked --offline -p branchraft-policy --example cost_replay`. Expect Balanced to select B, Quality to select A and one accepted task to cost 600 synthetic USD micros after late evidence.
 
 ## Context
 
-The owner requested a BR-09 review and push, then [BR-10](plan/COORDINATED-WORK.md#br-10) on a feature branch. Routing owns `work/br-10-routing` from `fc76756` on `work/br-09-memory`. Keep local and GitHub main unchanged. No concurrent writer or inherited edits. The original Mac uses `source ../../work/br-tools/env.sh` in Bash.
+The owner requested review and push of BR-09, then [BR-10](plan/COORDINATED-WORK.md#br-10) on its own branch. The reviewed `work/br-09-memory` tip `fc76756` was pushed and verified. It redacts spaced credentials and path delimiters and requires review of affected legacy facts. See the [review](plan/REVIEW-BR-09.md#br-10-takeover-review).
+
+Routing owns `work/br-10-routing` from `fc76756`. The last tested implementation is `edb1500`. Resolve the documentation tip with `git rev-parse HEAD`. Keep GitHub main at `17108cf` and local main at `2e6dfb2`. No inherited edits, other writers or pending implementation work. On the original Mac, Bash can load the pinned tools with `source ../../work/br-tools/env.sh`.
 
 ## Progress
 
-The [BR-09 review](plan/REVIEW-BR-09.md#br-10-takeover-review) tightened redaction and refreshes affected briefings. The isolated checkout passed 109 Rust tests, one doctest, 14 Node tests and two clean regenerations. The exact reviewed commit was pushed and verified. The new routing library passed four tests covering all three policies, manual pins, comparable history, conservative caps and rate-card arithmetic. At `77ee92c` scoring is complete. The current ledger checkpoint adds three offline replay tests. A quota interruption followed by a different provider’s repair costs 600 synthetic USD micros once the missing receipt arrives. The separate 80 micros of abandoned work never enter that denominator. The ledger is at `795cfcf`. Migration 011 binds the selected profile and prices in the same transaction as the assignment. The CLI can preview, configure, inspect and reconcile. Three scheduler cases, the paired command workflow, durable pricing after restart, shared wire vectors, TypeScript checks and strict Clippy passed. The CLI walkthrough at `f6547b6` showed unknown spend, then 42 after duplicate delivery, then 37 after correction. Both VS Code profiles passed with 28 captures. The isolated run detected `Locked` on immediate handoff restart. A duplicate descriptor reproduced it independently. The writer now explicitly unlocks after SQLite closes. All 22 store tests, a doctest, the original restart case and strict Clippy passed. At `719f7e8` the fresh offline gate passed 123 Rust tests, a doctest and 14 Node tests. The second VS Code run passed with 28 captures. A further [ledger case](tests/routing/ledger.rs) found that concurrent tasks were sampled in start order. The history now orders by finish time with start as the fallback for missing durations. All four ledger cases passed. Confirm the complete corrected build before publishing.
+- [Routing](crates/policy/src/routing/mod.rs) uses eligibility before scoring. [Accounting](crates/store/src/accounting.rs) binds each choice to the path reservation and reads measured usage separately from invoices. [Migration 011](crates/store/migrations/011_routing.sql) keeps historical prices, finishes and manual corrections.
+- [Decision D16](docs/DECISIONS.md) and the [walkthrough](docs/ROUTING-GUIDE.md) cover the paired CLI. Provider data is synthetic. A capped pin cannot bypass eligibility. Quota pauses the plan. Only an owner can resume or supply a bill.
+- `bash scripts/check-offline-macos.sh` passed in a fresh network-denied clone with 124 Rust tests, one doctest, 14 Node tests and two clean regenerations. `npm run test:host` passed in disposable restricted and trusted VS Code profiles with 28 captures.
+- Validation found a restart lock held through a duplicate descriptor and a history window ordered by assignment time. Both have regression tests. The CLI walkthrough and TypeScript round trip passed for all 18 responses.
+
+## Limits and next packet
+
+The CLI does not launch providers, accept a frozen tree or retry after quota. Accepted repairs and reviewer contributions are replay data. Editor routing controls wait for BR-13. Production Keychain persistence and live AI were outside these checks. The next ready implementation packet is [BR-11](plan/DELIVERY.md#br-11) for trusted checks and manually approved local promotion. Never treat a passing fixture, billing evidence or a writer’s report as approval.

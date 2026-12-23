@@ -70,7 +70,7 @@ For planning CLI homes, use `branchraft plan suggest TASK KEY` with a JSON draft
 
 On BR-09 review the memory filter was tightened for spaced credentials and path delimiters. An older rule marked `needs_review` requires an owner decision before the writer can acknowledge the page. Reopening a plan refreshes affected page digests.
 
-BR-10 builds the [routing and attribution contract](docs/ROUTING.md) on the already reviewed memory branch. The offline profiles are synthetic. Never enable live inference by selecting a profile or entering billing evidence.
+BR-10 is [ready for review](plan/REVIEW-BR-10.md) on `work/br-10-routing`. The [routing and attribution contract](docs/ROUTING.md) uses synthetic profiles on the approved fixture plan. Never enable live inference by selecting a profile or entering billing evidence.
 
 Use `cargo test --locked --offline -p branchraft-policy --test routing` for the numeric example. The [profiles](fixtures/cost/profiles.json) are deliberately synthetic. Scores use integer millionths. Rate cards quote micro-units per million tokens. Unknown price must stay unknown.
 
