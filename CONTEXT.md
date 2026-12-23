@@ -70,6 +70,10 @@ For planning CLI homes, use `branchraft plan suggest TASK KEY` with a JSON draft
 
 On BR-09 review the memory filter was tightened for spaced credentials and path delimiters. An older rule marked `needs_review` requires an owner decision before the writer can acknowledge the page. Reopening a plan refreshes affected page digests.
 
+BR-10 builds the [routing and attribution contract](docs/ROUTING.md) on the already reviewed memory branch. The offline profiles are synthetic. Never enable live inference by selecting a profile or entering billing evidence.
+
+Use `cargo test --locked --offline -p branchraft-policy --test routing` for the numeric example. The [profiles](fixtures/cost/profiles.json) are deliberately synthetic. Scores use integer millionths. Rate cards quote micro-units per million tokens. Unknown price must stay unknown.
+
 ## Continue safely
 
 Implementation has been requested starting at BR-01. Work in task-sized increments, keep development offline and update this file when the build entry points or contracts change. Check the handoff for the current implementation branch. At takeover, first inspect Git and the board. Reconcile stale claims with commits and checks, then follow [AGENTS.md](AGENTS.md). If the source repository is unavailable, ask for a source archive before making incompatible design choices. Never paste provider credentials, private prompts or raw terminal logs into handoffs.

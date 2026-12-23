@@ -12,3 +12,7 @@ sha2.workspace = true
 
 [lints]
 workspace = true
+
+[[test]]
+name="routing"
+path="../../tests/routing/score.rs"
