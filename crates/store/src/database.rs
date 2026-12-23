@@ -27,10 +27,20 @@ pub(super) const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/011_routing.sql"),
 ];
 
+// Database drops fields in declaration order. Close SQLite first, then
+// explicitly release the lock. A concurrent fork can briefly retain another
+// descriptor for the same open file description until close-on-exec.
+struct WriterLock(File);
+impl Drop for WriterLock {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
+}
+
 pub(super) struct Database {
     pub conn: Connection,
     pub home: PathBuf,
-    _lock: File,
+    _lock: WriterLock,
 }
 
 pub(super) fn private(path: &Path, directory: bool) -> Result<()> {
@@ -118,6 +128,7 @@ impl Database {
             fs::TryLockError::WouldBlock => Error::Locked,
             fs::TryLockError::Error(err) => err.into(),
         })?;
+        let lock = WriterLock(lock);
         let path = home.join("state.sqlite3");
         if let Some(src) = source {
             copy(&src, &path)?;
@@ -251,4 +262,19 @@ pub(super) fn migrate(conn: &mut Connection, from: usize, scripts: &[&str]) -> R
     })();
     conn.pragma_update(None, "foreign_keys", true)?;
     result
+}
+
+#[test]
+fn shutdown_releases_writer_even_if_a_descriptor_was_duplicated() {
+    let root = tempfile::tempdir().unwrap();
+    let home = root.path().join("restart");
+    let db = Database::open(&home, None).unwrap();
+    // Model the open file description held briefly by a parallel child before exec.
+    let duplicate = db._lock.0.try_clone().unwrap();
+    assert!(matches!(Database::open(&home, None), Err(Error::Locked)));
+    drop(db);
+    let next = Database::open(&home, None).unwrap();
+    drop(duplicate);
+    assert!(matches!(Database::open(&home, None), Err(Error::Locked)));
+    drop(next);
 }
