@@ -20,6 +20,25 @@ fn invoke(c: &mut Coordinator, s: &str, op: DeliveryAction) -> DeliveryView {
     };
     *view
 }
+#[test]
+fn draft_inspection_is_readable_before_owner_approval() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root_path(&root);
+    let store = Store::open(path.join("state")).unwrap();
+    let mut c = Coordinator::open(store, &path, Tickets::default()).unwrap();
+    c.host(&key("draft"), PlanAction::Shipping).unwrap();
+    let draft = invoke(&mut c, "read", DeliveryAction::Inspect);
+    assert!(draft.head.is_none() && draft.proof.is_none());
+    assert!(
+        c.host(
+            &key("run"),
+            PlanAction::Delivery {
+                command: DeliveryAction::Sample
+            }
+        )
+        .is_err()
+    );
+}
 fn prepared(root: &Path) -> Coordinator {
     let store = Store::open(root.join("state")).unwrap();
     let mut c = Coordinator::open(store, root, Tickets::default()).unwrap();

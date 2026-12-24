@@ -250,7 +250,17 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         assert_eq!(
             bounded(
-                command("while (true) {}", dir.path()),
+                {
+                    let mut child = Command::new("/bin/sleep");
+                    child
+                        .arg("2")
+                        .env_clear()
+                        .current_dir(dir.path())
+                        .stdin(Stdio::null())
+                        .stdout(Stdio::piped())
+                        .stderr(Stdio::null());
+                    child
+                },
                 Duration::from_millis(100),
                 100
             ),

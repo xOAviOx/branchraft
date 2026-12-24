@@ -268,6 +268,19 @@ impl Coordinator {
         .map_err(|_| Error::Denied)
     }
     pub(super) fn delivery(&mut self, key: &MutationKey, command: DeliveryAction) -> Result<Reply> {
+        if matches!(command, DeliveryAction::Inspect) && !self.schedule()?.approved {
+            return Ok(Reply::Delivery {
+                view: Box::new(DeliveryView {
+                    target: self.repo.target(),
+                    head: None,
+                    policy: None,
+                    policy_revision: 0,
+                    proof: None,
+                    paused: false,
+                    automation: false,
+                }),
+            });
+        }
         self.shipping()?;
         self.recover_delivery()?;
         let fingerprint = hash(serde_json::to_vec(&(1, &command))?);

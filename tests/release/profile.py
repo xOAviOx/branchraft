@@ -49,6 +49,8 @@ def main(out, work):
             if not line:
                 raise AssertionError("Installed RPC client ended early")
             frame = json.loads(line)
+            if method == "term.input" and frame.get("error", {}).get("code") == "scope_busy":
+                return None, round((time.monotonic() - start) * 1000, 3)
             assert "error" not in frame, method + " " + str(frame.get("error", {}).get("code"))
             return frame["result"], round((time.monotonic() - start) * 1000, 3)
 
@@ -112,6 +114,11 @@ def main(out, work):
             while offset < len(data):
                 written, _ = peer.request("term.input", {"viewer": view["viewer"], "lease": focused["lease"],
                     "seq": str(sequence), "bytes": base64.b64encode(data[offset:offset + 128]).decode()})
+                if written is None:
+                    assert time.monotonic() - started < 15
+                    time.sleep(0.01)
+                    peer.request("term.poll", {"viewer": view["viewer"]})
+                    continue  # Explicit refusal accepted no bytes or sequence.
                 accepted = written["accepted"]
                 assert 0 < accepted <= len(data) - offset
                 offset += accepted
