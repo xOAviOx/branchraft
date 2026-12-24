@@ -11,9 +11,14 @@ export async function shippingJourney({ page, command, until, shot, connection }
     }, 50000);
   }
   async function button(label) {
-    const f = await frame();
-    await f.getByRole("button", { name: label, exact: true }).waitFor({ timeout: 50000 });
-    return f.getByRole("button", { name: label, exact: true });
+    // Assigning new webview HTML replaces its frame. Reacquire the current
+    // frame while waiting for the next state instead of retaining a locator.
+    return until(async () => {
+      const f=await frame();
+      const control=f.getByRole("button",{name:label,exact:true}).first();
+      return await control.isVisible().catch(()=>false) && await control.isEnabled().catch(()=>false)
+        ? control : undefined;
+    },50000);
   }
   async function action(label, confirm, next) {
     await (await button(label)).click();
@@ -80,7 +85,9 @@ export async function shippingJourney({ page, command, until, shot, connection }
   await shot("plan-usage");
   await (await button("Memory")).click();
   await until(async () => (await (await frame()).locator("body").innerText()).includes("Revision 1"));
-  await command("Branchraft: Open Handoff");
+  await (await button("Plan")).click();
+  await (await button("Open handoff")).click();
+  await until(async()=> (await page.locator(".part.editor .tab.active").innerText()).includes("Untitled"));
   const handoff = await rpc({ action: "handoff", task: "cart" });
   assert(handoff.markdown.includes("cart"));
   assert(!handoff.markdown.includes("BEGIN PRIVATE"));

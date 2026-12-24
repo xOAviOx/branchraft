@@ -32,6 +32,8 @@ Index tasks by project/state/ready time, runs by task and generation, active cla
 
 [Migration 011](../crates/store/migrations/011_routing.sql) adds project and task preferences, a receipt and decision count per assignment, and a finish record that survives subsequent edits. Earlier planning runs retain a legacy profile with unknown model and price. [The store](../crates/store/src/accounting.rs) checks capabilities, capacity and caps in the path reservation transaction. A held selection rolls back the assignment, claims, receipt and attempt number. Each human invoice line is unique by project, source and reference. A correction has a new reference, names the current line and preserves its run, currency and original time. Confirmed amounts must fit a nonnegative signed SQLite integer.
 
+[Migration 012](../crates/store/migrations/012_delivery.sql) adds immutable proof payloads, exact per-candidate memory versions, durable delivery responses, initialization ownership and pending Git promotion records. The [delivery store](../crates/store/src/delivery.rs) links task checks to their verified context versions and retains the observations separately. A completed observed Git update can be finalized after a policy change. It cannot authorize another update.
+
 ## Atomic changes and restart
 
 Every durable mutation follows a transaction. Validate principal, idempotency key and expected revision. Update the record, write any pending side-effect operation and append the new event. Commit, then notify subscribers. Record operation completion in a second transaction after observing its external effect. Never launch Git or a provider inside a SQL transaction.

@@ -23,7 +23,7 @@ No cloud VM, SaaS observability, external model evaluation, embedding endpoint, 
 
 ## Setup and explicit commands
 
-The [foundation setup guide](FOUNDATION.md) lists working BR-01 commands. Commands marked BR-13 and BR-15 remain future interfaces.
+The [foundation setup guide](FOUNDATION.md) lists working BR-01 commands. The [delivery commands](DELIVERY-GUIDE.md) and [local package command](RELEASE.md) implement the BR-13 and BR-15 fixture interfaces.
 
 1. BR-01 records exact tool versions, target architecture and supported VS Code engines. Check `git --version`, `rustc --version`, `cargo --version`, `node --version`, `npm --version` and the actual editor version. Use public APIs present in the declared minimum. Pin Rust via `rust-toolchain.toml` and Node via `.nvmrc`. No modification to system packages without an implementation request.
 2. Commit `Cargo.lock` and one npm lockfile. Before cache warming, review new packages, integrity metadata, build scripts and licensing. Fetch using `cargo fetch --locked` and `npm ci --ignore-scripts`. Explicitly allow only audited necessary build steps. Prime the local test editor and browser binaries once. Do not require an online download in the test command.

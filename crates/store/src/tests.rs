@@ -1213,3 +1213,59 @@ fn durable_routing_uses_pinned_prices_and_rejects_forged_evidence() {
     let foreign = s.cost_report(&id("p2"), Interval::default()).unwrap();
     assert!(foreign.charges.is_empty() && foreign.attempts.is_empty());
 }
+
+#[test]
+fn sqlite_full_rolls_back_a_mutation_and_preserves_the_prior_receipt() {
+    let root = tempdir().unwrap();
+    let s = open(&root.path().join("full"));
+    apply(&s, Human, "before", create("retained")).unwrap();
+    s.call(|db| {
+        let pages: u32 = db
+            .conn
+            .pragma_query_value(None, "page_count", |r| r.get(0))?;
+        db.conn.pragma_update(None, "max_page_count", pages)?;
+        Ok(())
+    })
+    .unwrap();
+    let mut full = false;
+    for n in 0..100 {
+        let before = s.snapshot(&p()).unwrap();
+        let result = apply(
+            &s,
+            Human,
+            &format!("fill_{n}"),
+            Change::CreateTask {
+                task: id(&format!("task_{n}")),
+                outcome: "local fixture data ".repeat(100),
+            },
+        );
+        match result {
+            Ok(_) => {}
+            Err(Error::Sql(rusqlite::Error::SqliteFailure(code, _)))
+                if code.code == rusqlite::ErrorCode::DiskFull =>
+            {
+                let after = s.snapshot(&p()).unwrap();
+                assert_eq!(after.cursor, before.cursor);
+                assert_eq!(after.tasks.len(), before.tasks.len());
+                full = true;
+                break;
+            }
+            other => panic!("unexpected result {other:?}"),
+        }
+    }
+    assert!(full, "SQLite page limit must exercise SQLITE_FULL");
+    s.call(|db| {
+        db.conn.pragma_update(None, "max_page_count", 1073741823)?;
+        let result: String = db
+            .conn
+            .query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
+        assert_eq!(result, "ok");
+        Ok(())
+    })
+    .unwrap();
+    assert!(matches!(
+        apply(&s, Human, "before", create("retained")).unwrap(),
+        Commit::Replayed(_)
+    ));
+    apply(&s, Human, "after", create("after_capacity_restored")).unwrap();
+}

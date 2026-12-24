@@ -14,6 +14,8 @@ The BR-08 v1 capability `run.usage` is read-only and available to paired clients
 
 [BR-10 routing](ROUTING-GUIDE.md) adds paired `plan.action` variants `route`, `configure`, `route_receipt`, `costs` and `charge` to v1. The [closed requests](../fixtures/protocol/routing.jsonl) use a typed preference, an opaque run ID or a half-open Unix seconds interval. `route` returns scores in millionths, the policy version, selected profile or null and reasons. `costs` returns the [project report](../crates/domain/src/accounting.rs). Money and measured token counts use decimal strings. Queue rows can report `route_held`. If a dispatch cannot proceed because of the route, a capped request maps to `budget_unknown` and an uncapped unavailable profile to `provider_unavailable`. No agent grant can set policy, read billing data or submit charges.
 
+[Delivery commands](DELIVERY-GUIDE.md) use `plan.action` with `action: delivery` and a closed `command`. The [fixtures](../fixtures/protocol/delivery.jsonl) cover inspection, initialization, two reviewed sample workers, verification, policy choice, repair, candidate approval, local promotion and explicit automation. Responses include the exact diff and one typed proof. The trusted editor can use the paired method. Run grants still negotiate only `tool.call`, and no webview can supply a destination ref or arbitrary executable.
+
 ## Transport and identity
 
 - Unix domain stream socket inside a short user-private runtime directory, mode 0600, parent 0700. Check directory ownership, socket type, symlinks, path length and peer UID. Fail safely if another server owns the address. No TCP listener.

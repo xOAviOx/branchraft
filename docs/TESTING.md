@@ -12,6 +12,8 @@ For T11 run `cargo test --locked --offline -p branchraft-policy --test routing -
 
 For T12 and T18 use `cargo test --locked --offline -p branchraft-orchestrator --test coordination memory::`, `cargo test --locked --offline -p branchraft-cli --test ipc paired_memory` and the [BR-09 acceptance evidence](../plan/REVIEW-BR-09.md).
 
+For BR-11 through BR-15 see the [delivery walkthrough](DELIVERY-GUIDE.md), [probe tests](../crates/checks/tests/shipping.rs), [promotion tests](../tests/promotion/flow.rs), [crash boundary tests](../crates/orchestrator/src/delivery_tests.rs), [editor journey](../tests/journey/shipping.mjs) and [package guide](RELEASE.md). Run the installer rehearsal separately from a graphical walkthrough.
+
 ## Test matrix
 
 | ID | Exercise | Required observation |

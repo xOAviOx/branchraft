@@ -14,6 +14,10 @@ The [BR-06 Git library](docs/WORKTREES.md) reserves paths, isolates writers in w
 
 **Try [BR-10 routing and costs](docs/ROUTING-GUIDE.md).** Run `cargo run --locked --offline -p branchraft-policy --example cost_replay` to see a policy change the winning profile and a late receipt resolve the cost of a repair. The paired planning CLI can save a choice, hold an over-budget assignment and record invoice corrections. The demo uses synthetic data throughout.
 
+**Run the [integrated delivery flow](docs/DELIVERY-GUIDE.md).** BR-11 through BR-14 combine task checks, Counterexample, owner decisions, bounded repairs and promotion to a private local ref. `npm run demo:fixture` walks through the shipping example in VS Code. [Local packaging](docs/RELEASE.md) builds an offline macOS arm64 VSIX.
+
+This is the offline fixture release. Live AI accounts and general repository execution remain future integrations.
+
 ## Run the foundation
 
 Use Rust 1.100.1 and Node 24.24.0. See [setup, pinned tools and cache instructions](docs/FOUNDATION.md) before the first run. From a checkout with warm caches, run the following.

@@ -70,7 +70,7 @@ For planning CLI homes, use `branchraft plan suggest TASK KEY` with a JSON draft
 
 On BR-09 review the memory filter was tightened for spaced credentials and path delimiters. An older rule marked `needs_review` requires an owner decision before the writer can acknowledge the page. Reopening a plan refreshes affected page digests.
 
-BR-10 passed [acceptance review](plan/REVIEW-BR-10.md) on `work/br-10-routing`. The [routing and attribution contract](docs/ROUTING.md) uses synthetic profiles on the approved fixture plan. Never enable live inference by selecting a profile or entering billing evidence.
+BR-10 passed [acceptance review](plan/REVIEW-BR-10.md) on `work/br-10-routing`. The integrated BR-11 through BR-15 fixture release is on `work/br-11-delivery`. The [routing and attribution contract](docs/ROUTING.md) uses synthetic profiles on the approved fixture plan. Never enable live inference by selecting a profile or entering billing evidence.
 
 Use `cargo test --locked --offline -p branchraft-policy --test routing` for the numeric example. The [profiles](fixtures/cost/profiles.json) are deliberately synthetic. Scores use integer millionths. Rate cards quote micro-units per million tokens. Unknown price must stay unknown.
 
@@ -82,11 +82,13 @@ The [ledger replay](tests/routing/ledger.rs) selects whole tasks by first assign
 
 A restart regression in [the store](crates/store/src/database.rs) keeps a duplicate writer descriptor open across shutdown. Explicit unlock follows SQLite close and preserves exclusion while the writer is active. Never delete a lock file to bypass ownership.
 
-The [delivery assignments](plan/checkpoints/BR-11-15.md) use separate local worktrees from `341af12`. The integrator owns the combined feature branch, shared types, migrations, acceptance checks and release rehearsal. Only the shipping fixture may use reviewed bundled implementations. A human decision on a shipping rule never implies approval of a commit.
+The completed [delivery assignments](plan/checkpoints/BR-11-15.md) used separate local worktrees from `341af12`. The integrator owns the combined feature branch, shared types, migrations, acceptance checks and release rehearsal. Only the shipping fixture may use reviewed bundled implementations. A human decision on a shipping rule never implies approval of a commit.
 
 The paired host uses `plan.action` with `action: delivery` and a closed [delivery command](crates/domain/src/delivery.rs). Run grants remain restricted to `tool.call`. Never accept arbitrary ref paths, shell fragments or check outcomes from clients. BR-11 checks only the private shipping repository. Git resolves a detached tree from each snapshot’s own base.
 
-[Migration 012](crates/store/migrations/012_delivery.sql) records immutable candidate evidence, reviewed memory versions, per-command receipts, integration ownership and promotion intents. The [delivery store](crates/store/src/delivery.rs) binds approval to the manifest. The [orchestrator](crates/orchestrator/src/delivery.rs) checks registry and head freshness again before promotion. The [trusted shipping runner](crates/checks/src/lib.rs) executes only reviewed source variants with network denied. [The editor journey](tests/journey/shipping.mjs) exercises the paired interface. Live provider compatibility remains unverified.
+[Migration 012](crates/store/migrations/012_delivery.sql) records immutable candidate evidence, reviewed memory versions, per-command receipts, integration ownership and promotion intents. The [delivery store](crates/store/src/delivery.rs) binds approval to the manifest. The [orchestrator](crates/orchestrator/src/delivery.rs) checks registry and head freshness again before promotion. The [trusted shipping runner](crates/checks/src/lib.rs) executes only reviewed source variants with network denied. [The editor journey](tests/journey/shipping.mjs) exercises the paired interface. Live provider compatibility remains unverified. The [board](plan/BOARD.md) marks all 15 offline fixture milestones complete, with [review evidence](plan/REVIEW-DELIVERY.md).
+
+The [delivery walkthrough](docs/DELIVERY-GUIDE.md) and [combined review](plan/REVIEW-DELIVERY.md) cover BR-11 through BR-15. Use `npm run demo:fixture` for the focused editor journey and `npm run package:local` for the offline VSIX rehearsal. Run installer and GUI tests sequentially. The normal daemon executes only bundled trusted fixtures. Unknown real billing evidence stays unknown. Reopening a completed local promotion records its result without advancing the ref again.
 
 ## Continue safely
 

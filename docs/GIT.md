@@ -1,6 +1,6 @@
 # Conflict prevention and local integration
 
-See the [BR-06 guide](WORKTREES.md) for the implemented library, recovery states and limits. Combined verification and promotion below are future work.
+See the [BR-06 guide](WORKTREES.md) for the implemented library, recovery states and limits. The [delivery guide](DELIVERY-GUIDE.md) describes combined verification, approval, journal recovery and local promotion for the reviewed shipping fixture.
 
 ## Repository admission and path claims
 

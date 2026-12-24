@@ -14,13 +14,15 @@
 | [BR-08](COORDINATED-WORK.md#br-08) | Provider adapters and usage ingestion | BR-03, BR-04 | Done | Provider integration | [Checks and limitations](REVIEW-BR-08.md) |
 | [BR-09](COORDINATED-WORK.md#br-09) | Accepted memory and handoff export | BR-07 | Done | Memory | [Checks and limitations](REVIEW-BR-09.md) |
 | [BR-10](COORDINATED-WORK.md#br-10) | Explainable routing and usage reports | BR-07, BR-08 | Done | Routing | [Checks and limitations](REVIEW-BR-10.md) |
-| [BR-11](DELIVERY.md#br-11) | Verification and manual promotion | BR-06, BR-07 | Active | Delivery | [Parallel assignments](checkpoints/BR-11-15.md) |
-| [BR-12](DELIVERY.md#br-12) | Counterexample probes and decision flow | BR-09, BR-11 | Waiting | — | — |
-| [BR-13](DELIVERY.md#br-13) | Integrated extension and offline walkthrough | BR-05, BR-10, BR-12 | Waiting | — | — |
-| [BR-14](DELIVERY.md#br-14) | Controlled repairs and opt-in local automation | BR-13 | Waiting | — | — |
-| [BR-15](DELIVERY.md#br-15) | Recovery, hardening and local VSIX | BR-14 | Waiting | — | — |
+| [BR-11](DELIVERY.md#br-11) | Verification and manual promotion | BR-06, BR-07 | Done | Delivery | [Checks and recovery](REVIEW-DELIVERY.md#br-11) |
+| [BR-12](DELIVERY.md#br-12) | Counterexample probes and decision flow | BR-09, BR-11 | Done | Checks | [Probe evidence](REVIEW-DELIVERY.md#br-12) |
+| [BR-13](DELIVERY.md#br-13) | Integrated extension and offline walkthrough | BR-05, BR-10, BR-12 | Done | Editor | [Integrated journey](REVIEW-DELIVERY.md#br-13) |
+| [BR-14](DELIVERY.md#br-14) | Controlled repairs and opt-in local automation | BR-13 | Done | Delivery | [Bounded automation](REVIEW-DELIVERY.md#br-14) |
+| [BR-15](DELIVERY.md#br-15) | Recovery, hardening and local VSIX | BR-14 | Done | Release | [Local VSIX](REVIEW-DELIVERY.md#br-15) |
 
 BR-02 and BR-03 are integrated on this feature branch per owner request. Their original review records remain available. BR-04 was reviewed at `6bb40a5`; its four integration follow-ups are resolved inside BR-05. The BR-05 rerun passed at `2e6dfb2`. BR-06 review fixes are included in the BR-07 feature branch. BR-07 acceptance review and the inbox fix are recorded on the BR-08 feature branch. BR-08 review corrected cumulative counter gaps in `cf37a76` on the provider branch. BR-09 review tightened handoff redaction at `fc76756`. BR-10 builds from that reviewed tip and includes a restart regression. The owner requested that GitHub main stay unchanged.
+
+The [parallel delivery review](REVIEW-DELIVERY.md) completes the planned offline fixture milestones. Live provider compatibility and arbitrary repository execution remain outside this release. The combined feature branch preserves both main refs.
 
 ## How to update
 
