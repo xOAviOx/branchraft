@@ -1,0 +1,7 @@
+{
+  "name": "shipping.threshold",
+  "kind": "business_rule",
+  "paths": ["src/cart.ts", "src/quote.ts"],
+  "content": "After coupons in cents.",
+  "check": "shipping-policy"
+}

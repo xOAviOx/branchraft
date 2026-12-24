@@ -1,6 +1,18 @@
 # Acceptance and local verification
 
-The IDs below are stable test obligations. All checks start from synthetic fixtures and dedicated temporary directories. Record pass, fail, skipped or blocked with the command and environment. Only actual executions can pass. See [BR-01 evidence](../plan/REVIEW-BR-01.md) for the T01 result and the implemented portion of T02.
+The IDs below are stable test obligations. All checks start from synthetic fixtures and dedicated temporary directories. Record pass, fail, skipped or blocked with the command and environment. Only actual executions can pass. See [BR-01 evidence](../plan/REVIEW-BR-01.md) for the T01 result and protocol coverage of T02. [BR-02 evidence](../plan/REVIEW-BR-02.md) covers the storage portion of T02 and the T03 recovery cases.
+
+Run `cargo test --locked --offline -p branchraft-git --test worktrees` for T06 and the T15 preservation cases. See the [BR-06 evidence](../plan/REVIEW-BR-06.md) for the distinction between journal restart tests and full process fault injection.
+
+For T07 and T10 run the [coordination tests](../tests/plans/coordination.rs) and [real daemon cases](../tests/ipc/daemon.rs). The [BR-07 evidence](../plan/REVIEW-BR-07.md) records the scope and remaining limits.
+
+For T05 and the ingestion portion of T11, run `cargo test --locked --offline -p branchraft-providers --test adapters` and follow the [BR-08 evidence](../plan/REVIEW-BR-08.md). The [offline demo](PROVIDERS.md) shows a cumulative session across attempts.
+
+For T11 run `cargo test --locked --offline -p branchraft-policy --test routing --test ledger`, `cargo test --locked --offline -p branchraft-orchestrator --test coordination routing::`, `cargo test --locked --offline -p branchraft-store durable_routing` and `cargo test --locked --offline -p branchraft-cli --test ipc paired_owner`. The [cost walkthrough](ROUTING-GUIDE.md) prints the two policies and totals before and after late evidence. See [BR-10 results](../plan/REVIEW-BR-10.md).
+
+For T12 and T18 use `cargo test --locked --offline -p branchraft-orchestrator --test coordination memory::`, `cargo test --locked --offline -p branchraft-cli --test ipc paired_memory` and the [BR-09 acceptance evidence](../plan/REVIEW-BR-09.md).
+
+For BR-11 through BR-15 see the [delivery walkthrough](DELIVERY-GUIDE.md), [probe tests](../crates/checks/tests/shipping.rs), [promotion tests](../tests/promotion/flow.rs), [crash boundary tests](../crates/orchestrator/src/delivery_tests.rs), [editor journey](../tests/journey/shipping.mjs) and [package guide](RELEASE.md). Run the installer rehearsal separately from a graphical walkthrough.
 
 ## Test matrix
 
@@ -24,6 +36,10 @@ The IDs below are stable test obligations. All checks start from synthetic fixtu
 | T16 | Untrusted workspace, path traversal, malformed wire payloads, HTML/control characters, unauthorized approval and leaked-looking fixture values. | Fail closed. No shell injection, privilege expansion, credential in logs or unauthorized execution. |
 | T17 | Full offline demo, packaging, install with clean profile, rollback, global pause and low-risk auto-promotion positive and negative cases. | Zero network calls required. Confirmed manual path works with automation disabled. High-risk changes and missing proof never auto-promote. |
 | T18 | Hand a partially completed task to a different assistant using the packet, repository state and no original chat. | It finds task ID, changes, pending evidence and next command. No duplicate work or inferred approval. |
+
+See the [BR-03 review evidence](../plan/REVIEW-BR-03.md) for T04 in a local process harness and the synthetic portion of T05.
+
+For the [BR-04 cross-process checks](../plan/REVIEW-BR-04.md) run `cargo test --locked --offline -p branchraft-cli --test ipc`. This suite builds the fixture and daemon locally, uses private disposable sockets and exercises T02, T03, T04 and the socket part of T16. The [CLI walkthrough](DAEMON.md) exercises both run modes. Use `bash scripts/check-offline-macos.sh` on a clean committed tree for OS network denial, with a scoped Unix socket exception under the disposable test root.
 
 ## Local command contract
 

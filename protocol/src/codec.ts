@@ -5,7 +5,10 @@ import type { Frame } from "./v1.generated.ts";
 export type * from "./v1.generated.ts";
 export const MAX_FRAME = 1_048_576;
 const validator = new Ajv2020({
-  strict: true, ownProperties: true, coerceTypes: false, formats: { uint16: true },
+  strict: true, ownProperties: true, coerceTypes: false, formats: {
+    // Schemars emits explicit maxima for u8 and u16, but only a minimum for u32.
+    uint8: true, uint16: true, uint32: { type: "number", validate: (n: number) => n <= 0xffff_ffff },
+  },
 });
 const validate = validator.compile<Frame>(schema);
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });

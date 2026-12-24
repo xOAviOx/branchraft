@@ -162,6 +162,11 @@ impl TryFrom<String> for Currency {
         }
     }
 }
+impl Currency {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
 impl JsonSchema for Currency {
     fn schema_name() -> Cow<'static, str> {
         "Currency".into()

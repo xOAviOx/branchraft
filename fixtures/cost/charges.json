@@ -1,0 +1,26 @@
+[
+  {
+    "run": "run_A",
+    "currency": "USD",
+    "amountMicros": "500",
+    "source": "fixture",
+    "reference": "line1",
+    "corrects": null
+  },
+  {
+    "run": "run_B",
+    "currency": "USD",
+    "amountMicros": "100",
+    "source": "fixture",
+    "reference": "line2",
+    "corrects": null
+  },
+  {
+    "run": "run_C",
+    "currency": "USD",
+    "amountMicros": "80",
+    "source": "fixture",
+    "reference": "line3",
+    "corrects": null
+  }
+]

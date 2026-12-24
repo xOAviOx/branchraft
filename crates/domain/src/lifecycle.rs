@@ -36,6 +36,8 @@ pub enum RunState {
     Waiting,
     Stopping,
     Frozen,
+    /// Fixture child exited without producing a verified Git snapshot.
+    Exited,
     Failed,
     Cancelled,
     Interrupted,
@@ -101,6 +103,8 @@ impl Transition for RunState {
                     Stopping
                 )
                 | (Stopping, Integrator, Frozen)
+                | (Running, Runtime, Exited)
+                | (Stopping, Runtime, Cancelled)
                 | (Preparing | Stopping, Scheduler, Cancelled)
                 | (
                     Preparing | Starting | Running | Waiting | Stopping,

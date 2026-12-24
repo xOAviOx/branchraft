@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/domain", "crates/wire"]
+members = ["crates/checks", "crates/policy", "crates/domain", "crates/wire", "crates/store", "crates/runtime", "crates/providers", "fixtures/cli", "crates/daemon", "crates/cli", "crates/git", "crates/orchestrator", "crates/mcp"]
 resolver = "3"
 
 [workspace.package]
@@ -9,10 +9,32 @@ rust-version = "1.100.1"
 publish = false
 
 [workspace.dependencies]
+branchraft-checks = { path = "crates/checks" }
+branchraft-policy = { path = "crates/policy" }
+branchraft-git = { path = "crates/git" }
+branchraft-orchestrator = { path = "crates/orchestrator" }
 branchraft-domain = { path = "crates/domain" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 schemars = "1"
+
+branchraft-runtime = { path = "crates/runtime" }
+branchraft-providers = { path = "crates/providers" }
+portable-pty = "0.9"
+vt100 = "0.16"
+nix = { version = "0.28", features = ["signal", "process", "term", "fs", "user", "socket", "poll"] }
+rustix = { version = "1.1", features = ["fs", "process", "termios"] }
+rusqlite = { version = "0.44", features = ["bundled", "backup"] }
+sha2 = "0.11"
+thiserror = "2"
+tempfile = "3"
+
+branchraft-store = { path = "crates/store" }
+branchraft-wire = { path = "crates/wire" }
+base64 = "0.22"
+getrandom = "0.4"
+unicode-normalization = "0.1.25"
+caseless = "0.2.2"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -1,0 +1,28 @@
+[package]
+name = "branchraft-orchestrator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+branchraft-checks.workspace = true
+branchraft-policy.workspace = true
+branchraft-domain.workspace = true
+branchraft-wire.workspace = true
+branchraft-store.workspace = true
+branchraft-git.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+branchraft-providers.workspace = true
+branchraft-runtime.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true
+
+[[test]]
+name="coordination"
+path="../../tests/plans/coordination.rs"

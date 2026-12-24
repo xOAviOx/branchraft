@@ -1,0 +1,126 @@
+[
+  {
+    "id": "A",
+    "provider": "fixture-A",
+    "model": "synthetic-A",
+    "cliVersion": "0.0.0-branchraft",
+    "mode": "managed",
+    "enabled": true,
+    "available": true,
+    "trusted": true,
+    "authorized": true,
+    "account": "fixture",
+    "accountConfirmed": true,
+    "meteredFallback": false,
+    "capacity": 2,
+    "context": 32768,
+    "capabilities": [
+      "structured",
+      "tools",
+      "resume"
+    ],
+    "priorPpm": 900000,
+    "medianSeconds": 300,
+    "boundUsdMicros": "10000",
+    "rates": {
+      "version": "example-v1",
+      "effective": "2026-12-22",
+      "source": "synthetic-A",
+      "currency": "USD",
+      "input": 3600000,
+      "cached": 900000,
+      "cacheWrite": 3600000,
+      "output": 7200000
+    }
+  },
+  {
+    "id": "B",
+    "provider": "fixture-B",
+    "model": "synthetic-B",
+    "cliVersion": "0.0.0-branchraft",
+    "mode": "managed",
+    "enabled": true,
+    "available": true,
+    "trusted": true,
+    "authorized": true,
+    "account": "fixture",
+    "accountConfirmed": true,
+    "meteredFallback": false,
+    "capacity": 2,
+    "context": 32768,
+    "capabilities": [
+      "structured",
+      "tools"
+    ],
+    "priorPpm": 750000,
+    "medianSeconds": 200,
+    "boundUsdMicros": "1000",
+    "rates": {
+      "version": "example-v1",
+      "effective": "2026-12-22",
+      "source": "synthetic-B",
+      "currency": "USD",
+      "input": 100000,
+      "cached": 25000,
+      "cacheWrite": 100000,
+      "output": 200000
+    }
+  },
+  {
+    "id": "C",
+    "provider": "fixture-C",
+    "model": "synthetic-C",
+    "cliVersion": "0.0.0-branchraft",
+    "mode": "managed",
+    "enabled": true,
+    "available": true,
+    "trusted": true,
+    "authorized": true,
+    "account": "fixture",
+    "accountConfirmed": true,
+    "meteredFallback": false,
+    "capacity": 2,
+    "context": 32768,
+    "capabilities": [
+      "structured",
+      "tools"
+    ],
+    "priorPpm": 300000,
+    "medianSeconds": 900,
+    "boundUsdMicros": "5000",
+    "rates": {
+      "version": "example-v1",
+      "effective": "2026-12-22",
+      "source": "synthetic-C",
+      "currency": "USD",
+      "input": 900000,
+      "cached": 225000,
+      "cacheWrite": 900000,
+      "output": 1800000
+    }
+  },
+  {
+    "id": "U",
+    "provider": "fixture-U",
+    "model": "synthetic-U",
+    "cliVersion": "0.0.0-branchraft",
+    "mode": "managed",
+    "enabled": true,
+    "available": true,
+    "trusted": true,
+    "authorized": true,
+    "account": "fixture",
+    "accountConfirmed": true,
+    "meteredFallback": false,
+    "capacity": 2,
+    "context": 32768,
+    "capabilities": [
+      "structured",
+      "tools"
+    ],
+    "priorPpm": 200000,
+    "medianSeconds": null,
+    "boundUsdMicros": null,
+    "rates": null
+  }
+]

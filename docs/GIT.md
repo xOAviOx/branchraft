@@ -1,5 +1,7 @@
 # Conflict prevention and local integration
 
+See the [BR-06 guide](WORKTREES.md) for the implemented library, recovery states and limits. The [delivery guide](DELIVERY-GUIDE.md) describes combined verification, approval, journal recovery and local promotion for the reviewed shipping fixture.
+
 ## Repository admission and path claims
 
 Support trusted, non-bare local Git repositories with a committed baseline. Capture the resolved source commit and any dirty state. Never stash or overwrite the user's checkout. Offer a clearly labeled committed-only base when the source has edits. Refuse unsupported submodule writes, linked paths outside the root and ambiguous repository identity. Use [Git worktrees](https://git-scm.com/docs/git-worktree) under Branchraft's private data root.

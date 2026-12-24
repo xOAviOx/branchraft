@@ -1,0 +1,7 @@
+{"method":"plan.action","v":1,"id":"new","project":"p1","key":"d","params":{"action":"suggest","task":"cart","draft":{"name":"shipping.threshold","kind":"business_rule","paths":["src/cart.ts","src/quote.ts"],"content":"After coupons in cents.","replaces":null,"symbol":null,"check":"shipping-policy","expiresAt":null}}}
+{"method":"plan.action","v":1,"id":"review","project":"p1","key":"r","params":{"action":"review_memory","offset":0}}
+{"method":"plan.action","v":1,"id":"accept","project":"p1","key":"ok","params":{"action":"decide","name":"shipping.threshold","revision":1,"verdict":"approve"}}
+{"method":"tool.call","v":1,"id":"read","project":"p1","params":{"name":"read_briefing","arguments":{"page":1}}}
+{"method":"tool.call","v":1,"id":"ack","project":"p1","params":{"name":"ack_briefing","arguments":{"page":1,"digest":"0000000000000000000000000000000000000000000000000000000000000000","key":"ack"}}}
+{"method":"plan.action","v":1,"id":"next","project":"p1","key":"n","params":{"action":"handoff","task":"cart"}}
+{"v":1,"id":"next","result":{"coordination":"handoff","markdown":"# Local review\n\nNo approval."}}

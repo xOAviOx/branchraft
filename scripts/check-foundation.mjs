@@ -10,6 +10,7 @@ const home = mkdtempSync(join(tmpdir(), "branchraft-br01-"));
 const env = {
   HOME: home, TMPDIR: home, BRANCHRAFT_HOME: join(home, "state"),
   PATH: process.env.PATH,
+  BRANCHRAFT_TEST_ROOT: process.env.BRANCHRAFT_TEST_ROOT,
   CARGO_HOME: process.env.CARGO_HOME ?? join(homedir(), ".cargo"),
   RUSTUP_HOME: process.env.RUSTUP_HOME ?? join(homedir(), ".rustup"),
   CARGO_NET_OFFLINE: "true", RUSTUP_AUTO_INSTALL: "0",
@@ -31,6 +32,7 @@ try {
   check("npm", ["run", "check:docs"]);
   check("npm", ["run", "check:generated"]);
   check("npm", ["test"]);
+  check("npm", ["run","test:editor"]);
   const bin = join("target", "debug", "fixture");
   check("cargo", ["build", "--locked", "--offline", "--bin", "fixture"]);
   const run = (args, input) => execFileSync(bin, args, {
@@ -43,7 +45,7 @@ try {
   assert.deepEqual(run([]), expected);
   assert.deepEqual(run([]), expected);
   assert.deepEqual(run(["--serve"], golden("requests")), golden("responses"));
-  console.log("BR-01 passed. Fixture and request replay match the checked-in records.");
+  console.log("Workspace checks passed. Fixture and request replay match the checked-in records.");
 } finally {
   rmSync(home, { recursive: true, force: true });
 }

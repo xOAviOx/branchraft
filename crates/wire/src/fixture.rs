@@ -75,6 +75,7 @@ impl Stub {
                 params,
                 ..
             } => (id, project, Some((key, Mutation::Start(params)))),
+            other => return vec![error(other.id().clone(), Failure::InvalidParams, None)],
         };
         if !self.authenticated || project.as_str() != "p1" {
             return vec![error(id, Failure::Unauthorized, None)];

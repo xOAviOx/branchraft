@@ -1,0 +1,212 @@
+{
+  "name": "branchraft",
+  "displayName": "Branchraft",
+  "publisher": "branchraft-local",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Coordinate local fixture agents, inspect shipping checks and approve verified changes.",
+  "engines": {
+    "vscode": "^1.105.0"
+  },
+  "main": "./dist/host.cjs",
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Only static help is available until this workspace is trusted."
+    },
+    "virtualWorkspaces": false
+  },
+  "activationEvents": [
+    "onView:branchraft.agents"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "branchraft",
+          "title": "Branchraft",
+          "icon": "media/branchraft.svg"
+        }
+      ]
+    },
+    "views": {
+      "branchraft": [
+        {
+          "id": "branchraft.agents",
+          "name": "Branchraft",
+          "type": "webview",
+          "contextualTitle": "Branchraft"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "branchraft.filterAgents",
+        "title": "Filter Agents",
+        "category": "Branchraft",
+        "enablement": "isWorkspaceTrusted && !virtualWorkspace && !remoteName",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "branchraft.resumeAgent",
+        "title": "Resume Agent",
+        "category": "Branchraft",
+        "enablement": "isWorkspaceTrusted && !virtualWorkspace && !remoteName",
+        "icon": "$(history)"
+      },
+      {
+        "command": "branchraft.newAgent",
+        "title": "New Agent",
+        "category": "Branchraft",
+        "enablement": "isWorkspaceTrusted && !virtualWorkspace && !remoteName",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "branchraft.density",
+        "title": "Toggle Compact / Comfortable Rows",
+        "category": "Branchraft",
+        "enablement": "isWorkspaceTrusted && !virtualWorkspace && !remoteName"
+      },
+      {
+        "command": "branchraft.doctor",
+        "title": "Doctor",
+        "category": "Branchraft",
+        "enablement": "isWorkspaceTrusted && !virtualWorkspace && !remoteName"
+      },
+      {
+        "command": "branchraft.retry",
+        "title": "Reconnect",
+        "category": "Branchraft",
+        "enablement": "isWorkspaceTrusted && !virtualWorkspace && !remoteName"
+      },
+      {
+        "command": "branchraft.rename",
+        "title": "Rename Agent",
+        "category": "Branchraft",
+        "enablement": "isWorkspaceTrusted && !virtualWorkspace && !remoteName"
+      },
+      {
+        "command": "branchraft.pin",
+        "title": "Pin / Unpin Agent",
+        "category": "Branchraft",
+        "enablement": "isWorkspaceTrusted && !virtualWorkspace && !remoteName"
+      },
+      {
+        "command": "branchraft.stop",
+        "title": "Stop Run",
+        "category": "Branchraft",
+        "enablement": "isWorkspaceTrusted && !virtualWorkspace && !remoteName"
+      },
+      {
+        "command": "branchraft.focus",
+        "title": "Open Agent",
+        "category": "Branchraft",
+        "enablement": "isWorkspaceTrusted && !virtualWorkspace && !remoteName"
+      },
+      {
+        "command": "branchraft.newPlan",
+        "title": "New Plan",
+        "category": "Branchraft",
+        "enablement": "isWorkspaceTrusted && !virtualWorkspace && !remoteName"
+      },
+      {
+        "command": "branchraft.showChecks",
+        "title": "Show Checks",
+        "category": "Branchraft",
+        "enablement": "isWorkspaceTrusted && !virtualWorkspace && !remoteName"
+      },
+      {
+        "command": "branchraft.showUsage",
+        "title": "Show Usage",
+        "category": "Branchraft",
+        "enablement": "isWorkspaceTrusted && !virtualWorkspace && !remoteName"
+      },
+      {
+        "command": "branchraft.showMemory",
+        "title": "Show Memory",
+        "category": "Branchraft",
+        "enablement": "isWorkspaceTrusted && !virtualWorkspace && !remoteName"
+      },
+      {
+        "command": "branchraft.openHandoff",
+        "title": "Open Handoff",
+        "category": "Branchraft",
+        "enablement": "isWorkspaceTrusted && !virtualWorkspace && !remoteName"
+      },
+      {
+        "command": "branchraft.pausePlan",
+        "title": "Pause Plan",
+        "category": "Branchraft",
+        "enablement": "isWorkspaceTrusted && !virtualWorkspace && !remoteName"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "branchraft.filterAgents",
+          "when": "view == branchraft.agents && isWorkspaceTrusted",
+          "group": "navigation@1"
+        },
+        {
+          "command": "branchraft.resumeAgent",
+          "when": "view == branchraft.agents && isWorkspaceTrusted",
+          "group": "navigation@2"
+        },
+        {
+          "command": "branchraft.newAgent",
+          "when": "view == branchraft.agents && isWorkspaceTrusted",
+          "group": "navigation@3"
+        },
+        {
+          "command": "branchraft.density",
+          "when": "view == branchraft.agents && isWorkspaceTrusted",
+          "group": "1_branchraft@4"
+        },
+        {
+          "command": "branchraft.doctor",
+          "when": "view == branchraft.agents && isWorkspaceTrusted",
+          "group": "1_branchraft@5"
+        },
+        {
+          "command": "branchraft.retry",
+          "when": "view == branchraft.agents && isWorkspaceTrusted",
+          "group": "1_branchraft@6"
+        },
+        {
+          "command": "branchraft.newPlan",
+          "when": "view == branchraft.agents && isWorkspaceTrusted",
+          "group": "2_plan@1"
+        },
+        {
+          "command": "branchraft.showChecks",
+          "when": "view == branchraft.agents && isWorkspaceTrusted",
+          "group": "2_plan@2"
+        },
+        {
+          "command": "branchraft.showUsage",
+          "when": "view == branchraft.agents && isWorkspaceTrusted",
+          "group": "2_plan@3"
+        },
+        {
+          "command": "branchraft.showMemory",
+          "when": "view == branchraft.agents && isWorkspaceTrusted",
+          "group": "2_plan@4"
+        },
+        {
+          "command": "branchraft.openHandoff",
+          "when": "view == branchraft.agents && isWorkspaceTrusted",
+          "group": "2_plan@5"
+        },
+        {
+          "command": "branchraft.pausePlan",
+          "when": "view == branchraft.agents && isWorkspaceTrusted",
+          "group": "2_plan@6"
+        }
+      ]
+    }
+  }
+}
