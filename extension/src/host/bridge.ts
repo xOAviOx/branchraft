@@ -112,7 +112,7 @@ export class Channel {
     const id = token();
     const frame = encodeFrame({ ...intent, v: 1, project: "p1", id });
     return new Promise((resolve, reject) => {
-      this.pending = { id, resolve, reject, timer: setTimeout(() => this.fail(), 15000) };
+      this.pending = { id, resolve, reject, timer: setTimeout(() => this.fail(), intent.method === "plan.action" ? 50000 : 15000) };
       this.child.stdin.write(frame);
     });
   }

@@ -5,7 +5,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Local fixture agents in native editor terminals.",
+  "description": "Coordinate local fixture agents, inspect shipping checks and approve verified changes.",
   "engines": {
     "vscode": "^1.105.0"
   },
@@ -130,6 +130,18 @@
         "title": "Show Memory",
         "category": "Branchraft",
         "enablement": "isWorkspaceTrusted && !virtualWorkspace && !remoteName"
+      },
+      {
+        "command": "branchraft.openHandoff",
+        "title": "Open Handoff",
+        "category": "Branchraft",
+        "enablement": "isWorkspaceTrusted && !virtualWorkspace && !remoteName"
+      },
+      {
+        "command": "branchraft.pausePlan",
+        "title": "Pause Plan",
+        "category": "Branchraft",
+        "enablement": "isWorkspaceTrusted && !virtualWorkspace && !remoteName"
       }
     ],
     "menus": {
@@ -163,6 +175,36 @@
           "command": "branchraft.retry",
           "when": "view == branchraft.agents && isWorkspaceTrusted",
           "group": "1_branchraft@6"
+        },
+        {
+          "command": "branchraft.newPlan",
+          "when": "view == branchraft.agents && isWorkspaceTrusted",
+          "group": "2_plan@1"
+        },
+        {
+          "command": "branchraft.showChecks",
+          "when": "view == branchraft.agents && isWorkspaceTrusted",
+          "group": "2_plan@2"
+        },
+        {
+          "command": "branchraft.showUsage",
+          "when": "view == branchraft.agents && isWorkspaceTrusted",
+          "group": "2_plan@3"
+        },
+        {
+          "command": "branchraft.showMemory",
+          "when": "view == branchraft.agents && isWorkspaceTrusted",
+          "group": "2_plan@4"
+        },
+        {
+          "command": "branchraft.openHandoff",
+          "when": "view == branchraft.agents && isWorkspaceTrusted",
+          "group": "2_plan@5"
+        },
+        {
+          "command": "branchraft.pausePlan",
+          "when": "view == branchraft.agents && isWorkspaceTrusted",
+          "group": "2_plan@6"
         }
       ]
     }

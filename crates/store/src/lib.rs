@@ -9,6 +9,7 @@ mod read;
 mod usage;
 pub use usage::ObservedUsage;
 
+pub use journal::delivery::{DeliveryInput, DeliveryInputs, Promotion, Verified};
 pub use journal::memory::HandoffEvidence;
 pub use journal::plans::{Control, Mail, Peer, Progress, Schedule};
 pub use journal::trees::{DependencyBase, Ownership, Phase, Reservation, TreeStep};

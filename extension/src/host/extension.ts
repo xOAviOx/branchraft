@@ -26,6 +26,7 @@ import {
 } from "../model.ts";
 import { Sessions } from "../terminal/sessions.ts";
 import { PanelView } from "./view.ts";
+import { Planning } from "./plan-controller.ts";
 
 declare const __BRANCHRAFT_BINARIES__: Record<string, string>;
 const { window: win, workspace, commands } = vscode;
@@ -38,12 +39,7 @@ const gate = () =>
     process.platform,
   );
 const slots = "branchraft.fixture.v1";
-const planned: Record<string, string> = {
-  newPlan: "Planning opens with the task queue in BR-07.",
-  showChecks: "Candidate checks require verification in BR-11. Fixture exits are unverified.",
-  showUsage: "Usage reporting arrives in BR-10. Managed fixture tabs show synthetic counts only.",
-  showMemory: "Shared project memory arrives in BR-09.",
-};
+
 
 export async function activate(ctx: vscode.ExtensionContext) {
   const initial = gate();
@@ -75,8 +71,16 @@ export async function activate(ctx: vscode.ExtensionContext) {
   function trusted() {
     if (stopped || gate() !== "empty") throw new Error("Unavailable");
   }
+  const planning = new Planning(async () => {
+    if (!conn || !watch) await connect();
+    if (!conn || !watch) throw new Error("Unavailable");
+    return conn;
+  }, trusted, draw, (action) => void run(action));
+  ctx.subscriptions.push(planning);
   function draw() {
-    const rows = state?.agents.map((a) => row(a, latest(state!, a.agent), phase === "offline")) ?? [];
+    const fixtures = state?.agents.map((a) => row(a, latest(state!, a.agent), phase === "offline")) ?? [];
+    const tasks = planning.rows.map((r) => phase === "offline" ? { ...r, status: "Disconnected", tone: "held" as const, preview: "Disconnected · " + r.preview } : r);
+    const rows = [...tasks, ...fixtures];
     const notice = unavailable
       ? "Pairing unavailable. Restore VS Code’s credential storage and reload this profile. Existing workers may still be running."
       : phase === "offline"
@@ -88,7 +92,7 @@ export async function activate(ctx: vscode.ExtensionContext) {
             : "";
     panel.render(
       {
-        phase,
+        phase: phase === "empty" && planning.exists ? "connected" : phase,
         selected,
         filter,
         notice,
@@ -192,7 +196,10 @@ export async function activate(ctx: vscode.ExtensionContext) {
         if (watch === source) disconnect();
       },
     );
-    if (watch === source) apply(s);
+    if (watch === source) {
+      apply(s);
+      await planning.refresh().catch(() => {});
+    }
   }
   async function connect(create = true) {
     if (!connecting)
@@ -421,6 +428,16 @@ export async function activate(ctx: vscode.ExtensionContext) {
   }
   async function intent(m: Message) {
     if (m.action === "retry") return connect(false);
+    if (m.action === "plan") return planning.open("overview", undefined, true);
+    const task = planning.rows.find((r) => r.id === m.id && r.revision === m.revision);
+    if (task && (m.action === "open" || m.action === "menu")) {
+      selected = task.id;
+      if (m.action === "open") return planning.open("overview", task.task);
+      const item = await win.showQuickPick(["Open task", "Checks", "Usage", "Memory", "Open handoff"], { title: task.name });
+      if (item === "Open handoff") return planning.handoff(task.task);
+      if (item) return planning.open(item === "Checks" ? "checks" : item === "Usage" ? "usage" : item === "Memory" ? "memory" : "overview", task.task);
+      return;
+    }
     if (m.action === "start" || m.action === "new") return launch(undefined, m.action === "start");
     if (m.action === "clear") {
       filter = "";
@@ -437,10 +454,12 @@ export async function activate(ctx: vscode.ExtensionContext) {
     if (a) await act(m.action, a);
   }
   async function command(id: string) {
-    if (id in planned) {
-      void win.showInformationMessage(planned[id]!);
-      return;
-    }
+    if (id === "newPlan") return planning.open("overview", undefined, true);
+    if (id === "showChecks") return planning.open("checks");
+    if (id === "showUsage") return planning.open("usage");
+    if (id === "showMemory") return planning.open("memory");
+    if (id === "openHandoff") return planning.handoff();
+    if (id === "pausePlan") return planning.pause();
     if (id === "newAgent") return launch();
     if (id === "retry") return connect(false);
     if (id === "density") {
@@ -502,7 +521,7 @@ export async function activate(ctx: vscode.ExtensionContext) {
     "retry",
     "density",
     "doctor",
-    ...Object.keys(planned),
+    "newPlan", "showChecks", "showUsage", "showMemory", "openHandoff", "pausePlan",
   ])
     ctx.subscriptions.push(commands.registerCommand("branchraft." + id, () => run(() => command(id))));
   ctx.subscriptions.push({

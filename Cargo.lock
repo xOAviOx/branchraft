@@ -188,6 +188,7 @@ dependencies = [
 name = "branchraft-store"
 version = "0.1.0"
 dependencies = [
+ "branchraft-checks",
  "branchraft-domain",
  "branchraft-policy",
  "rusqlite",

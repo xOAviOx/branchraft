@@ -536,6 +536,8 @@ fn failed_retrieval_does_not_grant_acknowledgement() {
     ));
 }
 
+#[path = "../promotion/flow.rs"]
+mod delivery;
 #[path = "../memory/flow.rs"]
 mod memory;
 #[path = "../routing/flow.rs"]

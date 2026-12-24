@@ -70,7 +70,7 @@ function agent(r: Row) {
   const actions = () => send("menu", r.id, r.revision, generation);
   const menu = button("•••", "more", actions);
   menu.setAttribute("aria-label", "Actions for " + r.name);
-  menu.title = "Agent actions (Shift+F10)";
+  menu.title = (r.task ? "Task" : "Agent") + " actions (Shift+F10)";
   menu.tabIndex = -1;
   line.oncontextmenu = (e) => {
     e.preventDefault();
@@ -100,6 +100,7 @@ function render(p: Panel) {
       el("p", "", "Try a local terminal or a read-only job. No AI account needed."),
       button("Start fixture", "primary", () => send("start")),
       button("New agent…", "secondary", () => send("new")),
+      button("Preview shipping plan", "clear", () => send("plan")),
     );
     banner.append(empty);
     return;
@@ -155,7 +156,7 @@ list.onkeydown = (e) => {
     prefix = "";
     target = stops.findIndex((b) => b.dataset.key === "a:" + state.selected);
     if (target < 0) target = n;
-  } else if (row && e.key === "F2") send("rename", row.id, row.revision);
+  } else if (row && !row.task && e.key === "F2") send("rename", row.id, row.revision);
   else if (row && e.key === "F10" && e.shiftKey) send("menu", row.id, row.revision);
   else if (e.key === "ArrowLeft" && row)
     target = stops.findLastIndex((b, i) => i < n && b.classList.contains("heading"));

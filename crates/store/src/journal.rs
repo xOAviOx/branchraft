@@ -1,5 +1,7 @@
 #[path = "accounting.rs"]
 mod accounting;
+#[path = "delivery.rs"]
+pub mod delivery;
 #[path = "memory.rs"]
 pub mod memory;
 #[path = "plans.rs"]

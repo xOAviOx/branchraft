@@ -35,3 +35,6 @@
 {"method":"tool.call","v":1,"id":"bad","project":"p1","params":{"name":"charge","arguments":{"key":"k","charge":{"source":"fake","reference":"one","run":"r1","currency":"USD","amountMicros":"1","corrects":null}}}}
 {"method":"plan.action","v":1,"id":"bad","project":"p1","key":"k","params":{"action":"charge","charge":{"source":"manual","reference":"line","run":"r1","currency":"USD","amountMicros":100,"corrects":null}}}
 {"method":"plan.action","v":1,"id":"bad","project":"p1","key":"k","params":{"action":"route","task":"cart","preference":null,"bypass":true}}
+{"method":"tool.call","v":1,"id":"bad","project":"p1","params":{"name":"delivery","arguments":{"op":"approve","candidate":"c1","digest":"sha256"}}}
+{"method":"plan.action","v":1,"id":"bad","project":"p1","key":"k","params":{"action":"delivery","command":{"op":"choose","policy":"majority","candidate":"c","digest":"d"}}}
+{"method":"plan.action","v":1,"id":"bad","project":"p1","key":"k","params":{"action":"delivery","command":{"op":"promote","candidate":"c","digest":"d","target":"refs/heads/main"}}}

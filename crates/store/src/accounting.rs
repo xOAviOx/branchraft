@@ -96,6 +96,7 @@ fn attempts(tx: &Transaction<'_>, p: &str) -> Result<Vec<a::Attempt>> {
         let last: bool = r.get(16)?;
         let outcome = match (reason.as_deref(), state.as_deref()) {
             (Some("quota"), _) => Quota,
+            (Some("repair"), _) => Failed,
             (Some("cancelled"), _) | (_, Some("cancelled")) => Cancelled,
             (Some(_), _) | (_, Some("interrupted")) => Interrupted,
             (_, Some("failed")) => Failed,

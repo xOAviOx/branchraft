@@ -43,6 +43,19 @@ impl Repository {
         ))?)
     }
 
+    pub fn initialization_available(&self) -> Result<()> {
+        self.preflight_delivery()?;
+        if repo::line(repo::git(
+            &self.source,
+            &["show-ref", "--hash", "--verify", &self.target()],
+        ))
+        .is_ok()
+        {
+            return Err(Error::Ownership);
+        }
+        Ok(())
+    }
+
     /// Fails on an existing loose, symbolic or packed ref, even at our base.
     pub fn initialize_target(&self) -> Result<()> {
         self.preflight_delivery()?;

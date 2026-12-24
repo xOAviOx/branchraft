@@ -528,7 +528,7 @@ impl Store {
             let checks = tx
                 .prepare(
                     "SELECT command_id,
-                CASE WHEN memory_version>1 THEN 'repeat required' ELSE status END
+                CASE WHEN coalesce(c.context_version,1)!=memory_version THEN 'repeat required' ELSE status END
                 FROM checks c JOIN runs r ON c.project=r.project AND c.run=r.id
                 WHERE c.project=? AND c.run=? ORDER BY c.rowid DESC LIMIT 64",
                 )?

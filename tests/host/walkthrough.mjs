@@ -15,12 +15,14 @@ import { setTimeout as wait } from "node:timers/promises";
 import assert from "node:assert/strict";
 import { createServer } from "node:net";
 import { call, snapshot, token } from "../../extension/src/host/bridge.ts";
+import { shippingJourney } from "../journey/shipping.mjs";
 
 const vscode = "/Applications/Visual Studio Code.app/Contents/MacOS/Code";
 const root = mkdtempSync("/private/tmp/br-editor-");
 const profile = join(root, "profile");
 const project = join(root, "Sample");
 const restricted = process.env.BR_RESTRICTED === "1";
+const journeyOnly = process.env.BR_PLAN_JOURNEY_ONLY === "1";
 const captures = resolve(process.env.BR_CAPTURES ?? join(root, "captures"));
 console.log("Test folder", root);
 for (const path of [project, join(profile, "User"), captures]) mkdirSync(path, { recursive: true });
@@ -197,6 +199,12 @@ try {
       false,
     );
     console.log("Restricted help passed");
+  } else if (journeyOnly) {
+    await shippingJourney({ page, command, until, shot, connection: () => {
+      const dir = readdirSync(root).find((n) => n.startsWith(".branchraft-"));
+      assert(dir && secret);
+      return { home: join(root, dir), secret, executable: join(extension, "dist/bin/branchraft") };
+    } });
   } else {
     let f = await panel();
     const row = (name) => f.locator("button.agent").filter({ hasText: name }).first();
@@ -427,6 +435,7 @@ try {
       await row("Review").waitFor();
       await shot("synthetic-hold");
       assert.equal(await f.getByRole("button", { name: /Approve/i }).count(), 0);
+      await shippingJourney({ page, command, until, shot, connection: () => c });
     }
   }
 } catch (err) {

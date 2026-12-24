@@ -86,6 +86,8 @@ The [delivery assignments](plan/checkpoints/BR-11-15.md) use separate local work
 
 The paired host uses `plan.action` with `action: delivery` and a closed [delivery command](crates/domain/src/delivery.rs). Run grants remain restricted to `tool.call`. Never accept arbitrary ref paths, shell fragments or check outcomes from clients. BR-11 checks only the private shipping repository. Git resolves a detached tree from each snapshot’s own base.
 
+[Migration 012](crates/store/migrations/012_delivery.sql) records immutable candidate evidence, reviewed memory versions, per-command receipts, integration ownership and promotion intents. The [delivery store](crates/store/src/delivery.rs) binds approval to the manifest. The [orchestrator](crates/orchestrator/src/delivery.rs) checks registry and head freshness again before promotion. The [trusted shipping runner](crates/checks/src/lib.rs) executes only reviewed source variants with network denied. [The editor journey](tests/journey/shipping.mjs) exercises the paired interface. Live provider compatibility remains unverified.
+
 ## Continue safely
 
 Implementation has been requested starting at BR-01. Work in task-sized increments, keep development offline and update this file when the build entry points or contracts change. Check the handoff for the current implementation branch. At takeover, first inspect Git and the board. Reconcile stale claims with commits and checks, then follow [AGENTS.md](AGENTS.md). If the source repository is unavailable, ask for a source archive before making incompatible design choices. Never paste provider credentials, private prompts or raw terminal logs into handoffs.

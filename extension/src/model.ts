@@ -1,11 +1,12 @@
 import type { AgentView, LiveRun, ProjectState } from "../../protocol/src/v1.generated.ts";
 
-export type Group = "pinned" | "project";
+export type Group = "pinned" | "project" | "plan";
 export type Row = {
   id: string;
   name: string;
   revision: number;
   pinned: boolean;
+  task?: string;
   mode: string;
   status: string;
   preview: string;
@@ -89,15 +90,15 @@ export function row(a: AgentView, r: LiveRun | undefined, offline: boolean): Row
 export function groups(rows: Row[], filter: string): Panel["groups"] {
   const q = filter.trim().toLowerCase();
   const matches = rows.filter((r) => (r.name + " " + r.preview).toLowerCase().includes(q));
-  return (["pinned", "project"] as const)
+  return (["pinned", "plan", "project"] as const)
     .map((id) => ({
       id,
-      title: id === "pinned" ? "Pinned" : "Fixture project",
-      rows: matches.filter((r) => r.pinned === (id === "pinned")),
+      title: id === "pinned" ? "Pinned" : id === "plan" ? "Shipping plan" : "Fixture project",
+      rows: matches.filter((r) => id === (r.task ? "plan" : r.pinned ? "pinned" : "project")),
     }))
     .filter((g) => g.rows.length > 0);
 }
-export type Action = "open" | "menu" | "rename" | "toggle" | "new" | "start" | "retry" | "clear";
+export type Action = "open" | "menu" | "rename" | "toggle" | "new" | "plan" | "start" | "retry" | "clear";
 export type Message = { page: string; generation: string; action: Action; id: string; revision: number };
 export function allowed(value: unknown, p: Panel): value is Message {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
@@ -115,13 +116,14 @@ export function allowed(value: unknown, p: Panel): value is Message {
   const generic = m.id === "" && m.revision === 0;
   if (p.phase === "offline") return generic && m.action === "retry";
   if (m.action === "clear") return generic && !!p.filter;
-  if (m.action === "new" || m.action === "start") return generic && p.phase === "empty";
+  if (m.action === "plan" || m.action === "new" || m.action === "start") return generic && p.phase === "empty";
   if (m.action === "toggle") return p.groups.some((g) => g.id === m.id && m.revision === 0);
   return (
     ["open", "menu", "rename"].includes(m.action) &&
     p.groups.some(
       (g) =>
-        !p.collapsed.includes(g.id) && g.rows.some((r) => r.id === m.id && r.revision === m.revision),
+        !p.collapsed.includes(g.id) &&
+        g.rows.some((r) => r.id === m.id && r.revision === m.revision && !(r.task && m.action === "rename")),
     )
   );
 }

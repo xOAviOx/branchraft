@@ -7,7 +7,7 @@ const vectors = file => readFileSync(new URL("../../fixtures/protocol/" + file, 
   .trimEnd().split("\n").map(text => Buffer.from(text + "\n"));
 
 test("all Rust golden records pass strict TS decoding and byte round trips", () => {
-  for (const file of ["requests.jsonl", "responses.jsonl", "usage.jsonl", "daemon.jsonl", "plans.jsonl", "measured.jsonl", "memory.jsonl", "routing.jsonl"]) {
+  for (const file of ["requests.jsonl", "responses.jsonl", "usage.jsonl", "daemon.jsonl", "plans.jsonl", "measured.jsonl", "memory.jsonl", "routing.jsonl", "delivery.jsonl"]) {
     for (const line of vectors(file)) {
       const frame = decodeFrame(line);
       assert.deepEqual(frame, JSON.parse(line));

@@ -1,5 +1,6 @@
 //! Serialized coordination for a single local Git fixture. An active writer
 //! has no subprocess. Only the daemon owner may consume the handle to freeze it.
+mod delivery;
 mod graph;
 mod memory;
 mod peer;
@@ -66,14 +67,16 @@ impl Coordinator {
                 let _ = repo.reconcile(&item.job.run);
             }
         }
-        Ok(Self {
+        let coordinator = Self {
             store,
             repo,
             writers: HashMap::new(),
             tickets,
             epochs: HashMap::new(),
             next_expiry: std::time::Instant::now() + std::time::Duration::from_secs(3600),
-        })
+        };
+        coordinator.recover_delivery()?;
+        Ok(coordinator)
     }
     pub fn busy(&self) -> bool {
         !self.writers.is_empty()
@@ -139,7 +142,7 @@ impl Coordinator {
         self.tick()?;
         use PlanAction::*;
         let action = match request {
-            Delivery { .. } => return Err(Error::Denied),
+            Delivery { command } => return self.delivery(key, command),
             Route { task, preference } => {
                 return Ok(Reply::Route {
                     decision: Box::new(self.store.route_preview(

@@ -25,6 +25,7 @@ pub(super) const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/009_measurements.sql"),
     include_str!("../migrations/010_memory.sql"),
     include_str!("../migrations/011_routing.sql"),
+    include_str!("../migrations/012_delivery.sql"),
 ];
 
 // Database drops fields in declaration order. Close SQLite first, then
