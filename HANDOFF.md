@@ -6,7 +6,7 @@ Review [BR-11 through BR-15 evidence](plan/REVIEW-DELIVERY.md), the [delivery wa
 
 ## Context
 
-The owner requested the remaining milestones in parallel, with feature pushes after offline checks. The combined branch is `work/br-11-delivery` from reviewed BR-10 `341af12`. Keep local main at `2e6dfb2` and GitHub main at `17108cf`. The last production implementation is `e9ce46b`. Resolve the documentation and test tip with `git rev-parse HEAD`. On the original Mac, Bash can use `source ../../work/br-tools/env.sh`.
+The owner requested the remaining milestones in parallel, with feature pushes after offline checks. The combined branch is `work/br-11-delivery` from reviewed BR-10 `341af12`. After feature delivery, the owner authorized merging the reviewed branch into GitHub main. The earlier main constraint applied during feature development. Local main was `2e6dfb2` at that handoff. Read the live refs at takeover. The last production implementation is `e9ce46b`. Resolve the documentation and test tip with `git rev-parse HEAD`. On the original Mac, Bash can use `source ../../work/br-tools/env.sh`.
 
 ## Delivered
 

@@ -90,6 +90,8 @@ The paired host uses `plan.action` with `action: delivery` and a closed [deliver
 
 The [delivery walkthrough](docs/DELIVERY-GUIDE.md) and [combined review](plan/REVIEW-DELIVERY.md) cover BR-11 through BR-15. Use `npm run demo:fixture` for the focused editor journey and `npm run package:local` for the offline VSIX rehearsal. Run installer and GUI tests sequentially. The normal daemon executes only bundled trusted fixtures. Unknown real billing evidence stays unknown. Reopening a completed local promotion records its result without advancing the ref again.
 
+After the offline delivery was pushed, the owner authorized merging the reviewed feature into GitHub main. Earlier instructions to preserve the old remote main applied to the build phase. Read the current GitHub and local refs before further work. The validated implementation and local package remain tied to `100e4d1`.
+
 ## Continue safely
 
 Implementation has been requested starting at BR-01. Work in task-sized increments, keep development offline and update this file when the build entry points or contracts change. Check the handoff for the current implementation branch. At takeover, first inspect Git and the board. Reconcile stale claims with commits and checks, then follow [AGENTS.md](AGENTS.md). If the source repository is unavailable, ask for a source archive before making incompatible design choices. Never paste provider credentials, private prompts or raw terminal logs into handoffs.
