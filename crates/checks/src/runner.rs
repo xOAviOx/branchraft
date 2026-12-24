@@ -164,9 +164,16 @@ fn execute(script: &str) -> Result<Vec<u8>> {
 }
 
 fn command(script: &str, directory: &Path) -> Command {
+    // macOS requires a nested profile to retain the outer test's exact Unix
+    // socket exception. This variable belongs to the trusted offline harness.
+    // Normal daemon children have no such environment and deny all networking.
+    let policy=std::env::var("BRANCHRAFT_TEST_ROOT").ok().filter(|s|
+        s.starts_with("/private/tmp/") && !s.contains(['"', '\\', '\n', '\r'])
+    ).map(|root|format!("(version 1) (allow default) (deny network*) (allow network* (local unix-socket (subpath \"{root}\")) (remote unix-socket (subpath \"{root}\")))"))
+        .unwrap_or_else(||INTERPRETER.sandbox_policy.to_owned());
     let mut command = Command::new(INTERPRETER.sandbox);
     command
-        .args(["-p", INTERPRETER.sandbox_policy, INTERPRETER.executable])
+        .args(["-p", &policy, INTERPRETER.executable])
         .args(INTERPRETER.argv)
         .arg(script)
         .env_clear()
